@@ -12,6 +12,11 @@ import {
 import { PUBLIC_CAMPAIGN_STATUSES } from '@sailent/validation';
 
 import { DATABASE } from '../database/database.module.js';
+import {
+  CAMPAIGN_STORY_START,
+  CAMPAIGN_STORY_WORDS,
+  withStorySummary,
+} from '../../common/utils/campaign-summary.js';
 
 export type SearchResultType = 'campaign' | 'program' | 'story' | 'event' | 'blog';
 
@@ -52,7 +57,9 @@ function excerpt(value: string | null | undefined): string | null {
  * Until Phase 13 the search page searched the development FIXTURES in the
  * browser, so in production it would have offered records that do not exist.
  * Matching is a plain case-insensitive substring on the title and summary —
- * enough for a site of this size; no search engine to run.
+ * enough for a site of this size; no search engine to run. A campaign's
+ * summary is its story's first lines, and it is matched on its title and its
+ * story's words (2026-11-29, when the short description stopped being typed).
  * ══════════════════════════════════════════════════════════════════════════
  */
 @Injectable()
@@ -70,14 +77,17 @@ export class SearchService {
         .select({
           title: campaigns.title,
           slug: campaigns.slug,
-          summary: campaigns.shortDescription,
+          // A campaign's summary is its story's first lines, and it is found
+          // by its title or its story (2026-11-29: the short description is no
+          // longer typed, so what is stored in it is neither shown nor searched).
+          storyStart: CAMPAIGN_STORY_START,
         })
         .from(campaigns)
         .where(
           and(
             inArray(campaigns.status, PUBLIC_CAMPAIGN_STATUSES),
             isNull(campaigns.deletedAt),
-            match(campaigns.title, campaigns.shortDescription),
+            match(campaigns.title, CAMPAIGN_STORY_WORDS),
           ),
         )
         .orderBy(desc(campaigns.createdAt))
@@ -136,10 +146,10 @@ export class SearchService {
     ]);
 
     const results: SearchResult[] = [
-      ...campaignRows.map((row) => ({
+      ...campaignRows.map(withStorySummary).map((row) => ({
         type: 'campaign' as const,
         title: row.title,
-        excerpt: excerpt(row.summary),
+        excerpt: excerpt(row.shortDescription),
         href: `/campaigns/${row.slug}`,
       })),
       ...programRows.map((row) => ({

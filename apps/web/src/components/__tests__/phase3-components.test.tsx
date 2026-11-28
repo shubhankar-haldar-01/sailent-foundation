@@ -54,9 +54,22 @@ describe('Accordion list variant', () => {
     );
     const root = container.firstElementChild!;
     expect(root).toHaveAttribute('data-variant', 'list');
-    expect(root).toHaveClass('rounded-xl', 'border', 'divide-y');
-    expect(container.querySelectorAll('[data-accordion-item]')).toHaveLength(2);
+    expect(root).toHaveClass('rounded-xl', 'border');
+    const rows = container.querySelectorAll('[data-accordion-item]');
+    expect(rows).toHaveLength(2);
     expect(screen.getAllByRole('button')).toHaveLength(2);
+
+    /*
+      A hairline between the questions (2026-11-29, owner: "faq design are not
+      seprated they are merge"): each row keeps its own bottom border and only
+      the last drops it. Tailwind v4's `divide-y` draws a divider as the row's
+      bottom border, so it is not combined with a `border-b-0` on every row,
+      which is what removed every line.
+    */
+    for (const row of rows) expect(row).toHaveClass('border-b', 'border-border');
+    expect(root).toHaveClass('[&>[data-accordion-item]:last-child]:border-b-0');
+    expect(root.className).not.toMatch(/(^|\s)\[&>\[data-accordion-item\]\]:border-b-0/);
+    expect(root).not.toHaveClass('divide-y');
   });
 });
 

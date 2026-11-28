@@ -36,6 +36,7 @@ import { organisationFromSnapshot, receiptPdfInput, renderReceiptPdf } from '@sa
 
 import { AppConfig } from '../../config/app.config.js';
 import { DATABASE } from '../database/database.module.js';
+import { CAMPAIGN_STORY_START, withStorySummary } from '../../common/utils/campaign-summary.js';
 import { AuditService } from '../audit/audit.service.js';
 import { QUEUE_NAMES, QueueService } from '../queue/queue.service.js';
 import {
@@ -1009,7 +1010,8 @@ export class MeService {
         coverImage: campaigns.coverImage,
         category: campaigns.category,
         status: campaigns.status,
-        shortDescription: campaigns.shortDescription,
+        // Its `shortDescription` is its story's first lines (2026-11-29).
+        storyStart: CAMPAIGN_STORY_START,
         fundraisingGoal: campaigns.fundraisingGoal,
         amountRaised: campaigns.amountRaised,
         savedAt: savedCampaigns.createdAt,
@@ -1021,7 +1023,7 @@ export class MeService {
       .limit(query.limit)
       .offset(offsetFor(query.page, query.limit));
 
-    return paginate(rows, query.page, query.limit, totalRows[0]?.total ?? 0);
+    return paginate(rows.map(withStorySummary), query.page, query.limit, totalRows[0]?.total ?? 0);
   }
 
   /**

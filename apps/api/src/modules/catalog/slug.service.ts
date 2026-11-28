@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 
@@ -89,10 +91,17 @@ export class SlugService {
    *
    * A caller-supplied slug is honoured but still checked; an absent one is
    * derived from the title and de-duplicated with a counter.
+   *
+   * `fallback` is for a record whose form has no URL field (a campaign since
+   * 2026-11-29), so nobody can "enter one explicitly". A title with no Latin
+   * letters — Hindi, Bengali, emoji — slugifies to nothing, or to its digits
+   * alone ("शिक्षा 2026" → "2026"): the URL becomes the fallback word with
+   * those digits ("campaign-2026") or with six random characters
+   * ("campaign-3f9a2c"). Never a refusal the admin cannot act on.
    */
   async allocate(
     entity: SluggedEntity,
-    input: { title: string; slug?: string; exceptId?: string },
+    input: { title: string; slug?: string; exceptId?: string; fallback?: string },
   ): Promise<string> {
     if (input.slug) {
       if (!isValidSlug(input.slug)) {
@@ -107,13 +116,18 @@ export class SlugService {
     }
 
     const derived = slugify(input.title);
+    const taken = (candidate: string) => this.isTaken(entity, candidate, input.exceptId);
+    if (input.fallback && !/[a-z]/.test(derived)) {
+      const base = `${input.fallback}-${derived || randomBytes(3).toString('hex')}`;
+      return uniqueSlug(base, taken);
+    }
     if (!derived) {
       throw new ConflictException(
         'A URL could not be derived from that title. Enter one explicitly.',
       );
     }
 
-    return uniqueSlug(input.title, (candidate) => this.isTaken(entity, candidate, input.exceptId));
+    return uniqueSlug(input.title, taken);
   }
 
   /**

@@ -37,6 +37,8 @@ Validated server-side on every call, whatever the UI offered. An invalid transit
 | Display | `coverImage`, `isFeatured`, `featuredOrder`, `impactNotes` |
 | System | `status`, `publishedAt`, `amountRaised`, `donorCount`, `beneficiariesReached` |
 
+**Since 2026-11-29 (owner: "remove this from admin side i dont want this"; chose "Story's first lines" and "Campaigns only"):** the admin campaign form has no `slug` ("URL") and no `shortDescription` field. A campaign's URL is made from its title when it is created and never changes from the form; a title with no Latin letters gets `campaign-` and its digits, or six random characters (`SlugService.allocate`, `fallback`). The API still accepts a rename from other clients, with the redirect as before. In every public answer, a campaign's `shortDescription` is the first lines of its story (`description`), made by `campaignStorySummary` (`@sailent/validation`, reading at most the story's first 4,000 characters); what was typed before stays stored, unused. Public and admin search look in the title and the story's words (not the addresses of its images and links). The campaign page shows just the title at the top. Publishing no longer needs a short description. Programmes keep both fields.
+
 `internalNotes` is operational commentary. The public content service strips it, and an integration test asserts it never appears in a public response.
 
 ---

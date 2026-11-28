@@ -40,6 +40,12 @@ interface ApiCampaignSummary {
   id: string;
   title: string;
   slug: string;
+  /**
+   * The first lines of the campaign's story, made by the API
+   * (`campaignStorySummary`, @sailent/validation): since 2026-11-29 the admin
+   * types no short description (owner: "Story's first lines"). Null when the
+   * campaign has no story yet.
+   */
   shortDescription: string | null;
   coverImage: string | null;
   category: string | null;
@@ -148,7 +154,6 @@ interface ApiCampaignDetail extends ApiCampaignSummary {
   program: { id: string; title: string; slug: string } | null;
   description: string | null;
   beneficiaryContext: string | null;
-  supportProvides?: string | null;
   videoUrl?: string | null;
   impactNotes: { label: string; value: number; unit?: string }[] | null;
   products?: ApiCampaignProduct[];
@@ -159,10 +164,17 @@ interface ApiCampaignDetail extends ApiCampaignSummary {
   documents?: CampaignDocument[];
 }
 
-/** Split a stored body into paragraphs. Blank lines separate them, as in any editor. */
+/**
+ * Split a stored body into paragraphs. Blank lines separate them, as in any editor.
+ *
+ * Line endings are made plain first: a story saved from a browser textarea
+ * arrives with CRLF ("\r\n\r\n"), which `\n{2,}` never matched, so the
+ * whole story showed as one paragraph (found 2026-11-28).
+ */
 function paragraphs(body: string | null): string[] {
   if (!body) return [];
   return body
+    .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
@@ -234,7 +246,8 @@ function toCampaign(row: ApiCampaignSummary | ApiCampaignDetail): Campaign {
     status: row.status,
     isFeatured: row.isFeatured,
     presetAmounts: row.presetAmounts ?? null,
-    supportProvides: detail.supportProvides ?? null,
+    // The API still sends `supportProvides`; the page has not shown it since
+    // 2026-11-29 (owner: "remove this section"), so it is not carried.
     videoUrl: detail.videoUrl ?? null,
     // From the API on a listing; from the products themselves on a detail.
     hasProducts: row.hasProducts ?? (detail.products?.length ?? 0) > 0,
@@ -352,7 +365,8 @@ export interface CampaignListing {
  * than when a client-side slice happens to be shorter than the array it came
  * from.
  *
- * `q` is the API's own free-text search over title and short description, and
+ * `q` is the API's own free-text search over the title and the story's words
+ * (since 2026-11-29; the short description before it), and
  * `category` its exact match on the category's display name. Nothing here
  * re-implements either.
  *

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { Button } from '@sailent/ui';
 
 import { MediaFrame } from '@/components/media/media-frame';
@@ -31,33 +30,10 @@ export function ProgramDetailHero({ program }: ProgramDetailHeroProps) {
 
       <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
-          {/* Left Column: Breadcrumb, Eyebrow, Heading, Description, Buttons */}
+          {/* Left Column: Eyebrow, Heading, Description, Buttons */}
           <div className="flex flex-col justify-center lg:col-span-6 xl:col-span-6">
-            {/* Breadcrumbs matching design: Home > Programs > [Program Name] */}
-            <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
-              <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs font-medium sm:text-sm">
-                <li>
-                  <Link href="/" className="hover:text-primary transition-colors">
-                    Home
-                  </Link>
-                </li>
-                <li aria-hidden="true" className="text-muted-foreground">
-                  <ChevronRight className="size-3.5" />
-                </li>
-                <li>
-                  <Link href="/programs" className="hover:text-primary transition-colors">
-                    Programs
-                  </Link>
-                </li>
-                <li aria-hidden="true" className="text-muted-foreground">
-                  <ChevronRight className="size-3.5" />
-                </li>
-                <li aria-current="page" className="text-foreground font-bold">
-                  {program.name}
-                </li>
-              </ol>
-            </nav>
-
+            {/* No breadcrumb trail (owner, 2026-11-29: "i dont want this navigation in
+                public website"). */}
             {/* Eyebrow */}
             <span className="text-primary text-xs font-extrabold uppercase tracking-[0.16em] sm:text-[13px]">
               PROGRAM

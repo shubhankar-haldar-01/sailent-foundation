@@ -59,8 +59,9 @@ function measure(page: Page) {
     return {
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
+      // No visible breadcrumb trail since 2026-11-29 (owner): the title leads the column.
+      trail: document.querySelectorAll('main nav[aria-label="Breadcrumb"]').length,
       parts: {
-        trail: box('main nav[aria-label="Breadcrumb"]'),
         title: box('article h1'),
         body: box('[data-article-body]'),
         end: box('article > footer'),
@@ -100,6 +101,7 @@ test.describe('blog article: one centred column', () => {
 
         const { body, photo, latest } = measured.parts;
         expect(body).not.toBeNull();
+        expect(measured.trail, 'no breadcrumb trail').toBe(0);
         if (full) {
           // The sample has every optional part, so each must be there.
           expect(photo, 'photograph').not.toBeNull();
@@ -302,18 +304,9 @@ test.describe('blog article: the end of the article', () => {
     expect((await campaigns.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(page.locator('main .bg-action')).toHaveCount(0);
 
-    // On a touch screen each crumb has a 44×44 hit area.
-    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-      const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link');
-      for (const crumb of await crumbs.all()) {
-        const area = await crumb.evaluate((element) => {
-          const before = getComputedStyle(element, '::before');
-          return { width: parseFloat(before.width), height: parseFloat(before.height) };
-        });
-        expect(area.width).toBeGreaterThanOrEqual(44);
-        expect(area.height).toBeGreaterThanOrEqual(44);
-      }
-    }
+    // No breadcrumb trail to tap (owner, 2026-11-29: "i dont want this
+    // navigation in public website").
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
   });
 
   test('each latest article is a whole-row link, and All articles is easy to hit', async ({
@@ -436,7 +429,6 @@ test.describe('blog article: print', () => {
           page: getComputedStyle(document.body).getPropertyValue('page'),
           title: shown('article > header'),
           siteHeader: shown('body header'),
-          trail: shown('nav[aria-label="Breadcrumb"]'),
           end: shown('article > footer'),
           ink: paragraph ? getComputedStyle(paragraph).color : null,
         };
@@ -453,7 +445,6 @@ test.describe('blog article: print', () => {
         page: 'article',
         title: true,
         siteHeader: false,
-        trail: false,
         end: false,
       });
     }

@@ -4,6 +4,11 @@ import { Check, ChevronDown, CircleCheck, Lock, Search, Share2, X } from 'lucide
 import { formatCurrency } from '@sailent/ui';
 
 import type { CampaignFaq } from '@/components/campaigns/campaign-default-faqs';
+import {
+  splitStory,
+  storyPlainParagraphs,
+  storySource,
+} from '@/components/campaigns/campaign-story';
 import { PaymentLogos } from '@/components/donations/payment-logos';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { Campaign } from '@/lib/mock/types';
@@ -423,7 +428,8 @@ function DonateCard({ mode }: { mode: 'light' | 'dark' }) {
 }
 
 function SectionCard({ campaign }: { campaign: Campaign }) {
-  const paragraphs = campaign.story.slice(0, 2);
+  // Plain words: the story is Markdown now (campaign-story.ts).
+  const paragraphs = storyPlainParagraphs(splitStory(storySource(campaign.story))).slice(0, 2);
   return (
     <section className="space-y-3">
       <Eyebrow>About this campaign</Eyebrow>

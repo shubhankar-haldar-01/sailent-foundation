@@ -5,7 +5,7 @@ import { Card } from '@sailent/ui';
 
 import { PageShell, Section } from '@/components/layout/page-shell';
 import { PageHero } from '@/components/sections/page-hero';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { ContactForm } from '@/components/forms/contact-form';
 import { MediaFrame } from '@/components/media/media-frame';
 import { getOrganisation } from '@/lib/content/organisation';
@@ -37,7 +37,8 @@ export default async function ContactPage() {
 
       <Section>
         <PageShell>
-          <Breadcrumbs
+          {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
+          <BreadcrumbData
             entries={[
               { name: 'Home', path: '/' },
               { name: 'Contact', path: '/contact' },

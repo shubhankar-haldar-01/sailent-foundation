@@ -65,7 +65,6 @@ const CAMPAIGN = {
   endDate: null,
   amountRaised: 0,
   presetAmounts: null,
-  supportProvides: null,
   videoUrl: null,
   isFeatured: false,
   featuredOrder: null,

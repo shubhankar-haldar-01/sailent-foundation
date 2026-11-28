@@ -314,11 +314,12 @@ export async function createCampaign(_prev: ActionState, form: FormData): Promis
     created = await adminFetch<{ id: string }>('admin/campaigns', {
       method: 'POST',
       body: {
+        // No `slug` and no `shortDescription` (owner, 2026-11-29: "remove this
+        // from admin side i dont want this"): the API makes the URL from the
+        // title, and a campaign's line about itself is its story's first lines.
         title,
-        slug: text(form, 'slug'),
         programId,
         coverImage: form.has('coverImage') ? text(form, 'coverImage') : undefined,
-        shortDescription: text(form, 'shortDescription'),
         location: text(form, 'location'),
         state: text(form, 'state'),
         fundraisingGoal: rupeesToPaise(form, 'fundraisingGoal'),
@@ -326,7 +327,9 @@ export async function createCampaign(_prev: ActionState, form: FormData): Promis
           ? Number(text(form, 'beneficiaryTarget'))
           : undefined,
         description: text(form, 'description'),
-        supportProvides: text(form, 'supportProvides'),
+        // No `supportProvides`: the box left the form on 2026-11-29 (owner:
+        // "remove this section"), and a page opened before that must not
+        // write it either.
         videoUrl: text(form, 'videoUrl'),
         galleryMediaIds: form.get('galleryMediaIds')
           ? String(form.get('galleryMediaIds')).split(',').filter(Boolean)
@@ -406,6 +409,9 @@ export async function createCampaign(_prev: ActionState, form: FormData): Promis
   redirect(`/admin/campaigns/${created.id}/edit`);
 }
 
+/** What a campaign save answers with that the action uses: its fingerprint, and its URL. */
+type SavedCampaign = { editFingerprint?: unknown; slug?: unknown };
+
 export async function updateCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
   // First: what the edit form was opened with (owner, 2026-11-28). Without it
   // the save cannot be checked, so it is not sent.
@@ -424,18 +430,21 @@ export async function updateCampaign(_prev: ActionState, form: FormData): Promis
     return { ok: false, fieldErrors, error: 'Please fill in all required fields.' };
   }
 
-  let saved: { editFingerprint?: unknown } | undefined;
+  let saved: SavedCampaign | undefined;
   try {
-    saved = await adminFetch<{ editFingerprint?: unknown }>(`admin/campaigns/${id}`, {
+    saved = await adminFetch<SavedCampaign>(`admin/campaigns/${id}`, {
       method: 'PATCH',
       body: {
+        // No `slug` and no `shortDescription` (owner, 2026-11-29). The edit
+        // fingerprint no longer covers them, so sending them from a page opened
+        // before would overwrite stored values unrefused: a rename back, too.
         title,
-        slug: text(form, 'slug'),
         programId,
         coverImage: form.has('coverImage') ? (text(form, 'coverImage') ?? null) : undefined,
-        shortDescription: text(form, 'shortDescription'),
         description: text(form, 'description'),
-        supportProvides: text(form, 'supportProvides'),
+        // No `supportProvides` (owner, 2026-11-29: "remove this section"). The
+        // edit fingerprint no longer covers it, so sending it from a page
+        // opened before would overwrite a stored value unrefused.
         videoUrl: text(form, 'videoUrl'),
         galleryMediaIds: form.has('galleryMediaIds')
           ? String(form.get('galleryMediaIds')).split(',').filter(Boolean)
@@ -463,8 +472,10 @@ export async function updateCampaign(_prev: ActionState, form: FormData): Promis
   }
 
   // Revalidates the `campaigns` tag and the homepage, so a change to what is
-  // featured shows on the next visit rather than after the cache expires.
-  revalidateCatalogue(text(form, 'slug'));
+  // featured shows on the next visit rather than after the cache expires, and
+  // the campaign's own page, by the URL the API answers with: the form has no
+  // URL field since 2026-11-29.
+  revalidateCatalogue(typeof saved?.slug === 'string' ? saved.slug : undefined);
   revalidatePath(`/admin/campaigns/${id}/edit`);
   const written = saved?.editFingerprint;
   return savedWith(isFingerprint(written) ? written : null);
@@ -483,10 +494,20 @@ export async function changeCampaignStatus(
 ): Promise<ActionState> {
   const id = String(form.get('id'));
   const action = String(form.get('action'));
+  /*
+    The general route (`POST admin/campaigns/:id/status`, used for "Back to
+    draft") takes the status to move to; the named routes (publish, pause…)
+    already know theirs. It used to be sent without one, so "Back to draft"
+    failed with "Required" (fixed 2026-11-28).
+  */
+  const target = text(form, 'target');
   try {
     await adminFetch(`admin/campaigns/${id}/${action}`, {
       method: 'POST',
-      body: { reason: text(form, 'reason') },
+      body: {
+        ...(action === 'status' ? { status: target } : {}),
+        reason: text(form, 'reason'),
+      },
     });
   } catch (error) {
     return toState(error);

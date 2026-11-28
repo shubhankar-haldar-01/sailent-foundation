@@ -7,7 +7,7 @@ import { LatestArticles } from '@/components/blog/latest-articles';
 import { ShareArticle } from '@/components/blog/share-article';
 import { PageShell } from '@/components/layout/page-shell';
 import { MediaFrame } from '@/components/media/media-frame';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { ARTICLE_PROSE } from '@/lib/blog/article-prose';
 import { renderMarkdown } from '@/lib/blog/markdown';
 import { countWords, readingStats } from '@/lib/blog/reading-time';
@@ -20,8 +20,8 @@ const SHOW_READING_TIME_FROM = 2;
  * A blog article: "Quiet Essay" (owner, 2026-11-27; AGENTS.md §11 item 32).
  *
  * ══════════════════════════════════════════════════════════════════════════
- * ONE CENTRED 680px COLUMN, and every block shares its left edge: the trail,
- * the title, a standfirst, one quiet line of record, the photograph at the
+ * ONE CENTRED 680px COLUMN, and every block shares its left edge: the title
+ * (no visible trail above it since 2026-11-29, owner), a standfirst, one quiet line of record, the photograph at the
  * column's width, the body, a hairline with Share and the way to the open
  * campaigns, then the latest articles as text rows. Hierarchy comes only from
  * Inter's weights, the existing size tokens and space; links are the only
@@ -51,13 +51,13 @@ export function ArticleView({ post }: { post: BlogPostDetail }) {
     <div className="pb-16 pt-10 md:pb-24 md:pt-14 print:p-0 [&_:is(a,button)]:scroll-mt-[calc(var(--header-offset)_+_1rem)]">
       <PageShell className="print:px-0">
         <div className="prose-measure mx-auto">
-          <Breadcrumbs
+          {/* No visible trail (owner, 2026-11-29: "i dont want this navigation in
+              public website"); its structured data, Home › Blog, stays. */}
+          <BreadcrumbData
             entries={[
               { name: 'Home', path: '/' },
               { name: 'Blog', path: '/blog' },
             ]}
-            endsAtParent
-            className="mb-6 md:mb-8"
           />
 
           <article data-print="article">

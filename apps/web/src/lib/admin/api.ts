@@ -164,7 +164,6 @@ export interface AdminCampaign {
   };
   daysRemaining: number | null;
   presetAmounts?: number[] | null;
-  supportProvides?: string | null;
   videoUrl?: string | null;
   updatedAt: string;
 }

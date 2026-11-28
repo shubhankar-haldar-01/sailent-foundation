@@ -2,7 +2,7 @@
   "name": "sailent-foundation",
   "version": "0.1.0",
   "private": true,
-  "description": "Digital platform for Sailent Foundation \u2014 public site, fundraising, donor and volunteer management, and admin.",
+  "description": "Digital platform for Sailent Foundation — public site, fundraising, donor and volunteer management, and admin.",
   "engines": {
     "node": ">=20.9.0",
     "pnpm": ">=9"
@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.5",
+    "playwright": "^1.65.1",
     "prettier": "^3.4.2",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "turbo": "^2.3.3",

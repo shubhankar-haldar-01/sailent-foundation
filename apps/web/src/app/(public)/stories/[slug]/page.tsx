@@ -25,7 +25,7 @@ import { Button, cn, formatCurrency, formatNumber } from '@sailent/ui';
 import { PageShell } from '@/components/layout/page-shell';
 import { MediaFigure, MediaFrame } from '@/components/media/media-frame';
 import { BlueLeaves } from '@/components/programs/decor';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { storyDateLong } from '@/components/stories/featured-story';
 import { StoryCard } from '@/components/stories/story-card';
 import { getCampaign, getStories, getStory } from '@/lib/content';
@@ -167,8 +167,8 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
           />
 
           <PageShell className="relative pt-6">
-            <Breadcrumbs
-              className="mb-0 text-xs sm:text-[0.8125rem]"
+            {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
+            <BreadcrumbData
               entries={[
                 { name: 'Home', path: '/' },
                 { name: 'Stories', path: '/stories' },

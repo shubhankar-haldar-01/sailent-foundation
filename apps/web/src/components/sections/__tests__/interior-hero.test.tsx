@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { CalendarDays } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
@@ -35,11 +35,25 @@ describe('InteriorHero', () => {
     expect(screen.getByRole('img', { name: image.alt })).toBeInTheDocument();
   });
 
-  it('shows a visible breadcrumb back to Home', () => {
-    render(<InteriorHero variant="compact" id="t" breadcrumbs={breadcrumbs} title="About us" />);
-    const trail = screen.getByRole('navigation', { name: /breadcrumb/i });
-    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-  });
+  it.each(['split', 'overlay', 'compact', 'editorial'] as const)(
+    'shows no breadcrumb trail in the %s shape, and keeps its structured data (owner, 2026-11-29)',
+    (variant) => {
+      const { container } = render(
+        <InteriorHero
+          variant={variant}
+          id="t"
+          breadcrumbs={breadcrumbs}
+          title="About us"
+          image={image}
+        />,
+      );
+      expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
+      const data = container.querySelector('script[type="application/ld+json"]');
+      expect(data?.textContent).toContain('"BreadcrumbList"');
+      expect(data?.textContent).toContain('"About us"');
+    },
+  );
 
   it('lists facts only as given — it never invents one', () => {
     const { rerender } = render(

@@ -15,6 +15,7 @@ import { namesImage } from './media-locks.js';
  *
  *   campaigns.cover_image                     the cover of a campaign
  *   campaign_gallery.media_id                 a campaign's gallery (by id)
+ *   campaigns.description                     an image inside a campaign's story
  *   programs.cover_image                      the cover of a programme
  *   products.image                            a catalogue product's image
  *   blog_posts.featured_media_id              a post's featured image (by id)
@@ -54,6 +55,7 @@ interface ExecutesSql {
 export type UsageKind =
   | 'campaign cover'
   | 'campaign gallery'
+  | 'campaign story image'
   | 'programme cover'
   | 'product image'
   | 'blog featured image'
@@ -110,6 +112,7 @@ export const MEDIA_IN_USE_CODE = 'media_in_use';
 const SENTENCES: Record<UsageKind, (title: string) => string> = {
   'campaign cover': (title) => `The cover of campaign “${title}”`,
   'campaign gallery': (title) => `A photo in the gallery of campaign “${title}”`,
+  'campaign story image': (title) => `A photo in the story of campaign “${title}”`,
   'programme cover': (title) => `The cover of programme “${title}”`,
   'product image': (title) => `The image of product “${title}”`,
   'blog featured image': (title) => `The featured image of blog post “${title}”`,
@@ -164,49 +167,55 @@ export async function findMediaUsages(
           JOIN campaigns c ON c.id = g.campaign_id
          WHERE c.deleted_at IS NULL
         UNION ALL
-        SELECT 3, 'programme cover', 'program', p.id, p.title::text, p.status::text, true
+        -- The story (Markdown from the blog's editor, 2026-11-28): shown on the
+        -- campaign page once it is public, so a draft's counts as shown too.
+        SELECT 3, 'campaign story image', 'campaign', c.id, c.title::text, c.status::text, true
+          FROM m, campaigns c
+         WHERE c.deleted_at IS NULL AND ${namesImage(sql`c.description`)}
+        UNION ALL
+        SELECT 4, 'programme cover', 'program', p.id, p.title::text, p.status::text, true
           FROM m, programs p
          WHERE p.deleted_at IS NULL AND ${namesImage(sql`p.cover_image`)}
         UNION ALL
-        SELECT 4, 'product image', 'product', pr.id, pr.name::text, pr.status::text, true
+        SELECT 5, 'product image', 'product', pr.id, pr.name::text, pr.status::text, true
           FROM m, products pr
          WHERE pr.deleted_at IS NULL AND ${namesImage(sql`pr.image`)}
         UNION ALL
-        SELECT 5, 'blog featured image', 'blog', b.id, b.title::text, b.status::text, true
+        SELECT 6, 'blog featured image', 'blog', b.id, b.title::text, b.status::text, true
           FROM m
           JOIN blog_posts b ON b.featured_media_id = m.id
          WHERE b.deleted_at IS NULL
         UNION ALL
-        SELECT 6, 'blog article image', 'blog', b.id, b.title::text, b.status::text, true
+        SELECT 7, 'blog article image', 'blog', b.id, b.title::text, b.status::text, true
           FROM m, blog_posts b
          WHERE b.deleted_at IS NULL AND ${namesImage(sql`b.content`)}
         UNION ALL
-        SELECT 7, 'event cover', 'event', e.id, e.title::text, e.status::text, true
+        SELECT 8, 'event cover', 'event', e.id, e.title::text, e.status::text, true
           FROM m, events e
          WHERE e.deleted_at IS NULL AND ${namesImage(sql`e.cover_image`)}
         UNION ALL
-        SELECT 8, 'event gallery', 'event', e.id, e.title::text, e.status::text, true
+        SELECT 9, 'event gallery', 'event', e.id, e.title::text, e.status::text, true
           FROM m, events e
          WHERE e.deleted_at IS NULL AND ${namesImage(sql`e.gallery::text`)}
         UNION ALL
-        SELECT 9, 'story cover', 'story', s.id, s.title::text, s.status::text, true
+        SELECT 10, 'story cover', 'story', s.id, s.title::text, s.status::text, true
           FROM m, success_stories s
          WHERE s.deleted_at IS NULL AND ${namesImage(sql`s.cover_image`)}
         UNION ALL
-        SELECT 10, 'story gallery', 'story', s.id, s.title::text, s.status::text, true
+        SELECT 11, 'story gallery', 'story', s.id, s.title::text, s.status::text, true
           FROM m, success_stories s
          WHERE s.deleted_at IS NULL AND ${namesImage(sql`s.gallery::text`)}
         UNION ALL
-        SELECT 11, 'team photo', 'team_member', t.id, t.name::text, t.status::text, true
+        SELECT 12, 'team photo', 'team_member', t.id, t.name::text, t.status::text, true
           FROM m, team_members t
          WHERE t.deleted_at IS NULL AND ${namesImage(sql`t.photo_url`)}
         UNION ALL
         -- impact_updates has no deleted_at: every row is reachable.
-        SELECT 12, 'impact cover', 'impact_update', i.id, i.title::text, i.status::text, true
+        SELECT 13, 'impact cover', 'impact_update', i.id, i.title::text, i.status::text, true
           FROM m, impact_updates i
          WHERE ${namesImage(sql`i.cover_image`)}
         UNION ALL
-        SELECT 13, 'impact media', 'impact_update', i.id, i.title::text, i.status::text, true
+        SELECT 14, 'impact media', 'impact_update', i.id, i.title::text, i.status::text, true
           FROM m, impact_updates i
          WHERE ${namesImage(sql`i.images::text`)}
             OR ${namesImage(sql`i.videos::text`)}

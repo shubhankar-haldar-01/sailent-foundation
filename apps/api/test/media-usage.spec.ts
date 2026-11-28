@@ -289,6 +289,19 @@ describe('Media in use (integration)', () => {
           DELETE FROM campaign_gallery WHERE campaign_id = ${id}::uuid AND media_id = ${i.id}::uuid`,
       },
       {
+        // The story is Markdown from the blog's editor (2026-11-28).
+        label: 'inside a campaign story',
+        kind: 'campaign story image',
+        record: 'campaign',
+        entityType: 'campaign',
+        sentence: (t) => `A photo in the story of campaign “${t}”`,
+        set: (i, id) => sql`
+          UPDATE campaigns
+             SET description = ${`## The need\n\nBefore.\n\n![A test image](${i.url})\n\nAfter.`}
+           WHERE id = ${id}::uuid`,
+        clear: (_, id) => sql`UPDATE campaigns SET description = NULL WHERE id = ${id}::uuid`,
+      },
+      {
         label: 'a programme cover',
         kind: 'programme cover',
         record: 'program',
@@ -494,9 +507,9 @@ describe('Media in use (integration)', () => {
       await db().execute(sql`
         INSERT INTO campaign_gallery (campaign_id, media_id, display_order)
         VALUES (${deleted.campaign}::uuid, ${image.id}::uuid, 1)`);
-      await db().execute(
-        sql`UPDATE campaigns SET cover_image = ${named} WHERE id = ${deleted.campaign}::uuid`,
-      );
+      await db().execute(sql`
+        UPDATE campaigns SET cover_image = ${named}, description = ${`![x](${named})`}
+         WHERE id = ${deleted.campaign}::uuid`);
       await db().execute(
         sql`UPDATE programs SET cover_image = ${named} WHERE id = ${deleted.program}::uuid`,
       );
@@ -570,6 +583,43 @@ describe('Media in use (integration)', () => {
           sql`UPDATE products SET image = NULL WHERE id = ${records.product.id}::uuid`,
         );
       }
+    });
+
+    it('is refused while a campaign’s story shows it, a draft’s included', async () => {
+      const image = await upload();
+      const campaign = records.campaign;
+      // The suite's campaign is a draft: its story is shown once it is published.
+      expect(campaign.status).toBe('draft');
+      await db().execute(sql`
+        UPDATE campaigns SET description = ${`A story.\n\n![A photo](${image.url})`}
+         WHERE id = ${campaign.id}::uuid`);
+
+      try {
+        const refused = await patch(image.id, { visibility: 'private' });
+        expect(refused.status).toBe(409);
+        expect((refused.body as Envelope).error!.message).toBe(MEDIA_SHOWN);
+        expect(details(refused.body)).toEqual([
+          { field: 'visibility', code: 'media_shown', message: MEDIA_SHOWN },
+          {
+            code: 'media_in_use',
+            message: `A photo in the story of campaign “${campaign.title}”`,
+            entityType: 'campaign',
+            entityId: campaign.id,
+          },
+        ]);
+        // Still public, with its address, and the object never left.
+        expect(await mediaRow(image.id)).toEqual({ visibility: 'public', url: image.url });
+        expect(storage.bucketOf(image.storageKey)).toBe('public');
+        expect(storage.copiesOf(image.storageKey)).toBe(1);
+      } finally {
+        await db().execute(
+          sql`UPDATE campaigns SET description = NULL WHERE id = ${campaign.id}::uuid`,
+        );
+      }
+
+      // Out of the story, it can be made private.
+      expect((await patch(image.id, { visibility: 'private' })).status).toBe(200);
+      expect(await mediaRow(image.id)).toEqual({ visibility: 'private', url: null });
     });
 
     it('is allowed when its only use is a staff-only gallery item, which still blocks deleting it', async () => {

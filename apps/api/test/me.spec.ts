@@ -5,6 +5,8 @@ import request from 'supertest';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { campaignStorySummary } from '@sailent/validation';
+
 import { AppConfig } from '../src/config/app.config.js';
 import { StorageService } from '../src/modules/storage/storage.service.js';
 import { DATABASE } from '../src/modules/database/database.module.js';
@@ -721,8 +723,27 @@ describe('Donor account (integration)', () => {
         .set(auth(alice.token))
         .expect(200);
 
-      const items = (listed.body as Envelope<{ items: { campaignId: string }[] }>).data!.items;
-      expect(items.filter((item) => item.campaignId === campaignId)).toHaveLength(1);
+      const items = (
+        listed.body as Envelope<{ items: { campaignId: string; shortDescription: unknown }[] }>
+      ).data!.items;
+      const saved = items.filter((item) => item.campaignId === campaignId);
+      expect(saved).toHaveLength(1);
+
+      // Its line is its story's first lines (owner, 2026-11-29), not a short
+      // description typed in the admin, and the story itself is not sent.
+      const stored = (
+        await db().execute(
+          sql`SELECT description, short_description FROM campaigns WHERE id = ${campaignId}::uuid`,
+        )
+      ).rows![0]!;
+      const expected = campaignStorySummary(stored.description as string | null);
+      // The seeded campaign has a story and an old short description, so this
+      // compares words with words, and tells the two apart.
+      expect(expected).not.toBeNull();
+      expect(stored.short_description).toBeTruthy();
+      expect(saved[0]!.shortDescription).toBe(expected);
+      expect(saved[0]!.shortDescription).not.toBe(stored.short_description);
+      expect(saved[0]).not.toHaveProperty('storyStart');
     });
 
     it('keeps one donor’s saves out of another’s list', async () => {

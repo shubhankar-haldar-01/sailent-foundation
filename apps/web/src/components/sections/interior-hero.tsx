@@ -5,7 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { cn, Skeleton } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import type { BreadcrumbEntry } from '@/lib/seo/structured-data';
 
 /** A photograph for a hero: no words baked into it — the words are the page's own text. */
@@ -29,6 +29,11 @@ interface InteriorHeroProps {
   variant: 'split' | 'overlay' | 'compact' | 'editorial';
   /** The `id` of the h1, for `aria-labelledby`. */
   id: string;
+  /**
+   * The page's place in the site, for search engines only (`BreadcrumbData`):
+   * no visible trail since 2026-11-29 (owner: "i dont want this navigation in
+   * public website").
+   */
   breadcrumbs: BreadcrumbEntry[];
   eyebrow?: string;
   eyebrowIcon?: LucideIcon;
@@ -55,12 +60,13 @@ interface InteriorHeroProps {
  * The banners this replaces carried their titles inside the image: invisible
  * to screen readers, search and translation (each page hid a second heading
  * for them), unreadable once a phone shrank the banner, and impossible to crop
- * without cutting the words. Here the h1, the lead and the breadcrumb are the
- * page's own text, in the site's type, over or beside a photograph that holds
- * no writing at all.
+ * without cutting the words. Here the h1 and the lead are the page's own text,
+ * in the site's type, over or beside a photograph that holds no writing at all.
+ * (A visible breadcrumb sat above them until 2026-11-29, when the owner took
+ * the trail off the public website; its structured data stays.)
  *
  * ONE SYSTEM, THREE SHAPES, so the inside pages read as one site: the same
- * breadcrumb, the same badge, the same heading scale, the same corner radius.
+ * badge, the same heading scale, the same corner radius.
  * Inside pages stay short — the page's own content starts on the first screen.
  * ══════════════════════════════════════════════════════════════════════════
  */
@@ -129,7 +135,7 @@ function SplitHero({
         className="from-accent/60 pointer-events-none absolute inset-x-0 top-0 -z-10 h-[85%] bg-gradient-to-b to-transparent"
       />
       <PageShell className="pb-10 pt-6 sm:pb-14 sm:pt-8 lg:pb-16">
-        <Breadcrumbs entries={breadcrumbs} className="mb-6 sm:mb-8" />
+        <BreadcrumbData entries={breadcrumbs} />
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div className="max-w-xl">
             {eyebrow ? <Eyebrow label={eyebrow} icon={eyebrowIcon} /> : null}
@@ -183,7 +189,7 @@ function OverlayHero({
   return (
     <section aria-labelledby={id} className="pt-6 sm:pt-8">
       <PageShell>
-        <Breadcrumbs entries={breadcrumbs} className="mb-5 sm:mb-6" />
+        <BreadcrumbData entries={breadcrumbs} />
         {/*
           On a phone the photograph sits ABOVE the words: text over a photo
           that narrow covers the faces and fights for contrast. From `lg` the
@@ -249,7 +255,7 @@ function CompactHero({
   return (
     <section aria-labelledby={id} className="pt-6 sm:pt-8">
       <PageShell>
-        <Breadcrumbs entries={breadcrumbs} className="mb-5 sm:mb-6" />
+        <BreadcrumbData entries={breadcrumbs} />
         <div className="border-border bg-surface shadow-xs relative overflow-hidden rounded-3xl border">
           <div
             aria-hidden="true"
@@ -365,9 +371,12 @@ function EditorialHero({
 
   return (
     <section aria-labelledby={id}>
-      <PageShell className="pt-6 sm:pt-8">
-        <Breadcrumbs entries={breadcrumbs} className="mb-0" />
-        <div className="border-border mt-6 grid gap-10 border-t pb-12 pt-10 sm:mt-8 sm:pb-16 sm:pt-14 lg:grid-cols-12 lg:gap-12 lg:pt-16">
+      <PageShell>
+        <BreadcrumbData entries={breadcrumbs} />
+        {/* The hairline that divided the breadcrumb from the heading went with
+            the trail (2026-11-29): with nothing above it, it was a stray line
+            under the site header. */}
+        <div className="grid gap-10 pb-12 pt-10 sm:pb-16 sm:pt-14 lg:grid-cols-12 lg:gap-12 lg:pt-16">
           <div className="lg:col-span-8">
             {eyebrow ? (
               <p className="rise-in text-primary flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em]">

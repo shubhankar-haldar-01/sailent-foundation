@@ -114,6 +114,8 @@ export const campaignListQuerySchema = paginationQuerySchema.extend({
     .optional(),
   categoryId: z.string().uuid().optional(),
   programId: z.string().uuid().optional(),
+  /** One campaign by its URL, exactly (the admin preview). */
+  slug: z.string().trim().min(1).max(200).optional(),
   state: z.string().max(120).optional(),
   startsAfter: z.coerce.date().optional(),
   endsBefore: z.coerce.date().optional(),

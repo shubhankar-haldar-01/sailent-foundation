@@ -15,7 +15,7 @@ import {
   daysRemaining,
   type CampaignStatus,
 } from '@sailent/validation';
-import type { AuthenticatedActor } from '@sailent/types';
+import type { ApiErrorDetail, AuthenticatedActor } from '@sailent/types';
 
 import { DATABASE } from '../database/database.module.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -24,7 +24,9 @@ import {
   mediaLockTimeout,
   requireMediaIds,
   requirePublicCover,
+  unusableImageAdded,
   type LockedMedia,
+  type TextImageProblem,
 } from '../media/media-locks.js';
 import { SlugService } from './slug.service.js';
 import type { AuditContext } from './programs.service.js';
@@ -42,6 +44,7 @@ import {
 } from '../../common/dto/pagination.dto.js';
 import { EditFingerprintService } from '../../common/security/edit-fingerprint.service.js';
 import { BOUNDED_LOCK_WAIT, isLockTimeout } from '../../common/utils/lock-timeout.js';
+import { CAMPAIGN_STORY_WORDS } from '../../common/utils/campaign-summary.js';
 
 type Tx = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];
 
@@ -55,8 +58,13 @@ type Tx = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];
  * - lifecycle, counters and `updated_at` change on a publish, a pause or a
  *   donation, and an open form must survive all three;
  * - `city`, `stopAtGoal`, `allowCustomAmount`, `minDonationAmount`,
- *   `impactNotes`, `metaTitle` and `metaDescription` are writable here, but
- *   the form has no field for them;
+ *   `impactNotes`, `metaTitle`, `metaDescription`, `supportProvides`, `slug`
+ *   and `shortDescription` are writable here, but the form has no field for
+ *   them. The last three left it on 2026-11-29 (owner: "remove this section";
+ *   "remove this from admin side i dont want this"): a campaign's URL is made
+ *   from its title when it is created and never changes from the form, and a
+ *   public answer's `shortDescription` is the story's first lines
+ *   (`common/utils/campaign-summary.ts`). What they hold stays stored;
  * - `beneficiaryContext`, `startDate`, `endDate`, `fundUtilization` and
  *   `internalNotes` are sent by `updateCampaign` only when the form has those
  *   fields, and it has none of them today.
@@ -75,12 +83,9 @@ type Tx = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];
  */
 const FORM_COLUMNS = {
   title: campaigns.title,
-  slug: campaigns.slug,
   programId: campaigns.programId,
   coverImage: campaigns.coverImage,
-  shortDescription: campaigns.shortDescription,
   description: campaigns.description,
-  supportProvides: campaigns.supportProvides,
   videoUrl: campaigns.videoUrl,
   location: campaigns.location,
   state: campaigns.state,
@@ -109,13 +114,37 @@ export const BEING_SAVED = 'This is being saved by someone else right now. Try a
 interface NamedImages {
   coverImage?: string | null;
   galleryMediaIds?: readonly string[] | null;
+  /** The story, Markdown written in the blog's editor, which can show library images. */
+  description?: string | null;
 }
 
 /** The campaign row as a save finds it under its lock: the images it already holds. */
 interface HeldImages {
   coverImage: string | null;
   galleryMediaIds: readonly string[];
+  /** The story as stored: the images it already names are left alone. */
+  description: string | null;
 }
+
+/**
+ * A story that adds an image it may not (2026-11-28): the article body's
+ * refusals (blog.service.ts), with the same codes, worded for a story. The
+ * rule is the one both share, `unusableImageAdded` (media-locks.ts).
+ */
+const STORY_REFUSALS: Record<TextImageProblem, ApiErrorDetail> = {
+  media_private: {
+    field: 'description',
+    code: 'media_private',
+    message:
+      'The story shows a private image. Make it public in the media library, or remove it from the story.',
+  },
+  media_missing: {
+    field: 'description',
+    code: 'media_missing',
+    message:
+      'The story shows an image that is no longer in the media library. Remove it, or choose another.',
+  },
+};
 
 export interface CampaignWriteInput {
   title: string;
@@ -159,6 +188,7 @@ export interface CampaignListQuery extends PaginationQuery {
   status?: CampaignStatus | 'all';
   categoryId?: string;
   programId?: string;
+  slug?: string;
   state?: string;
   startsAfter?: Date;
   endsBefore?: Date;
@@ -235,6 +265,9 @@ export class CampaignsService {
       filters.push(ne(campaigns.status, 'archived'));
     }
     if (query.programId) filters.push(eq(campaigns.programId, query.programId));
+    // Exact, for the admin preview, which is addressed by URL (2026-11-29: the
+    // search below also reads stories, so a URL's word can match many).
+    if (query.slug) filters.push(eq(campaigns.slug, query.slug));
     if (query.state) filters.push(eq(campaigns.state, query.state));
     if (query.startsAfter) filters.push(sql`${campaigns.startDate} >= ${query.startsAfter}`);
     if (query.endsBefore) filters.push(sql`${campaigns.endDate} <= ${query.endsBefore}`);
@@ -243,7 +276,8 @@ export class CampaignsService {
       const term = `%${query.q}%`;
       const search = or(
         ilike(campaigns.title, term),
-        ilike(campaigns.shortDescription, term),
+        // The story's words, not the short description, which is no longer typed (2026-11-29).
+        ilike(CAMPAIGN_STORY_WORDS, term),
         ilike(campaigns.slug, term),
         ilike(campaigns.location, term),
       );
@@ -388,7 +422,13 @@ export class CampaignsService {
 
   async create(input: CampaignWriteInput, actor: AuthenticatedActor, context: AuditContext) {
     const programRow = await this.assertProgramExists(input.programId);
-    const slug = await this.slugs.allocate('campaign', { title: input.title, slug: input.slug });
+    // The form has no URL field (2026-11-29): a title with no Latin letters
+    // still gets one ("campaign-…", `SlugService.allocate`).
+    const slug = await this.slugs.allocate('campaign', {
+      title: input.title,
+      slug: input.slug,
+      fallback: 'campaign',
+    });
 
     this.assertDatesCoherent(input.startDate ?? null, input.endDate ?? null);
 
@@ -403,17 +443,19 @@ export class CampaignsService {
       gallery item, and an id not in the library failed on the foreign key
       after the campaign row was already written (a 500, and half a
       campaign). There is no campaign row to lock yet; everything the new
-      values name is new, so everything is checked.
+      values name is new, so everything is checked — the images the story
+      shows too (2026-11-28), locked in the same statement.
     */
     let created: { id: string } | undefined;
     try {
       created = await this.database.db.transaction(async (tx) => {
         await tx.execute(BOUNDED_LOCK_WAIT);
-        const images = await lockMedia(tx, {
-          ids: input.galleryMediaIds ?? [],
-          urls: [input.coverImage],
+        const images = await this.lockNamedImages(tx, input);
+        this.requireUsableImages(images, input, {
+          coverImage: null,
+          galleryMediaIds: [],
+          description: null,
         });
-        this.requireUsableImages(images, input, { coverImage: null, galleryMediaIds: [] });
 
         const [row] = await tx
           .insert(campaigns)
@@ -447,7 +489,8 @@ export class CampaignsService {
         return row;
       });
     } catch (error) {
-      // No campaign row exists to wait for: any wait that ran out was on an image.
+      // No campaign row exists to wait for: any wait that ran out was on an
+      // image (`lockNamedImages` has already made it MEDIA_BUSY).
       throw mediaLockTimeout(error);
     }
 
@@ -496,8 +539,9 @@ export class CampaignsService {
    * ONE LOCK ORDER for every writer of a campaign and its gallery
    * (2026-11-28, THE ORDER in `media-locks.ts`):
    *   1. the bounded wait (`BOUNDED_LOCK_WAIT`);
-   *   2. FOR SHARE on every library image the NEW values name — the cover
-   *      and every gallery image, changed or not — in one statement;
+   *   2. FOR SHARE on every library image the NEW values name — the cover,
+   *      every gallery image and every image the story shows, changed or
+   *      not — in one statement, so in one id order;
    *   3. the campaign row, FOR NO KEY UPDATE (FOR UPDATE when the save
    *      renames the slug, see `readForm`), and its gallery as it stands
    *      under that lock;
@@ -510,9 +554,11 @@ export class CampaignsService {
    * 2026-11-28). The delete and the make-private lock the image FOR UPDATE
    * and then scan every use; this save holds FOR SHARE on the same row until
    * it commits. So the two take turns: either the delete's scan sees this
-   * save's cover or gallery image and refuses (409), or this save finds the
-   * image gone or private and refuses (422 on `coverImage` or
-   * `galleryMediaIds`) — never a page left naming a deleted image.
+   * save's cover, gallery image or story image and refuses (409), or this
+   * save finds the image gone or private and refuses (422 on `coverImage`,
+   * `galleryMediaIds` or `description`) — never a page left naming a deleted
+   * image. The story is Markdown from the blog's editor, which inserts
+   * library images (2026-11-28); it follows the article body's rule.
    * ══════════════════════════════════════════════════════════════════════════
    */
   async update(
@@ -582,7 +628,7 @@ export class CampaignsService {
           throw new StaleEditException(SAVED_SINCE_OPENED);
         }
 
-        // 4. A new cover or gallery image must still be in the library, and public.
+        // 4. A new cover, gallery or story image must still be in the library, and public.
         this.requireUsableImages(images, changes, current);
 
         if (renames) {
@@ -716,9 +762,9 @@ export class CampaignsService {
 
   /**
    * The live campaign as it stands inside a save's transaction — its
-   * fingerprint, and the cover and gallery images it already holds — or null
-   * when there is no live campaign. With `lock` the row is locked first, in
-   * that mode, which is what makes every other writer wait.
+   * fingerprint, and the cover, gallery images and story it already holds —
+   * or null when there is no live campaign. With `lock` the row is locked
+   * first, in that mode, which is what makes every other writer wait.
    *
    * FOR NO KEY UPDATE, not FOR UPDATE (2026-11-28). Every UPDATE of the row
    * takes at least that lock itself, and the payment capture takes FOR UPDATE
@@ -760,6 +806,7 @@ export class CampaignsService {
       fingerprint: this.fingerprintOf(row, galleryMediaIds),
       coverImage: row.coverImage,
       galleryMediaIds,
+      description: row.description,
     };
   }
 
@@ -769,10 +816,14 @@ export class CampaignsService {
 
   /**
    * Step 2 of THE ORDER: FOR SHARE on every library image the new values
-   * name — the cover's url and every gallery id, whether or not it changed —
-   * in one statement, before the campaign row. Values the campaign already
-   * holds are locked too: judging "unchanged" from a read made before the
-   * transaction let a third request slip a deleted image back in.
+   * name — the cover's url, every gallery id and every image the story shows
+   * (`namesImage`), whether or not it changed — in ONE statement, in id
+   * order, before the campaign row (create and update alike). Values the
+   * campaign already holds are locked too: judging "unchanged" from a read
+   * made before the transaction let a third request slip a deleted image
+   * back in. ONE statement, as the blog locks its featured image and its
+   * body: two would hold the cover while waiting for a story image with a
+   * lower id, out of the one order every writer follows.
    *
    * Its own catch, so the two waits answer differently: one that runs out
    * HERE is the image being changed (409 MEDIA_BUSY); one that runs out on
@@ -780,7 +831,11 @@ export class CampaignsService {
    */
   private async lockNamedImages(tx: Tx, next: NamedImages): Promise<LockedMedia[]> {
     try {
-      return await lockMedia(tx, { ids: next.galleryMediaIds ?? [], urls: [next.coverImage] });
+      return await lockMedia(tx, {
+        ids: next.galleryMediaIds ?? [],
+        urls: [next.coverImage],
+        text: next.description,
+      });
     } catch (error) {
       throw mediaLockTimeout(error);
     }
@@ -797,10 +852,14 @@ export class CampaignsService {
    *   the library, and public: it becomes a PUBLIC item, shown on the public
    *   page (422 `galleryMediaIds`, instead of the foreign-key 500 a missing
    *   id used to give, or a private image silently made a public item).
+   * - The story may show outside images. What it may not do is ADD — show
+   *   when the locked row's story did not — a private library image, or the
+   *   address of a library upload whose row is gone: the article body's rule
+   *   (`unusableImageAdded`), 422 on `description`.
    * - What the campaign already held is left alone, so legacy data — a cover
-   *   from before the library, a staff-only item whose image is private —
-   *   never refuses an unrelated save. It cannot be a deleted image: while it
-   *   is held, the delete refuses.
+   *   from before the library, a staff-only item whose image is private, an
+   *   image the story already showed — never refuses an unrelated save. It
+   *   cannot be a deleted image: while it is held, the delete refuses.
    */
   private requireUsableImages(
     locked: readonly LockedMedia[],
@@ -817,6 +876,10 @@ export class CampaignsService {
         .map((id) => id.toLowerCase())
         .filter((id) => !kept.has(id));
       requireMediaIds(locked, added, 'galleryMediaIds', { public: true });
+    }
+    if (next.description) {
+      const added = unusableImageAdded(locked, next.description, held.description ?? '');
+      if (added) throw new ValidationException([STORY_REFUSALS[added]]);
     }
   }
 
@@ -982,22 +1045,19 @@ export class CampaignsService {
     }
   }
 
-  /** What a campaign must have before the public can see it. */
+  /**
+   * What a campaign must have before the public can see it.
+   *
+   * No short description since 2026-11-29: the admin no longer types one
+   * (owner: "remove this from admin side i dont want this"), and where one
+   * showed, the story's first lines show instead.
+   */
   private assertPublishable(campaign: {
     title: string;
-    shortDescription: string | null;
     fundraisingGoal: number;
     programId: string | null;
   }) {
     const missing: { field: string; code: string; message: string }[] = [];
-
-    if (!campaign.shortDescription?.trim()) {
-      missing.push({
-        field: 'shortDescription',
-        code: 'required',
-        message: 'A short description is required — it is what appears on every card.',
-      });
-    }
 
     // A public campaign asking for an unspecified amount has no progress bar
     // and no way for a donor to judge what their gift does.

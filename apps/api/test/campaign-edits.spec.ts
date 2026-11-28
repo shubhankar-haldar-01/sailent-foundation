@@ -26,6 +26,21 @@ const BUSY = 'This is being saved by someone else right now. Try again in a mome
 const FINGERPRINT = /^[A-Za-z0-9_-]{43}$/;
 
 /**
+ * What a fixture holds in `support_provides`: the "What will your support
+ * provide?" box left the form on 2026-11-29 (owner: "remove this section"),
+ * but campaigns saved before keep what was typed in it.
+ */
+const STORED_SUPPORT = 'School kits.';
+
+/**
+ * What a fixture holds in `short_description`. The "Short description" and
+ * "URL" fields left the form on 2026-11-29 (owner: "remove this from admin
+ * side i dont want this"): neither is posted, and the API still takes both
+ * from other clients (a URL rename, below, is one).
+ */
+const STORED_SHORT = 'A campaign made by the edits suite.';
+
+/**
  * Two people editing the same campaign (owner, 2026-11-28: "go ahead with all").
  *
  * The edit form sends every field it shows, and the whole gallery, so a form
@@ -120,12 +135,9 @@ describe('Campaign edits from a form opened before someone else saved (integrati
   /** What the edit form shows and posts back, for one fixture. */
   interface Form {
     title: string;
-    slug: string;
     programId: string;
     coverImage: string;
-    shortDescription: string;
     description: string;
-    supportProvides: string;
     videoUrl: string;
     galleryMediaIds: string[];
     location: string;
@@ -139,6 +151,8 @@ describe('Campaign edits from a form opened before someone else saved (integrati
 
   interface Fixture {
     id: string;
+    /** Its URL: not on the form, made by the fixture. */
+    slug: string;
     form: Form;
   }
 
@@ -161,14 +175,12 @@ describe('Campaign edits from a form opened before someone else saved (integrati
   }: { featured?: boolean; status?: 'archived' | 'draft' } = {}): Promise<Fixture> {
     made += 1;
     const withGallery = status === 'archived';
+    const slug = `${RUN}-${made}`;
     const form: Form = {
       title: `Campaign edits ${RUN} #${made}`,
-      slug: `${RUN}-${made}`,
       programId,
       coverImage: images[0]!.url,
-      shortDescription: 'A campaign made by the edits suite.',
       description: 'Why this campaign.',
-      supportProvides: 'School kits.',
       videoUrl: 'https://video.test.invalid/clip.mp4',
       galleryMediaIds: withGallery ? [images[0]!.id, images[1]!.id] : [],
       location: 'Ranchi',
@@ -185,8 +197,8 @@ describe('Campaign edits from a form opened before someone else saved (integrati
         video_url, location, state, fundraising_goal, beneficiary_target, preset_amounts,
         is_featured, featured_order, status
       ) VALUES (
-        ${form.title}, ${form.slug}, ${programId}::uuid, ${form.coverImage},
-        ${form.shortDescription}, ${form.description}, ${form.supportProvides}, ${form.videoUrl},
+        ${form.title}, ${slug}, ${programId}::uuid, ${form.coverImage},
+        ${STORED_SHORT}, ${form.description}, ${STORED_SUPPORT}, ${form.videoUrl},
         ${form.location}, ${form.state}, ${form.fundraisingGoal}, ${form.beneficiaryTarget},
         ${JSON.stringify(form.presetAmounts)}::jsonb, ${form.isFeatured}, ${form.featuredOrder},
         ${status}::campaign_status
@@ -201,7 +213,7 @@ describe('Campaign edits from a form opened before someone else saved (integrati
                (${id}::uuid, ${images[1]!.id}::uuid, 20, 'public')
       `);
     }
-    return { id, form };
+    return { id, slug, form };
   }
 
   interface Opened {
@@ -223,7 +235,17 @@ describe('Campaign edits from a form opened before someone else saved (integrati
   const save = (id: string, body: Record<string, unknown>) =>
     request(server).patch(`${PREFIX}/admin/campaigns/${id}`).set(auth()).send(body);
 
-  const fromForm = (f: Fixture, expectedFingerprint: unknown, changes: Partial<Form> = {}) => ({
+  /** What the API still takes from other clients, though the form no longer posts it. */
+  interface NotOnTheForm {
+    slug?: string;
+    shortDescription?: string;
+  }
+
+  const fromForm = (
+    f: Fixture,
+    expectedFingerprint: unknown,
+    changes: Partial<Form> & NotOnTheForm = {},
+  ) => ({
     ...f.form,
     ...changes,
     expectedFingerprint,
@@ -231,7 +253,8 @@ describe('Campaign edits from a form opened before someone else saved (integrati
 
   async function stored(id: string) {
     return (await one(sql`
-      SELECT title, slug, description, city, meta_description, internal_notes, deleted_at
+      SELECT title, slug, description, city, meta_description, internal_notes,
+             support_provides, short_description, deleted_at
         FROM campaigns WHERE id = ${id}::uuid
     `)) as {
       title: string;
@@ -240,6 +263,8 @@ describe('Campaign edits from a form opened before someone else saved (integrati
       city: string | null;
       meta_description: string | null;
       internal_notes: string | null;
+      support_provides: string | null;
+      short_description: string | null;
     };
   }
 
@@ -414,10 +439,10 @@ describe('Campaign edits from a form opened before someone else saved (integrati
           .get(`${PREFIX}/campaigns?programSlug=${RUN}-programme&limit=100`)
           .expect(200);
         const items = (list.body as Envelope<{ items: Record<string, unknown>[] }>).data!.items;
-        expect(items.map((item) => item.slug)).toContain(f.form.slug);
+        expect(items.map((item) => item.slug)).toContain(f.slug);
         for (const item of items) expect(item).not.toHaveProperty('editFingerprint');
 
-        const page = await request(server).get(`${PREFIX}/campaigns/${f.form.slug}`).expect(200);
+        const page = await request(server).get(`${PREFIX}/campaigns/${f.slug}`).expect(200);
         const campaign = (page.body as Envelope<Record<string, unknown>>).data!;
         expect(campaign.title).toBe(f.form.title);
         expect(campaign).not.toHaveProperty('editFingerprint');
@@ -430,10 +455,12 @@ describe('Campaign edits from a form opened before someone else saved (integrati
   // =========================================================================
   describe('saving', () => {
     it('saves from a fresh fingerprint and returns the one the next open gives', async () => {
+      // With a URL rename: the form no longer sends one (2026-11-29), but the
+      // API still takes it from other clients, with the slug history as before.
       const f = await fixture();
       const { editFingerprint } = await open(f.id);
       const audits = await updateAudits(f.id);
-      const renamed = `${f.form.slug}-renamed`;
+      const renamed = `${f.slug}-renamed`;
 
       const response = await save(
         f.id,
@@ -458,7 +485,7 @@ describe('Campaign edits from a form opened before someone else saved (integrati
 
       // The slug history and the audit trail, as before: one retired slug, one
       // update row, and the fingerprint is not part of what was saved.
-      expect(await retiredSlugs(f.id)).toEqual([f.form.slug]);
+      expect(await retiredSlugs(f.id)).toEqual([f.slug]);
       expect(await updateAudits(f.id)).toBe(audits + 1);
       const audited = await one(sql`
         SELECT new_values FROM audit_logs
@@ -486,7 +513,7 @@ describe('Campaign edits from a form opened before someone else saved (integrati
         fromForm(f, editFingerprint, {
           title: `${f.form.title} (second)`,
           description: 'Second.',
-          slug: `${f.form.slug}-second`,
+          slug: `${f.slug}-second`,
           galleryMediaIds: [images[3]!.id],
         }),
       );
@@ -499,7 +526,7 @@ describe('Campaign edits from a form opened before someone else saved (integrati
       const row = await stored(f.id);
       expect(row.title).toBe(`${f.form.title} (first)`);
       expect(row.description).toBe('First.');
-      expect(row.slug).toBe(f.form.slug);
+      expect(row.slug).toBe(f.slug);
       expect(await gallery(f.id)).toEqual([images[0]!.id, images[1]!.id]);
       expect(await retiredSlugs(f.id)).toEqual([]);
       expect(await updateAudits(f.id)).toBe(audits + 1);
@@ -541,7 +568,9 @@ describe('Campaign edits from a form opened before someone else saved (integrati
       await db().execute(sql`
         UPDATE campaigns
            SET city = 'Dumka', meta_description = 'Written elsewhere.',
-               internal_notes = 'A note.', stop_at_goal = true, updated_at = now()
+               internal_notes = 'A note.', stop_at_goal = true,
+               support_provides = 'Their support.', short_description = 'Their summary.',
+               slug = ${`${f.slug}-theirs`}, updated_at = now()
          WHERE id = ${f.id}::uuid
       `);
       expect((await open(f.id)).editFingerprint).toBe(editFingerprint);
@@ -554,6 +583,12 @@ describe('Campaign edits from a form opened before someone else saved (integrati
       expect(row.city).toBe('Dumka');
       expect(row.meta_description).toBe('Written elsewhere.');
       expect(row.internal_notes).toBe('A note.');
+      // "What will your support provide?", "URL" and "Short description" left
+      // the form on 2026-11-29 (owner: "remove this section"; "remove this from
+      // admin side i dont want this"): out of the fingerprint, and kept as stored.
+      expect(row.support_provides).toBe('Their support.');
+      expect(row.short_description).toBe('Their summary.');
+      expect(row.slug).toBe(`${f.slug}-theirs`);
     });
 
     /*
@@ -564,12 +599,9 @@ describe('Campaign edits from a form opened before someone else saved (integrati
     */
     const eachFormField: [keyof Form, string, (f: Fixture) => SQL][] = [
       ['title', 'title', (f) => sql`${`${f.form.title} (theirs)`}`],
-      ['slug', 'slug', (f) => sql`${`${f.form.slug}-theirs`}`],
       ['programId', 'program_id', () => sql`NULL`],
       ['coverImage', 'cover_image', () => sql`${images[1]!.url}`],
-      ['shortDescription', 'short_description', () => sql`${'Their short description.'}`],
       ['description', 'description', () => sql`${'Their description.'}`],
-      ['supportProvides', 'support_provides', () => sql`${'Their support.'}`],
       ['videoUrl', 'video_url', () => sql`${'https://video.test.invalid/theirs.mp4'}`],
       ['location', 'location', () => sql`${'Dumka'}`],
       ['state', 'state', () => sql`${'Bihar'}`],
@@ -583,12 +615,9 @@ describe('Campaign edits from a form opened before someone else saved (integrati
     it('names every field the form posts, besides the gallery, in the case list below', () => {
       const posted: (keyof Form)[] = Object.keys({
         title: 0,
-        slug: 0,
         programId: 0,
         coverImage: 0,
-        shortDescription: 0,
         description: 0,
-        supportProvides: 0,
         videoUrl: 0,
         galleryMediaIds: 0,
         location: 0,

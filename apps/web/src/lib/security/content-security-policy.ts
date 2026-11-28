@@ -24,6 +24,13 @@ import { RAZORPAY_PAYMENT_ORIGINS } from './permissions-policy';
  *                               (the BFF) and to Razorpay Checkout
  *   frame-src   'self' Razorpay        Checkout's window; 'self' for the
  *                               admin email preview
+ *               youtube-nocookie.com, player.vimeo.com
+ *                               a campaign's video (owner, 2026-11-28: the
+ *                               campaign page leads with it). Only the two
+ *                               player hosts `getVideoEmbedUrl` builds — the
+ *                               privacy-enhanced YouTube player and Vimeo
+ *                               with do-not-track — never youtube.com itself
+ *                               or any other origin.
  *   frame-ancestors 'none'      nobody may frame this site (with X-Frame-
  *                               Options: DENY for older browsers)
  *   form-action 'self'          forms post only here
@@ -34,6 +41,12 @@ import { RAZORPAY_PAYMENT_ORIGINS } from './permissions-policy';
  * only), alongside HSTS.
  * ══════════════════════════════════════════════════════════════════════════
  */
+/** The only video players a campaign page may frame: what `getVideoEmbedUrl` builds. */
+export const CAMPAIGN_VIDEO_PLAYERS = [
+  'https://www.youtube-nocookie.com',
+  'https://player.vimeo.com',
+] as const;
+
 export function contentSecurityPolicy(options: {
   development: boolean;
   production: boolean;
@@ -56,7 +69,12 @@ export function contentSecurityPolicy(options: {
       'https://*.razorpay.com',
       ...(options.development ? ['ws:', 'wss:'] : []),
     ],
-    'frame-src': ["'self'", ...razorpay],
+    'frame-src': [
+      "'self'",
+      ...razorpay,
+      // A campaign's video (`components/campaigns/campaign-gallery.tsx`).
+      ...CAMPAIGN_VIDEO_PLAYERS,
+    ],
     'frame-ancestors': ["'none'"],
     'form-action': ["'self'"],
     'base-uri': ["'self'"],

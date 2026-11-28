@@ -40,14 +40,15 @@ describe('ArticleView: the page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('trails Home › Blog, both links, with no current page', () => {
-    render(<ArticleView post={samplePost()} />);
-    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+  it('shows no breadcrumb trail; its structured data is Home › Blog (owner, 2026-11-29)', () => {
+    const { container } = render(<ArticleView post={samplePost()} />);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
 
-    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-    expect(within(trail).getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog');
-    expect(within(trail).getAllByRole('link')).toHaveLength(2);
-    expect(trail.querySelector('[aria-current]')).toBeNull();
+    const trail = Array.from(container.querySelectorAll('script[type="application/ld+json"]'))
+      .map((script) => JSON.parse(script.textContent ?? '{}') as Record<string, unknown>)
+      .find((data) => data['@type'] === 'BreadcrumbList') as
+      { itemListElement: { name: string }[] } | undefined;
+    expect(trail?.itemListElement.map((item) => item.name)).toEqual(['Home', 'Blog']);
   });
 
   it('shows the summary as a standfirst only when there is one', () => {

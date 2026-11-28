@@ -139,6 +139,7 @@ export function ArticleEditor({
   initialMarkdown,
   media,
   onDirty,
+  placeholder,
 }: {
   /** The form field the Markdown is submitted as. */
   name: string;
@@ -150,11 +151,14 @@ export function ArticleEditor({
   media: AdminMedia[];
   /** Called on every edit, for the unsaved-changes guard. */
   onDirty?: () => void;
+  /** Shown in an empty editor. Defaults to the blog's "Write your article…". */
+  placeholder?: string;
 }) {
   const [markdown, setMarkdown] = React.useState(initialMarkdown);
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [imageOpen, setImageOpen] = React.useState(false);
-  const extensions = React.useMemo(() => articleExtensions(), []);
+  // Read once: an editor's extensions are fixed when it is created.
+  const [extensions] = React.useState(() => articleExtensions(placeholder));
   // Read once, by the public renderer (`markdown-to-editor.ts`).
   const [initialContent] = React.useState(() => markdownToEditorJson(initialMarkdown));
 

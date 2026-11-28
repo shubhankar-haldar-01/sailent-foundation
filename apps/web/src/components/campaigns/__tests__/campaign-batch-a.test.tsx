@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { formatCurrency } from '@sailent/ui';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CampaignAbout } from '../campaign-about';
-import { cleanStory, cleanSupportProvides, isPlaceholderText } from '../campaign-copy';
+import { cleanStory, isPlaceholderText } from '../campaign-copy';
 import { MobileDonateBar } from '@/components/donations/mobile-donate-bar';
 import { campaigns } from '@/lib/mock/campaigns';
 import type { Campaign } from '@/lib/mock/types';
@@ -20,47 +21,45 @@ describe('placeholder and duplicate campaign text', () => {
     expect(isPlaceholderText('Children walk 6 km to school.')).toBe(false);
   });
 
-  it('drops the "mountain" case: the label as the story and as what support provides', () => {
-    const story = cleanStory(['Why This Campaign? (The Story)']);
-    expect(story).toEqual([]);
-    expect(cleanSupportProvides('Why This Campaign? (The Story)', story)).toBeNull();
-  });
-
-  it('drops what support provides when it only repeats the story, and keeps real text', () => {
-    const story = ['First paragraph.', 'Second paragraph.'];
-    expect(cleanSupportProvides('First paragraph. Second paragraph.', story)).toBeNull();
-    expect(cleanSupportProvides('second   PARAGRAPH.', story)).toBeNull();
-    expect(cleanSupportProvides('  Kits for 500 children.  ', story)).toBe(
+  /*
+    The "mountain" case: the form's label saved as the story. (Its guard for
+    "what support provides" went with that card on 2026-11-29, owner: "remove
+    this section".)
+  */
+  it('drops the "mountain" case: the label as the story', () => {
+    expect(cleanStory(['Why This Campaign? (The Story)'])).toEqual([]);
+    expect(cleanStory(['What Will Your Support Provide?', 'Kits for 500 children.'])).toEqual([
       'Kits for 500 children.',
-    );
+    ]);
   });
 });
 
-describe('the goal block', () => {
+/*
+  "Our goal" removed from About (owner, 2026-11-29: "remove this section").
+  Its goal, raised, donors and progress stay on the donation card, and under
+  the title on a phone; the people helped and who the campaign serves are no
+  longer shown.
+*/
+describe('no "Our goal" card', () => {
   const base = campaigns[0]!;
   const build = (overrides: Partial<Campaign>) =>
     render(<CampaignAbout campaign={{ ...base, ...overrides }} />);
 
-  it('states goal, raised, donors and people helped with a labelled bar', () => {
-    build({});
-    const block = screen.getByRole('article', { name: 'Our goal' });
-    for (const term of ['Goal', 'Raised', 'Donors']) {
-      expect(block).toHaveTextContent(term);
+  it('shows no goal, raised, people helped, progress bar or who it serves', () => {
+    build({ beneficiaryContext: 'Children in fourteen schools.', beneficiariesReached: 64 });
+    expect(screen.queryByRole('article', { name: 'Our goal' })).toBeNull();
+    expect(screen.queryByRole('img', { name: /goal raised/ })).toBeNull();
+
+    const about = document.querySelector('#campaign-about')!;
+    expect(about).toBeInTheDocument();
+    for (const words of [/People helped/, /% raised/, 'Children in fourteen schools.']) {
+      expect(about).not.toHaveTextContent(words);
     }
-    expect(block).toHaveTextContent(/People helped/);
-    expect(screen.getByRole('img', { name: /% of the ₹[\d,]+ goal raised/ })).toBeInTheDocument();
+    expect(about).not.toHaveTextContent(formatCurrency(base.goalAmount));
   });
 
-  it('shows no figure the record does not hold (A14)', () => {
-    build({ donorCount: 0, beneficiariesReached: 0 });
-    const block = screen.getByRole('article', { name: 'Our goal' });
-    expect(block).not.toHaveTextContent('Donors');
-    expect(block).not.toHaveTextContent('People helped');
-  });
-
-  it('is one block: no separate "Your impact" card', () => {
+  it('is not replaced by a "Your impact" card', () => {
     build({});
-    expect(screen.queryByRole('article', { name: 'Your impact' })).toBeNull();
     expect(screen.queryByRole('article', { name: 'Your impact' })).toBeNull();
   });
 });

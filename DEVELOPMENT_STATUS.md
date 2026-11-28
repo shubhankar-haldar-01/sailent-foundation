@@ -715,9 +715,128 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   "i like the cards design of the competitor only"). Proposed and accepted: the story is written in the blog editor;
   each heading the writer adds starts a card; text before the first heading is the opening under the media; bold and
   quotes (with the person's name) styled; the warm wash of our product cards (`surface` → `surface-warm`), hairline
-  border, 16px corners; the "Our goal" card stays after the chapters. Owner chose: **centred heading, left-aligned
-  text**; **no corner mark** (no sparkle); **video first** when the campaign has one (otherwise the photo gallery
-  leads as now). Not built yet.
+  border, 16px corners; the "Our goal" card stays after the chapters (removed 2026-11-29, owner: "remove this section"). Owner chose **video first** when the campaign
+  has one (otherwise the photo gallery leads as now). Card style: first "centred heading, left-aligned text" and "no
+  corner mark", then — the same day, re-sending the reference — **"Exactly like my picture": all text centred (heading,
+  paragraphs, quote) and a small sparkle (lucide `Sparkle`) in the Donate orange in each card's top-right corner**.
+  The orange sparkle departs from DESIGN.md's "orange only for giving" by the owner's explicit choice. **Built**
+  (`campaign-about.tsx`, new `campaign-story.ts`, the blog editor in `campaign-form.tsx`; web 1070/1070 at build).
+  Owner then chose **"Cream, like my picture"** for the card background: a new token `--surface-cream` (light
+  ≈ #F9EEDC, dark a quiet warm tint) used ONLY by the chapter cards — an exception to the 2026-11-21 "no warm
+  surfaces" rule (recorded in `packages/ui/src/styles/tokens.css`). Stories saved with Windows line endings now split
+  into paragraphs (school-kits shows three, not one). **Images inside a campaign story are protected like the
+  blog's** (2026-11-29): `media-usage.ts` place 3 "campaign story image" ("A photo in the story of campaign “X”");
+  the campaign save locks the cover, the gallery ids and the story's images in ONE id-ordered statement
+  (`lockMedia(tx, { ids, urls, text })`; the shared `textNamesImage`, upload-key regex and `unusableImageAdded`
+  moved from blog.service.ts to `media-locks.ts`) and refuses 422 on `description` (`media_private` /
+  `media_missing`). API 326/326 across 9 suites (new `campaign-story-media.spec.ts`, 15); 3 mutations caught.
+  Still the plan's later follow-up: event, story, team-member and impact-update SAVES take no share lock (the delete
+  check covers their images).
+  **Local data, 2026-11-29 (owner: "edit the campaign Skills for a Brighter Future so i can see the
+  implementation"):** the LOCAL `sailent_dev` campaign `skills-training-second-cohort` now has a SAMPLE three-chapter
+  story (Meena, a fictional learner; written by Claude to show the cards — not real content). It replaced the seed's
+  three "Demo campaign narrative…" paragraphs; re-running the demo seed, or asking, restores them. Saved through the
+  admin API with its edit fingerprint, then re-saved through the admin form to refresh the public page.
+  The admin label "Why this campaign? (The story)" is now **"Campaign story"** (owner, 2026-11-29: "remove this"; a
+  visible label kept, as a field needs one), and the hint names the control: "Each heading (choose “Heading” in the
+  Paragraph menu) starts a new card…".
+- **No "What will your support provide?"** (owner, 2026-11-29: "remove this section", then chose "Both: admin box
+  and public card"). Done: the box is gone from the admin campaign forms (edit and new) and the card from the campaign
+  page, which now goes media, opening, chapter cards ("Our goal" was removed later the same day). Neither save action sends `supportProvides` (not
+  even from a page opened before the change), and the API's campaign edit fingerprint no longer covers it
+  (`FORM_COLUMNS` in `campaigns.service.ts`). `cleanSupportProvides` (`campaign-copy.ts`) went with the card;
+  `hasAboutContent` no longer counts products alone (they reached About only through that card). Kept: the
+  `support_provides` column, the API's DTO and writable field, and what is stored (locally only "mountain" holds any:
+  its old placeholder label). AGENTS.md §11 item 22 amended. Tests: web 110/110 over the 11 affected files (new: no
+  box on either form, neither save sends the field, no card though the campaign has products, products alone are not
+  About content); API 131/131 (`campaign-edits` 53 — the field moved from "refuses a stale save" to "ignored and kept
+  as stored" — `catalog` 63, `campaign-story-media` 15); typecheck, lint and Prettier clean on the changed files;
+  screenshots at 390/768/1024/1440 and dark show no card and no overflow. A campaign form open across this change is
+  refused once ("saved since you opened it"): the fingerprint's field list changed; reloading clears it.
+  **Local data noticed, left for the owner:** the Skills campaign's story was saved again at 00:37 IST on 2026-11-29
+  by the `staff@sailent.local` session with a fourth heading, "A family that needed her to work", and nothing under it,
+  so the page shows an empty fourth card.
+- **No breadcrumb trail on the public website** (owner, 2026-11-29: "i dont want this navigation in public website",
+  with a screenshot of "Home › Campaigns › Skills for a Brighter Future"). Done: no visible trail on a campaign,
+  programme, story or blog post, the contact, Donate and FAQ pages, the legal pages, or the inside-page heroes
+  (About, Programs, Stories, Events, Team). `components/sections/breadcrumbs.tsx` and its test are deleted; the new
+  `breadcrumb-data.tsx` (`BreadcrumbData`) keeps each page's BreadcrumbList structured data for search engines, as
+  the campaigns and blog listings already did without a visible trail (the old component's rule that the data must
+  match a visible trail is set aside by that precedent; say if search data should go too). The programme page's
+  own hand-made trail is removed (it had no structured data). Spacing: the campaign page gains top padding (32px
+  from `md`), and the Team hero loses the hairline that divided the trail from the heading (it was left stranded
+  under the site header). The admin's breadcrumbs are unchanged. AGENTS.md §11 items 25 and 32 (and the Events
+  header line) and `apps/web/DESIGN.md` amended. Tests: web 1083/1083 (`breadcrumb-data.test.tsx`; the hero,
+  article and team tests now check that no trail shows and the data stays); e2e `blog-article`, `journeys` and
+  `phase-9` updated, not run; screenshots of every page shape at 390 and 1440 (campaign also 768/1024, Team at
+  four widths and dark): no trail, data present, no overflow.
+- **FAQ questions divided again** (owner, 2026-11-29: "faq design are not seprated they are merge kindly fix it").
+  The shared accordion's `list` frame (`packages/ui/src/primitives/accordion.tsx`; the campaign FAQs, `/faq`, the
+  component gallery) drew its dividers with `divide-y`, which in Tailwind v4 is each row's bottom border, and the
+  same frame set `border-b-0` on every row, so no line was drawn at all (since the Tailwind v4 move). Now each row
+  keeps its own hairline and only the last drops it: the approved design (one card, divided rows) restored, nothing
+  new. Checked in the browser: 1px hairlines under every question but the last, light and dark, campaign page at
+  390/768/1024/1440 and `/faq`. Web 1082/1082; the accordion test now checks the rows' own borders instead of the
+  `divide-y` class.
+- **No "Our goal" card** (owner, 2026-11-29: "remove this section", with a screenshot of the card in "About this
+  campaign"). Done in `campaign-about.tsx`: the card, its figures and its helpers (`Stat`, the end-date format) are
+  gone; "About this campaign" is the media and the story (chapters, or the "Why this campaign?" card), followed by
+  the stories section. `hasAboutContent` no longer counts a goal, the people helped or `beneficiaryContext`, so a
+  campaign with figures but no story, media or public document has no About section and no "About" link. Still on
+  the page: goal, raised, donors and progress on the donation card (and under the title below `lg`); no longer
+  shown: the people helped and who the campaign serves. AGENTS.md §11 item 22 amended. Tests: web 1082/1082 (the
+  goal-block tests replaced by checks that nothing of it is shown, and that figures alone are not About content);
+  typecheck, lint and Prettier clean; screenshots at 390/768/1024/1440 and dark for a story in chapters
+  (Skills) and one without (mobile-health-clinic-bastar).
+- **No "URL" and no "Short description" in the admin campaign forms** (owner, 2026-11-29: "remove this from admin
+  side i dont want this"; then chose **"Story's first lines"** and **"Campaigns only"**). Done:
+  - both fields are gone from the edit and new-campaign forms; neither save sends `slug` or `shortDescription`
+    (not even from a page opened before), and the edit fingerprint covers neither (`FORM_COLUMNS`);
+  - a campaign's URL is made from its title when it is created and never changes from the form (the API still
+    renames for other clients, with the redirect); `updateCampaign` refreshes the page by the slug the API answers
+    with;
+  - the top of the campaign page shows just the title (`campaign-hero.tsx`);
+  - a campaign's `shortDescription` in every public answer — detail, listing, programme page, site search, saved
+    campaigns — is the first lines of its story: `campaignStorySummary` (new, `packages/validation/src/domain/
+    campaign-summary.ts`, ≤160 characters, cut on a word; the API's `common/utils/campaign-summary.ts` reads at most
+    4,000 characters of each story). Link previews use it (the site's description when there is no story); so do the
+    Donate page's list, saved campaigns, a success story's campaign box and the admin preview. Public and admin
+    search look in the title and the story;
+  - publishing a campaign no longer needs a short description (`assertPublishable`); programmes unchanged;
+  - the admin-form labels are listed once, in `@sailent/validation` (`isCampaignFormLabel`); `campaign-copy.ts`
+    uses it;
+  - kept: the columns, the API's DTO fields, and what is stored (unused);
+  - docs: AGENTS.md §11 item 22, `docs/campaign-management.md`, `docs/campaign-status-transitions.md`.
+  Tests: validation 341/341 (new `campaign-summary.test.ts`, 13); web 1082/1082 (new: the forms have none of the
+  three removed fields, neither save sends them, the page is refreshed by the API's slug, the header shows just the
+  title, link previews); API 296/296 over 7 suites (new `campaign-summary.spec.ts`, 7: detail, listing and its search,
+  programme page, site search, admin search, publishing with no short description; `campaign-edits` 51 — URL and
+  short description moved to "ignored and kept"; `me` checks the saved list). Typecheck, lint and Prettier clean on
+  the changed files; screenshots at 390/768/1024/1440 and dark (header, both forms, Donate page, admin preview).
+  **Local data:** the seeded demo campaigns' stories are placeholder text, so their previews and Donate-page lines
+  now read "Demo campaign narrative. Replaced with real copy before launch…"; "mountain" (story only an old form
+  label) has none. **For production:** every campaign's preview text becomes its story's opening, so stories should
+  open well before this is deployed.
+  **Independent review (2026-11-29), fixed:** (1) a title with no Latin letters (Hindi, emoji) could no longer make
+  a campaign — "Enter one explicitly" with no URL field: `SlugService.allocate` takes a `fallback` ("campaign-2026"
+  for "शिक्षा 2026", "campaign-" and six random hex characters for an all-Hindi title), campaigns only; (2)
+  paragraphs ran together ("The challenge Children…"): a full stop is added where one ends without; (3) inline
+  patterns could take a second on a story full of unclosed markers: the summary reads at most the first 4,000
+  characters (whole lines when cut; the API's lists read 4,001, so a list and the page agree) and every pattern is
+  bounded; (4) search matched image and link addresses ("media", "https"): it reads the story without them
+  (`CAMPAIGN_STORY_WORDS`); (5) the admin preview found a campaign through search: it now asks by exact URL (new
+  `slug` filter on the admin campaign list); also code spans read before bold, character counts in code points,
+  flags never cut in half, a form label between a quote and its speaker skipped as the page does, stray bold
+  markers dropped, `docs/campaign-management.md`'s table repaired. Tests after the fixes: validation 21/21 in
+  `campaign-summary.test.ts`; API 299/299 over the same 7 suites (`campaign-summary.spec` 10).
+  **Not changed, for the owner:** a campaign can now be published with no story at all (its preview then uses the
+  site's description); requiring a story to publish would be a new rule.
+- **Campaign videos (YouTube/Vimeo) play** (owner: "Allow YouTube and Vimeo"): the CSP's `frame-src` now allows
+  exactly `https://www.youtube-nocookie.com` and `https://player.vimeo.com` (`lib/security/content-security-policy.ts`,
+  test added). Read at startup by `next.config.ts`: restart `next dev` to see it.
+- **"Back to draft" fixed** (owner: "Fix it now"): the button posts to the general `POST admin/campaigns/:id/status`,
+  which needs `status`; the action now sends it (`changeCampaignStatus`, the shared `StatusActions` sends the chosen
+  `target`). Test `campaign-status-action.test.ts`.
 - **Admin dashboard date filter** (to build after steps 4–5): only period figures follow the period (donations amount
   and count, donors who gave, new newsletter subscribers, messages received, recent donations); campaigns open,
   programmes, upcoming events and "Needs attention" stay live, labelled "Right now". Picker: presets (Today, Last 7
@@ -736,6 +855,21 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   so it can't be made private." and "Used in N places — it can't be made private until it's removed from them."
 - Existing gap: `PATCH /admin/campaigns/:id` accepts `galleryMediaIds` without `campaign_gallery.manage` (moot while
   there is one staff role).
+
+**Found by the 2026-11-29 review, existing before this work, not yet fixed (for the owner):**
+- `/programs/education` shows hard-coded "showcase" campaign cards with invented figures (₹5,45,700 raised, 397
+  donors…) instead of the real campaigns (`components/programs/program-campaigns-section.tsx`, since 2026-10-23),
+  against decision A14; its links point at a real campaign's URL.
+- The blog's new-post form has no URL field (2026-11-22), so a post titled only in Hindi is refused ("Enter one
+  explicitly"); the campaign fix (`fallback`) would apply with one line.
+- `updateCampaign` (and other actions using `text()`) turns an emptied field into "not sent", so clearing a story,
+  location or state never clears it; the old story keeps driving the page and its summary.
+- `MeService.savedCampaigns` lists a saved campaign whatever its status, deleted or draft included.
+- The public campaign detail sends every column except `internalNotes`: the unused `supportProvides`, `metaTitle`,
+  `metaDescription`, `pauseReason`.
+- `renderInline` italicises inside words (`snake_case_names`), unlike the summary.
+- The public listing's `q` is not LIKE-escaped (`%` and `_` act as wildcards); site search escapes them.
+- The admin list's `status=all` leaves archived campaigns out, so the preview cannot show an archived campaign.
 
 **Found during review, existing before this work, not yet fixed:** a donor's checkout and a payment capture for the
 same limited-quantity campaign product take their row locks in opposite orders (`donations.service.ts`

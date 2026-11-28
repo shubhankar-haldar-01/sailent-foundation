@@ -12,6 +12,8 @@ import {
 } from '@sailent/ui';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 
+import { campaignStorySummary } from '@sailent/validation';
+
 import { StatusPill } from '@/components/admin/status-pill';
 import { AdminApiError, adminFetch, type Paginated } from '@/lib/admin/api';
 
@@ -52,9 +54,14 @@ export default async function PreviewPage({
   let record: Record<string, unknown>;
   try {
     // Looked up by slug through the admin listing, because the admin detail
-    // endpoint is keyed by id and a preview link is naturally by slug.
+    // endpoint is keyed by id and a preview link is naturally by slug. A
+    // campaign by its URL exactly: its search also reads stories (2026-11-29),
+    // so the URL's words could match more campaigns than one page holds.
     const page = await adminFetch<Paginated<Record<string, unknown>>>(`admin/${resource}`, {
-      query: { q: slug, status: 'all', limit: 50 },
+      query:
+        entity === 'campaign'
+          ? { slug, status: 'all', limit: 1 }
+          : { q: slug, status: 'all', limit: 50 },
     });
 
     const match = page.items.find((item) => item.slug === slug);
@@ -68,6 +75,19 @@ export default async function PreviewPage({
 
   const status = String(record.status);
   const isPublic = ['published', 'active', 'paused', 'completed'].includes(status);
+
+  /*
+    The line the public sees about this record. A campaign's is its story's
+    first lines (owner, 2026-11-29: its short description is no longer typed,
+    and publishing no longer needs one); a programme's is still its short
+    description, which publishing needs.
+  */
+  const summary =
+    entity === 'campaign'
+      ? campaignStorySummary(typeof record.description === 'string' ? record.description : null)
+      : typeof record.shortDescription === 'string' && record.shortDescription.trim() !== ''
+        ? record.shortDescription
+        : null;
 
   return (
     <div className="space-y-6">
@@ -103,22 +123,20 @@ export default async function PreviewPage({
         }
       />
 
-      {record.shortDescription ? (
+      {summary ? (
         <Card>
           <CardContent className="p-6">
             <h2 className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
-              Summary lead
+              {entity === 'campaign' ? 'Summary lead (the story’s first lines)' : 'Summary lead'}
             </h2>
-            <p className="text-foreground text-base leading-relaxed">
-              {String(record.shortDescription)}
-            </p>
+            <p className="text-foreground text-base leading-relaxed">{summary}</p>
           </CardContent>
         </Card>
-      ) : (
+      ) : entity === 'program' ? (
         <Alert variant="destructive">
           No short description provided. A summary description is required before publishing.
         </Alert>
-      )}
+      ) : null}
 
       {entity === 'campaign' ? (
         <div className="grid gap-4 sm:grid-cols-3">

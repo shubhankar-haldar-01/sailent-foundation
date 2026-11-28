@@ -102,7 +102,12 @@ export interface Campaign extends Omit<CampaignCardModel, 'coverImage'> {
   id: string;
   cover: MediaRef;
   gallery: MediaRef[];
-  /** The narrative. Rendered as paragraphs, not a wall of text. */
+  /**
+   * The narrative: the stored story (Markdown, written in the admin's article
+   * editor) split on blank lines. `components/campaigns/campaign-story.ts`
+   * joins it back and reads it into an opening and chapters; anything that
+   * needs plain words uses `storyPlainParagraphs`, never these strings.
+   */
   story: string[];
   /** Who this campaign serves, concretely. */
   beneficiaryContext: string;
@@ -133,7 +138,6 @@ export interface Campaign extends Omit<CampaignCardModel, 'coverImage'> {
   startsAt: string;
   isFeatured: boolean;
   presetAmounts?: number[] | null;
-  supportProvides?: string | null;
   videoUrl?: string | null;
 
   /**

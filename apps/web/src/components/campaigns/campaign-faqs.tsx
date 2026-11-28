@@ -7,9 +7,11 @@ import { SectionHeading } from '@/components/sections/section-heading';
  * The campaign's own questions, as separate rows.
  *
  * The design-system accordion does the work — Radix's disclosure wiring,
- * `aria-expanded`, Enter and Space, the rotating chevron — and only its frame
- * changes here: each question is its own bordered row rather than a line in a
- * ruled list, so the section reads as a stack of things to open.
+ * `aria-expanded`, Enter and Space, the rotating chevron — in its `list`
+ * frame: one bordered card with a hairline between the questions (the FAQ
+ * pattern, never a box per question), so the section reads as a stack of
+ * things to open. The hairlines were missing until 2026-11-29 (owner: "faq
+ * design are not seprated they are merge"; see the `list` variant).
  *
  * Renders nothing when the campaign has no questions of its own; the link to
  * the general FAQ page is not a reason to show an empty section.

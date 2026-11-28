@@ -135,6 +135,8 @@ export function StatusActions({
     formData.append('id', entityId);
     if (slug) formData.append('slug', slug);
     formData.append('action', labels[confirmTarget]!.endpoint);
+    // The status chosen, for a general "change status" route that needs it.
+    formData.append('target', confirmTarget);
     await formAction(formData);
     setConfirmTarget(null);
   };
@@ -160,6 +162,7 @@ export function StatusActions({
           <input type="hidden" name="id" value={entityId} />
           {slug ? <input type="hidden" name="slug" value={slug} /> : null}
           <input type="hidden" name="action" value={labels[reasonFor]!.endpoint} />
+          <input type="hidden" name="target" value={reasonFor} />
 
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="text-warning-foreground mt-0.5 size-4 shrink-0" />
@@ -275,6 +278,7 @@ export function StatusActions({
                 <input type="hidden" name="id" value={entityId} />
                 {slug ? <input type="hidden" name="slug" value={slug} /> : null}
                 <input type="hidden" name="action" value={meta.endpoint} />
+                <input type="hidden" name="target" value={target} />
                 <Button
                   type="submit"
                   variant="ghost"

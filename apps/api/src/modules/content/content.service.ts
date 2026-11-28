@@ -31,6 +31,7 @@ import {
 import {
   PUBLIC_CAMPAIGN_STATUSES,
   campaignProgress,
+  campaignStorySummary,
   daysRemaining,
   deadlineCutoff,
   donationAvailability,
@@ -38,6 +39,11 @@ import {
 } from '@sailent/validation';
 
 import { DATABASE } from '../database/database.module.js';
+import {
+  CAMPAIGN_STORY_START,
+  CAMPAIGN_STORY_WORDS,
+  withStorySummary,
+} from '../../common/utils/campaign-summary.js';
 import { CampaignContentService } from '../catalog/campaign-content.service.js';
 import { NotFoundException } from '../../common/exceptions.js';
 import {
@@ -167,7 +173,8 @@ export class ContentService {
           id: campaigns.id,
           title: campaigns.title,
           slug: campaigns.slug,
-          shortDescription: campaigns.shortDescription,
+          // Its `shortDescription` is its story's first lines (2026-11-29).
+          storyStart: CAMPAIGN_STORY_START,
           coverImage: campaigns.coverImage,
           fundraisingGoal: campaigns.fundraisingGoal,
           amountRaised: campaigns.amountRaised,
@@ -219,7 +226,7 @@ export class ContentService {
 
     return {
       ...program,
-      campaigns: relatedCampaigns,
+      campaigns: relatedCampaigns.map(withStorySummary),
       stories: relatedStories,
       impactUpdates: relatedImpact,
     };
@@ -291,8 +298,10 @@ export class ContentService {
       );
     }
     if (query.q) {
+      // The title or the story: the short description is no longer typed, so
+      // what is stored in it is not searched either (2026-11-29).
       filters.push(
-        sql`(${campaigns.title} ILIKE ${'%' + query.q + '%'} OR ${campaigns.shortDescription} ILIKE ${'%' + query.q + '%'})`,
+        sql`(${campaigns.title} ILIKE ${'%' + query.q + '%'} OR ${CAMPAIGN_STORY_WORDS} ILIKE ${'%' + query.q + '%'})`,
       );
     }
 
@@ -338,7 +347,8 @@ export class ContentService {
           id: campaigns.id,
           title: campaigns.title,
           slug: campaigns.slug,
-          shortDescription: campaigns.shortDescription,
+          // Its `shortDescription` is its story's first lines (2026-11-29).
+          storyStart: CAMPAIGN_STORY_START,
           coverImage: campaigns.coverImage,
           category: campaigns.category,
           location: campaigns.location,
@@ -394,7 +404,7 @@ export class ContentService {
         .where(where),
     ]);
 
-    return paginate(items, query.page, query.limit, count?.value ?? 0);
+    return paginate(items.map(withStorySummary), query.page, query.limit, count?.value ?? 0);
   }
 
   async getCampaignBySlug(slug: string) {
@@ -462,6 +472,9 @@ export class ContentService {
 
     return {
       ...publicFields,
+      // The story's first lines, never the stored short description, which is
+      // no longer typed (owner, 2026-11-29; `withStorySummary`).
+      shortDescription: campaignStorySummary(campaign.description),
       program,
       products,
       stories,

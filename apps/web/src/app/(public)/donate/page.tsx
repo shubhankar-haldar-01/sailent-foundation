@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { PageShell, Section } from '@/components/layout/page-shell';
 import { PageHero } from '@/components/sections/page-hero';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { HowDonationsWork } from '@/components/sections/how-donations-work';
 import { DonateFlow } from '@/components/donations/donate-flow';
 import { buildMetadata } from '@/lib/seo/metadata';
@@ -32,7 +32,8 @@ export default async function DonatePage() {
 
       <Section>
         <PageShell>
-          <Breadcrumbs
+          {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
+          <BreadcrumbData
             entries={[
               { name: 'Home', path: '/' },
               { name: 'Donate', path: '/donate' },

@@ -89,7 +89,12 @@ const INLINE_SOURCE =
   String.raw`(!?)\[([^\]]*)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_|` +
   '`([^`]+)`';
 
-function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
+/**
+ * One line of inline Markdown as React nodes. Exported for the campaign story
+ * (`components/campaigns/campaign-about.tsx`), which draws its chapter headings
+ * and a quote's name itself but must not parse inline Markdown a second way.
+ */
+export function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const pattern = new RegExp(INLINE_SOURCE, 'g');
   let lastIndex = 0;
@@ -155,50 +160,50 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 // ---------------------------------------------------------------------------
 
 /**
- * Render an article body.
- *
- * A line-oriented block pass, then the inline pass above. Deliberately small:
- * every construct it understands is one this codebase can reason about, and
- * anything it does not understand renders as the text the author typed.
+ * One block of an article, as the block pass reads it: still Markdown inside
+ * (its text is rendered by the inline pass), but its kind is decided.
  */
-export function renderMarkdown(source: string | null | undefined): React.ReactNode {
-  if (!source || source.trim() === '') return null;
+export type MarkdownBlock =
+  | { type: 'heading'; level: 1 | 2 | 3; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'quote'; text: string }
+  | { type: 'list'; ordered: boolean; items: string[] };
+
+/**
+ * The block pass on its own: a line-oriented reading of the source into
+ * headings, paragraphs, quotes and lists. Deliberately small: every construct
+ * it understands is one this codebase can reason about, and anything it does
+ * not understand stays a paragraph of the text the author typed.
+ *
+ * Exported so the campaign story can split a story into chapters by the SAME
+ * reading the renderer uses (2026-11-28); `renderMarkdown` is this, then
+ * `renderMarkdownBlock` on each block.
+ */
+export function parseMarkdownBlocks(source: string | null | undefined): MarkdownBlock[] {
+  if (!source || source.trim() === '') return [];
 
   const lines = source.replace(/\r\n/g, '\n').split('\n');
-  const blocks: React.ReactNode[] = [];
+  const blocks: MarkdownBlock[] = [];
 
   let paragraph: string[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   let quote: string[] = [];
-  let key = 0;
 
   const flushParagraph = () => {
     if (paragraph.length === 0) return;
-    const text = paragraph.join(' ');
-    blocks.push(<p key={`p${key}`}>{renderInline(text, `p${key}`)}</p>);
-    key += 1;
+    blocks.push({ type: 'paragraph', text: paragraph.join(' ') });
     paragraph = [];
   };
 
   const flushList = () => {
     if (!list) return;
-    const { ordered, items } = list;
-    const children = items.map((item, itemIndex) => (
-      <li key={itemIndex}>{renderInline(item, `l${key}-${itemIndex}`)}</li>
-    ));
-    blocks.push(
-      ordered ? <ol key={`l${key}`}>{children}</ol> : <ul key={`l${key}`}>{children}</ul>,
-    );
-    key += 1;
+    blocks.push({ type: 'list', ordered: list.ordered, items: list.items });
     list = null;
   };
 
   const flushQuote = () => {
     if (quote.length === 0) return;
-    blocks.push(
-      <blockquote key={`q${key}`}>{renderInline(quote.join(' '), `q${key}`)}</blockquote>,
-    );
-    key += 1;
+    blocks.push({ type: 'quote', text: quote.join(' ') });
     quote = [];
   };
 
@@ -219,15 +224,11 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
     const heading = /^(#{1,3})\s+(.*)$/.exec(trimmed);
     if (heading) {
       flushAll();
-      const level = heading[1]!.length;
-      /*
-        An article's own `#` starts at h2. The page title is the h1, and a
-        document with two h1s is both a heading-order failure for a screen
-        reader and a muddled signal for a crawler.
-      */
-      const Tag = (level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4') as 'h2' | 'h3' | 'h4';
-      blocks.push(<Tag key={`h${key}`}>{renderInline(heading[2]!, `h${key}`)}</Tag>);
-      key += 1;
+      blocks.push({
+        type: 'heading',
+        level: heading[1]!.length as 1 | 2 | 3,
+        text: heading[2]!,
+      });
       continue;
     }
 
@@ -258,6 +259,47 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
 
   flushAll();
   return blocks;
+}
+
+/**
+ * One block as a bare element. `index` is the block's place in its article:
+ * it keys the element (`p0`, `h1`, `l2`…) and prefixes its inline keys.
+ */
+export function renderMarkdownBlock(block: MarkdownBlock, index: number): React.ReactElement {
+  switch (block.type) {
+    case 'heading': {
+      /*
+        An article's own `#` starts at h2. The page title is the h1, and a
+        document with two h1s is both a heading-order failure for a screen
+        reader and a muddled signal for a crawler.
+      */
+      const Tag = (block.level === 1 ? 'h2' : block.level === 2 ? 'h3' : 'h4') as
+        'h2' | 'h3' | 'h4';
+      return <Tag key={`h${index}`}>{renderInline(block.text, `h${index}`)}</Tag>;
+    }
+    case 'quote':
+      return <blockquote key={`q${index}`}>{renderInline(block.text, `q${index}`)}</blockquote>;
+    case 'list': {
+      const children = block.items.map((item, itemIndex) => (
+        <li key={itemIndex}>{renderInline(item, `l${index}-${itemIndex}`)}</li>
+      ));
+      return block.ordered ? (
+        <ol key={`l${index}`}>{children}</ol>
+      ) : (
+        <ul key={`l${index}`}>{children}</ul>
+      );
+    }
+    case 'paragraph':
+      return <p key={`p${index}`}>{renderInline(block.text, `p${index}`)}</p>;
+  }
+}
+
+/**
+ * Render an article body: the block pass, then the inline pass on each block.
+ */
+export function renderMarkdown(source: string | null | undefined): React.ReactNode {
+  if (!source || source.trim() === '') return null;
+  return parseMarkdownBlocks(source).map(renderMarkdownBlock);
 }
 
 /**

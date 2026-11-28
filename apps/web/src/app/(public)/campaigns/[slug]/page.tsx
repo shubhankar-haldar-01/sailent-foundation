@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { PageShell } from '@/components/layout/page-shell';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { DonationBuilder } from '@/components/donations/donation-builder';
 import { CampaignAbout, hasAboutContent } from '@/components/campaigns/campaign-about';
 import { campaignFaqsWithDefaults } from '@/components/campaigns/campaign-default-faqs';
@@ -26,6 +26,7 @@ import {
   getStories,
 } from '@/lib/content';
 import { getOrganisationRecords, offers80GNow } from '@/lib/content/organisation';
+import { siteConfig } from '@/lib/site-config';
 
 export async function generateMetadata({
   params,
@@ -38,7 +39,9 @@ export async function generateMetadata({
 
   return buildMetadata({
     title: campaign.title,
-    description: campaign.shortDescription,
+    // The story's first lines (the API's `shortDescription` since 2026-11-29);
+    // a campaign with no story yet is described as the site is.
+    description: campaign.shortDescription || siteConfig.description,
     path: `/campaigns/${campaign.slug}`,
     // Archived campaigns stay reachable but should not be indexed.
     noIndex: campaign.status === 'archived',
@@ -163,13 +166,14 @@ export default async function CampaignDetailPage({
   const assurances = <CampaignAssurances />;
 
   return (
-    <PageShell className="pb-12 pt-2 md:pb-16">
+    <PageShell className="pb-12 pt-6 md:pb-16 md:pt-8">
       {/*
-        Above BOTH columns, so the photograph and the donation card start on
-        the same line.
+        No visible breadcrumb trail (owner, 2026-11-29: "i dont want this
+        navigation in public website"); its structured data stays. The
+        photograph and the donation card start on the same line, below the
+        top padding the trail's line used to take.
       */}
-      <Breadcrumbs
-        className="mb-2.5"
+      <BreadcrumbData
         entries={[
           { name: 'Home', path: '/' },
           { name: 'Campaigns', path: '/campaigns' },

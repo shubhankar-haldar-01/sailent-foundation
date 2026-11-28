@@ -128,6 +128,11 @@
      now (no warm surfaces, owner 2026-11-21). */
   --surface-warm: var(--neutral-100);
   --surface-tint: var(--neutral-100);
+  /* THE ONE CREAM, and only for the campaign story's chapter cards (owner,
+     2026-11-28: "Cream, like my picture", after a competitor's reference) —
+     a deliberate exception to the "no warm surfaces" rule above. Nothing else
+     uses it; do not reach for it elsewhere without the owner. */
+  --surface-cream: oklch(0.958 0.03 75); /* ≈ #F9EEDC */
 
   --surface: var(--neutral-0);
   --surface-foreground: var(--foreground);
@@ -354,6 +359,7 @@
   --accent-rule: var(--brand-400);
   --surface-warm: oklch(0.234 0.011 260.7);
   --surface-tint: oklch(0.234 0.011 260.7);
+  --surface-cream: oklch(0.27 0.022 65);
 
   --wash-blue: oklch(0.32 0.04 250);
   --wash-rose: oklch(0.32 0.04 15);
@@ -485,6 +491,7 @@
   --color-cta-bright: var(--cta-bright);
   --color-accent-rule: var(--accent-rule);
   --color-surface-warm: var(--surface-warm);
+  --color-surface-cream: var(--surface-cream);
   --color-surface-tint: var(--surface-tint);
   --color-info-action: var(--info-action);
   --color-info-action-foreground: var(--info-action-foreground);

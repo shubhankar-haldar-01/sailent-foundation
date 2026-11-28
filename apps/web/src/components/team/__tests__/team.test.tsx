@@ -7,7 +7,7 @@ import { TeamDirectory } from '../team-directory';
 import { teamMembers } from '@/lib/mock/team';
 
 describe('Team Components', () => {
-  it('opens with the editorial hero: a visible h1 and breadcrumb, and no banner (owner, 2026-11-22)', () => {
+  it('opens with the editorial hero: a visible h1, no banner (owner, 2026-11-22) and no breadcrumb trail (2026-11-29)', () => {
     render(<TeamDirectory initialMembers={teamMembers} />);
 
     const heading = screen.getByRole('heading', {
@@ -15,10 +15,7 @@ describe('Team Components', () => {
       name: 'The people behind every possibility.',
     });
     expect(heading.closest('.sr-only')).toBeNull();
-    const trail = screen.getByRole('navigation', { name: /Breadcrumb/i });
-    expect(trail).toHaveTextContent(/Home/);
-    expect(trail).toHaveTextContent(/Team/);
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('navigation', { name: /Breadcrumb/i })).toBeNull();
     // The banner photograph is gone; the only pictures are the team's own.
     expect(
       screen.queryByRole('img', { name: /Sailent Foundation coordinator with children/i }),

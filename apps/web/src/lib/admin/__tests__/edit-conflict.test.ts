@@ -26,7 +26,13 @@ vi.mock('@/lib/api/forwarding', () => ({ requestForwardingHeaders: async () => (
 vi.mock('next/cache', () => ({ revalidatePath, updateTag }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
-import { correctDonor, updateCampaign, updateSettings, type ActionState } from '../actions';
+import {
+  correctDonor,
+  createCampaign,
+  updateCampaign,
+  updateSettings,
+  type ActionState,
+} from '../actions';
 import { OUT_OF_DATE_MESSAGE, SETTING_KEYS } from '../edit-fingerprint';
 
 const fetchMock = vi.fn();
@@ -109,9 +115,7 @@ function campaignForm(fingerprint: string | null = OPENED, extra: Record<string,
     id: 'campaign-1',
     ...(fingerprint === null ? {} : { expectedFingerprint: fingerprint }),
     title: 'School kits for Jharkhand',
-    slug: 'school-kits-jharkhand',
     programId: 'program-1',
-    shortDescription: 'Kits for 500 children.',
     description: 'A longer story.',
     ...extra,
   });
@@ -171,6 +175,52 @@ describe('each save sends the fingerprint it was opened with', () => {
       title: 'School kits for Jharkhand',
     });
     expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/admin\/campaigns\/campaign-1$/);
+  });
+});
+
+/*
+  Fields that left the campaign form on 2026-11-29: "What will your support
+  provide?" (owner: "remove this section"), "URL" and "Short description"
+  ("remove this from admin side i dont want this"). The campaign fingerprint
+  covers none of them, so neither save may send them, not even from a page
+  opened before the change that still has the fields: that save would replace
+  the stored values (or rename the campaign back) with nothing to check it
+  against.
+*/
+describe('neither campaign save sends a field the form no longer has', () => {
+  const OLD_PAGE = {
+    supportProvides: 'Typed in the old box.',
+    slug: 'renamed-by-an-old-page',
+    shortDescription: 'Typed in the old field.',
+  };
+  const GONE = ['supportProvides', 'slug', 'shortDescription'];
+
+  it('the edit form', async () => {
+    fetchMock.mockResolvedValue(ok({ id: 'campaign-1', editFingerprint: WRITTEN }));
+    await updateCampaign({}, campaignForm(OPENED, OLD_PAGE));
+
+    expect(sentBody()).toMatchObject({ description: 'A longer story.' });
+    for (const field of GONE) expect(sentBody()).not.toHaveProperty(field);
+  });
+
+  it('the new-campaign form', async () => {
+    fetchMock.mockResolvedValue(ok({ id: 'campaign-2' }));
+    await createCampaign({}, campaignForm(null, OLD_PAGE));
+
+    expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/admin\/campaigns$/);
+    expect(sentBody()).toMatchObject({ description: 'A longer story.' });
+    for (const field of GONE) expect(sentBody()).not.toHaveProperty(field);
+  });
+
+  it('refreshes the campaign’s own page by the URL the API answers with', async () => {
+    fetchMock.mockResolvedValue(
+      ok({ id: 'campaign-1', slug: 'school-kits-jharkhand', editFingerprint: WRITTEN }),
+    );
+    await updateCampaign({}, campaignForm(OPENED, OLD_PAGE));
+
+    const tags = updateTag.mock.calls.map(([tag]) => tag);
+    expect(tags).toContain('campaign-school-kits-jharkhand');
+    expect(tags).not.toContain('campaign-renamed-by-an-old-page');
   });
 });
 

@@ -793,14 +793,12 @@ test.describe('journey: homepage → stories', () => {
 test.describe('journey: homepage → events', () => {
   test('an event shows its details and a registration form', async ({ page }) => {
     await page.goto('/events');
-    // The page header (owner, 2026-11-22): live text, no banner. The page
-    // names itself in the breadcrumb, and its h1 is the visible heading.
+    // The page header (owner, 2026-11-22): live text, no banner, and its h1 is
+    // the visible heading. No breadcrumb trail (owner, 2026-11-29).
     await expect(
       page.getByRole('heading', { level: 1, name: 'Come together. Make a difference.' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: /breadcrumb/i }).getByText('Events', { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('navigation', { name: /breadcrumb/i })).toHaveCount(0);
 
     // From the LISTING: the next-event spotlight above it has its own
     // "Register" and "View details" links for the same event.
@@ -851,12 +849,9 @@ test.describe('journey: homepage → blog', () => {
     await expect(page.locator('article')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1, name: E2E_POST.title })).toBeVisible();
 
-    // The trail ends at the blog: both crumbs are links and neither is the
-    // current page, which is the title right under it.
-    const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
-    await expect(trail.getByRole('link', { name: 'Home' })).toBeVisible();
-    await expect(trail.getByRole('link', { name: 'Blog' })).toBeVisible();
-    await expect(trail.locator('[aria-current]')).toHaveCount(0);
+    // No breadcrumb trail above the title (owner, 2026-11-29: "i dont want
+    // this navigation in public website").
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 
     // The author must be a real person, never "Admin".
     await expect(page.getByText('End-to-end Staff').first()).toBeVisible();

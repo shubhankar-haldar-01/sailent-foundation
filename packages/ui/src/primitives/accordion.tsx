@@ -10,7 +10,14 @@ type AccordionProps = React.ComponentPropsWithoutRef<typeof AccordionPrimitive.R
   /**
    * `plain` (default): rows divided by a hairline, no box.
    * `list`: the same rows inside ONE bordered card — the FAQ pattern (one
-   * card, divided rows, never a box per question).
+   * card, divided rows, never a box per question). Each row keeps its own
+   * hairline (`AccordionItem`'s `border-b`) and only the last drops it, where
+   * the card's border closes it.
+   *
+   * Not `divide-y` (fixed 2026-11-29, owner: "faq design are not seprated
+   * they are merge"): in Tailwind v4 it draws each divider as the row's BOTTOM
+   * border, which the rows' `border-b-0` then removed, so the questions ran
+   * together with no line between them.
    */
   variant?: 'plain' | 'list';
 };
@@ -25,7 +32,7 @@ export const Accordion = React.forwardRef<
       data-variant={variant}
       className={cn(
         variant === 'list' &&
-          'border-border bg-surface divide-border divide-y overflow-hidden rounded-xl border [&>[data-accordion-item]]:border-b-0 [&>[data-accordion-item]]:px-4 sm:[&>[data-accordion-item]]:px-5',
+          'border-border bg-surface overflow-hidden rounded-xl border [&>[data-accordion-item]:last-child]:border-b-0 [&>[data-accordion-item]]:px-4 sm:[&>[data-accordion-item]]:px-5',
         className,
       )}
       {...(props as React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Root>)}

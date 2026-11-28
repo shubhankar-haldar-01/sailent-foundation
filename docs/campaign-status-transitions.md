@@ -139,7 +139,7 @@ Checked at the transition, not on every save — a half-written draft must still
 
 **Programme:** a title, and a short description.
 
-**Campaign:** a short description, a fundraising goal above zero, and an attached programme.
+**Campaign:** a fundraising goal above zero, and an attached programme. (A short description was required until 2026-11-29, when the owner removed the field from the admin form; a campaign's line about itself is now its story's first lines.)
 
 The programme requirement comes from decision A5: a campaign funds a specific piece of a programme. One without a programme cannot be attributed, reported on or rolled up.
 

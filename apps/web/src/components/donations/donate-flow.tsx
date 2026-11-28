@@ -53,9 +53,12 @@ export function DonateFlow({
                   {campaign.programName}
                 </p>
                 <h3 className="text-h4 mt-1 font-semibold">{campaign.title}</h3>
-                <p className="text-body-sm text-muted-foreground mt-2">
-                  {campaign.shortDescription}
-                </p>
+                {/* The story's first lines; none for a campaign with no story yet. */}
+                {campaign.shortDescription ? (
+                  <p className="text-body-sm text-muted-foreground mt-2">
+                    {campaign.shortDescription}
+                  </p>
+                ) : null}
                 <div className="mt-4">
                   <CampaignProgress
                     raised={campaign.amountRaised}

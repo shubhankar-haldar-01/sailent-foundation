@@ -26,7 +26,8 @@ import {
   lockMedia,
   lockMediaNamedIn,
   mediaLockTimeout,
-  namesImage,
+  textNamesImage,
+  unusableImageAdded,
   type LockedMedia,
 } from '../media/media-locks.js';
 import { ValidationException } from '../../common/exceptions.js';
@@ -39,33 +40,6 @@ import type {
   PublicBlogQuery,
   UpdateBlogPostInput,
 } from './dto/blog.dto.js';
-
-/**
- * A media-library upload's address inside an article body (2026-11-28).
- *
- * EXACTLY the storage key `MediaService.upload` builds (`StorageService.buildKey`
- * with the `media` prefix: `media/<yyyy>/<mm>/<32 lowercase hex>.<jpg|png|webp>`,
- * the hex being 16 random bytes), whatever host or path is in front of it — an
- * R2 URL, `/uploads/` locally, a previous host. Nothing looser: an outside site
- * with its own `media/2024/05/fundraiser2024.jpg` is an outside address and
- * stays accepted, and 128 random bits make a false match practically
- * impossible. The lookarounds keep a longer token whole: `…/x-media/…`,
- * `….webpx` and `….webp.bak` are not library addresses, while a query
- * (`?v=2`), a closing bracket or the full stop ending a sentence still ends
- * the key.
- */
-const LIBRARY_UPLOAD_KEY =
-  /(?<![0-9A-Za-z_-])media\/\d{4}\/\d{2}\/[0-9a-f]{32}\.(?:jpg|png|webp)(?![0-9A-Za-z_-]|\.[0-9A-Za-z])/g;
-
-/** Every library upload key a piece of text names, once each. */
-function libraryUploadKeys(text: string): string[] {
-  return [...new Set(text.match(LIBRARY_UPLOAD_KEY) ?? [])];
-}
-
-/** `namesImage` (media-locks.ts — THE matching rule), for text already in hand. */
-function textNamesImage(text: string, image: LockedMedia): boolean {
-  return text.includes(image.storageKey) || (!!image.url && text.includes(image.url));
-}
 
 /** The image rows a save holds FOR SHARE: the featured image, and those the body names. */
 interface LockedImages {
@@ -691,13 +665,13 @@ export class BlogService {
    * or make-private of one of them holds FOR UPDATE, so the two take turns,
    * and whichever comes second sees what the first committed.
    *
-   * ONE statement, in id order, when both are sent. The shared helpers take
-   * either ids or text, so the combined statement is written here, with the
-   * same matching rule (`namesImage`) and the same columns, and its rows are
-   * split afterwards. Two statements would lock the featured image before a
-   * body image with a lower id and hold it while waiting for that one: out of
-   * the one order every writer follows, and a cycle the day any writer holds
-   * two image rows exclusively.
+   * ONE statement, in id order, when both are sent: `lockMedia` takes the
+   * featured id and the body together (media-locks.ts), and its rows are
+   * split afterwards with the same matching rule (`textNamesImage`). Two
+   * statements would lock the featured image before a body image with a lower
+   * id and hold it while waiting for that one: out of the one order every
+   * writer follows, and a cycle the day any writer holds two image rows
+   * exclusively.
    */
   private async lockImages(
     tx: Parameters<typeof lockMedia>[0],
@@ -711,21 +685,7 @@ export class BlogService {
     }
     if (!featuredId) return { featured: [], inBody: await lockMediaNamedIn(tx, content) };
 
-    const result = await tx.execute(sql`
-      SELECT m.id, m.url, m.storage_key, m.visibility::text AS visibility
-        FROM media m
-       WHERE m.id = ${featuredId}::uuid OR ${namesImage(sql`${content}::text`)}
-       ORDER BY m.id
-         FOR SHARE
-    `);
-    const locked = ((result.rows ?? []) as Array<Record<string, unknown>>).map(
-      (row): LockedMedia => ({
-        id: String(row.id),
-        url: (row.url as string | null) ?? null,
-        storageKey: String(row.storage_key),
-        visibility: row.visibility === 'private' ? 'private' : 'public',
-      }),
-    );
+    const locked = await lockMedia(tx, { ids: [featuredId], text: content });
     return {
       featured: locked.filter((image) => image.id === featuredId),
       inBody: locked.filter((image) => textNamesImage(content, image)),
@@ -745,7 +705,9 @@ export class BlogService {
    * What it may not do is ADD — name when `previousContent` did not — a
    * private library image, or the address of a library upload whose row is
    * gone (deleted, possibly at this very moment). An image the body already
-   * held is left alone, so editing other text never fails over it.
+   * held is left alone, so editing other text never fails over it. The rule
+   * is `unusableImageAdded` (media-locks.ts), which a campaign's story
+   * shares; only the messages here are the article's.
    */
   private assertImages(
     images: LockedImages,
@@ -772,23 +734,15 @@ export class BlogService {
     }
 
     if (input.content) {
-      const content = input.content;
-      const addsPrivate = images.inBody.some(
-        (image) => image.visibility === 'private' && !textNamesImage(previousContent, image),
-      );
-      const addsMissing = libraryUploadKeys(content).some(
-        (key) =>
-          !images.inBody.some((image) => image.storageKey === key) &&
-          !previousContent.includes(key),
-      );
-      if (addsPrivate) {
+      const added = unusableImageAdded(images.inBody, input.content, previousContent);
+      if (added === 'media_private') {
         problems.push({
           field: 'content',
           code: 'media_private',
           message:
             'The article shows a private image. Make it public in the media library, or remove it from the article.',
         });
-      } else if (addsMissing) {
+      } else if (added === 'media_missing') {
         problems.push({
           field: 'content',
           code: 'media_missing',

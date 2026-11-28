@@ -1,3 +1,4 @@
+import type { Editor } from '@tiptap/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,7 +83,6 @@ const CAMPAIGN = {
   endDate: null,
   amountRaised: 0,
   presetAmounts: null,
-  supportProvides: null,
   videoUrl: null,
   isFeatured: false,
   featuredOrder: null,
@@ -138,6 +138,13 @@ async function finish(state: ActionState) {
 const hiddenFingerprint = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('input[name="expectedFingerprint"]');
 
+/** The story as the form posts it: the article editor's Markdown. */
+const storyField = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[type="hidden"][name="description"]');
+
+/** Tiptap keeps its editor on the editable element (`dom.editor`). */
+const editorOf = (element: HTMLElement) => (element as HTMLElement & { editor: Editor }).editor;
+
 describe('CampaignForm: the edit form', () => {
   it('carries the fingerprint the page was opened with, not a newer render’s', () => {
     const { container, rerender } = render(
@@ -155,21 +162,32 @@ describe('CampaignForm: the edit form', () => {
   it('is refused and keeps what was typed, with the hint', async () => {
     const { container } = render(<CampaignForm programs={PROGRAMS} campaign={CAMPAIGN} />);
     const title = screen.getByLabelText(/^Title/) as HTMLInputElement;
-    const story = screen.getByLabelText(/Why this campaign/) as HTMLTextAreaElement;
+    // The story is written in the article editor (2026-11-28): typing in it is an
+    // editor transaction, and the form posts its Markdown in the hidden `description`.
+    const story = await screen.findByRole('textbox', { name: 'Campaign story' });
+    const typed = 'The story as it was opened.\n\nA paragraph typed after opening the page.';
 
     fireEvent.change(title, { target: { value: 'School kits for every child' } });
-    fireEvent.change(story, { target: { value: 'A story typed after opening the page.' } });
+    act(() => {
+      const editor = editorOf(story);
+      editor.commands.insertContentAt(editor.state.doc.content.size, {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'A paragraph typed after opening the page.' }],
+      });
+    });
     fireEvent.submit(container.querySelector('form')!);
 
     expect(updateCampaign).toHaveBeenCalledTimes(1);
     expect(sent[0]!.get('expectedFingerprint')).toBe(OPENED);
+    expect(sent[0]!.get('description')).toBe(typed);
     await finish({ error: CAMPAIGN_SENTENCE, stale: true });
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(CAMPAIGN_SENTENCE);
     expect(alert).toHaveTextContent(STALE_EDIT_HINT);
     expect(title).toHaveValue('School kits for every child');
-    expect(story).toHaveValue('A story typed after opening the page.');
+    expect(story).toHaveTextContent('A paragraph typed after opening the page.');
+    expect(storyField(container)).toHaveValue(typed);
     expect(hiddenFingerprint(container)).toHaveValue(OPENED);
   });
 

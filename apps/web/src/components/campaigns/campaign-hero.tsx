@@ -90,13 +90,13 @@ export function CampaignHero({ campaign }: { campaign: Campaign }) {
         {campaign.status !== 'active' ? <StatusBadge status={campaign.status} /> : null}
       </div>
 
+      {/* Just the title (owner, 2026-11-29, "Story's first lines": the line that
+          sat under it was the short description, no longer typed, and its
+          replacement — the story's first lines — is told further down this
+          page, so it is not repeated here). */}
       <h1 id="campaign-title" className="text-h1 mt-3 text-balance font-semibold leading-tight">
         {campaign.title}
       </h1>
-
-      <p className="text-body text-muted-foreground mt-2 max-w-3xl leading-relaxed md:text-[1.0625rem]">
-        {campaign.shortDescription}
-      </p>
 
       {/*
         RAISED VS GOAL, ON A PHONE AND TABLET ONLY (visual polish Phase 4).

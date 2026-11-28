@@ -4,7 +4,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button } 
 
 import { PageShell, Section } from '@/components/layout/page-shell';
 import { PageHero } from '@/components/sections/page-hero';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
+import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { jsonLd } from '@/lib/seo/structured-data';
 import { getGeneralFaqs } from '@/lib/content/faqs';
@@ -49,7 +49,8 @@ export default async function FaqPage() {
 
       <Section>
         <PageShell>
-          <Breadcrumbs
+          {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
+          <BreadcrumbData
             entries={[
               { name: 'Home', path: '/' },
               { name: 'FAQ', path: '/faq' },

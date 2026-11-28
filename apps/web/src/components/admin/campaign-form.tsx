@@ -33,7 +33,8 @@ import {
   Spinner,
 } from '@sailent/ui';
 
-import { Field, FormStatus, SubmitButton, TextArea } from '@/components/admin/form-shell';
+import { ArticleEditor } from '@/components/admin/article-editor';
+import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
 import { useFingerprintedForm } from '@/components/admin/use-fingerprinted-form';
 import { getVideoEmbedUrl } from '@/components/campaigns/campaign-gallery';
 import type { CatalogueProduct } from '@/components/products/types';
@@ -960,9 +961,7 @@ export function CampaignForm({
   campaign?: {
     id: string;
     title: string;
-    slug: string;
     coverImage?: string | null;
-    shortDescription: string | null;
     description: string | null;
     beneficiaryContext: string | null;
     fundUtilization: string | null;
@@ -977,7 +976,6 @@ export function CampaignForm({
     endDate: string | null;
     amountRaised: number;
     presetAmounts?: number[] | null;
-    supportProvides?: string | null;
     videoUrl?: string | null;
     isFeatured: boolean;
     featuredOrder: number | null;
@@ -1061,19 +1059,11 @@ export function CampaignForm({
       <Field label="Title" name="title" errors={state.fieldErrors} required>
         <Input id="title" name="title" defaultValue={campaign?.title} required />
       </Field>
-
-      <Field
-        label="URL"
-        name="slug"
-        errors={state.fieldErrors}
-        hint={
-          campaign
-            ? 'Changing this leaves a permanent redirect behind, so posters and existing links keep working.'
-            : 'Left blank, this is generated from the title.'
-        }
-      >
-        <Input id="slug" name="slug" defaultValue={campaign?.slug} />
-      </Field>
+      {/* No "URL" and no "Short description" (owner, 2026-11-29: "remove this
+          from admin side i dont want this"). A campaign's URL is made from its
+          title when it is created and never changes from here, as a blog
+          post's; where a short description showed, the story's first lines
+          show (`campaignStorySummary`, @sailent/validation). */}
 
       <div className="space-y-1.5">
         <Label htmlFor="programId">
@@ -1104,20 +1094,6 @@ export function CampaignForm({
           </p>
         ) : null}
       </div>
-
-      <Field
-        label="Short description"
-        name="shortDescription"
-        errors={state.fieldErrors}
-        hint="Appears on every card. Required before publishing."
-      >
-        <TextArea
-          name="shortDescription"
-          rows={3}
-          defaultValue={campaign?.shortDescription}
-          errors={state.fieldErrors}
-        />
-      </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
@@ -1270,33 +1246,47 @@ export function CampaignForm({
           )}
         </div>
 
-        <Field
-          label="Why this campaign? (The story)"
-          name="description"
-          errors={state.fieldErrors}
-          hint="Powers the 'Why This Campaign?' card on the public campaign page. First paragraph becomes the lead. Separate paragraphs with blank lines."
-        >
-          <TextArea
+        {/*
+          THE STORY, IN THE BLOG'S EDITOR (owner, 2026-11-28): headings, bold,
+          quotes and library images, saved as Markdown under the same
+          `description` field, so the action and the API are unchanged. Each
+          heading starts a chapter card on the public page; a story without
+          one shows as the "Why this campaign?" card, as before
+          (`components/campaigns/campaign-story.ts`). The hint sits above the
+          editor, where it is read before writing, not under 28rem of it.
+        */}
+        <div className="space-y-1.5">
+          {/* "Campaign story" (owner, 2026-11-29: the old "Why this campaign? (The
+              story)" removed). A short visible label stays: a field needs one. */}
+          <Label id="description-label">Campaign story</Label>
+          <p id="description-hint" className="text-caption text-muted-foreground">
+            Each heading (choose &ldquo;Heading&rdquo; in the Paragraph menu) starts a new card.
+            Text before the first heading opens the story. To name who said a quote, put
+            &ldquo;&mdash; Name&rdquo; on the line after it.
+          </p>
+          <ArticleEditor
             name="description"
-            rows={8}
-            defaultValue={campaign?.description ?? ''}
-            placeholder="Write the campaign narrative here. Each paragraph separated by a blank line will display as a distinct paragraph under 'Why This Campaign?'..."
+            labelId="description-label"
+            describedBy={
+              state.fieldErrors?.description
+                ? 'description-hint description-error'
+                : 'description-hint'
+            }
+            initialMarkdown={campaign?.description ?? ''}
+            media={combinedMediaOptions}
+            onDirty={guard.markDirty}
+            placeholder="Write the campaign’s story…"
           />
-        </Field>
-
-        <Field
-          label="What will your support provide?"
-          name="supportProvides"
-          errors={state.fieldErrors}
-          hint="Powers the 'What will your support provide?' card on the public campaign page. Explains what donations deliver or fund. If left blank, it automatically summarizes the campaign's products."
-        >
-          <TextArea
-            name="supportProvides"
-            rows={4}
-            defaultValue={campaign?.supportProvides ?? ''}
-            placeholder="e.g. Your support pays for essential school kits, textbooks, and learning supplies delivered directly to underprivileged children..."
-          />
-        </Field>
+          {state.fieldErrors?.description ? (
+            <p id="description-error" role="alert" className="text-caption text-destructive">
+              {state.fieldErrors.description}
+            </p>
+          ) : null}
+        </div>
+        {/* "What will your support provide?" was here until 2026-11-29 (owner:
+            "remove this section", from the form and the campaign page). The
+            products and prices are under "Choose how you want to help"; text
+            typed in the box before stays stored, unused. */}
       </div>
     </>
   );

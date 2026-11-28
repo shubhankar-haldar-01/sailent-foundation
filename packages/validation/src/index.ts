@@ -19,3 +19,4 @@ export * from './domain/communications.js';
 export * from './domain/amount-in-words.js';
 export * from './domain/india.js';
 export * from './domain/tax-claims.js';
+export * from './domain/campaign-summary.js';
