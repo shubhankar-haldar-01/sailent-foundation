@@ -89,6 +89,234 @@ Tests: web 574/574, including the new token contrast test (light and dark) and t
 
 Tests: web 538/538; isolated copy: no sideways scroll on `/dev/design` at 320–1440 px; the home e2e asserts the press and testimonial sections are gone.
 
+## 2026-11-28 — The owner's decisions on the gate and the event pages (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The gate admits only from **two hours before the start until the end of the day the event ends** (India time), for a published event that is not cancelled or completed. One rule, `gateWindow` (`packages/validation`): verify-pass answers `gate_closed` with the reason, check-in refuses with 409, the desk and the check-in scanner say it before anyone scans, the hub's card says when scanning opens | Owner's choice. A pass could be admitted a week early or a month late, and a test scan counted as a real admission the attendance sheet could not undo | `AGENTS.md` §11 item 36. Nothing is stamped outside the window; the lookup still shows whose pass it is |
+| No programme on any public event page: no card chip, title pill, photo badge or "Category" row; the /events search no longer matches programme names | Owner: the field left the event form, so a label nobody can edit is hidden. The stored programme is kept | §11 item 33 |
+| `text-2xs` defined as a theme size, 12px / 1.35 | The gate screens used it, but it was never defined, so their small print rendered at 16px | §11 item 34; `docs/design-system.md` |
+| The permission catalogue's note on "sensitive" and the attendee list's comment corrected | Owner: no password re-check for attendee lists (the gate reads them every 5 s). The notes claimed a re-check that never existed | §11 item 37; `SECURITY.md` |
+| One admin role kept; a "Gate staff" role is to come before helpers scan | Owner's choice | §11 item 37; nothing built |
+| Safari: Escape on the donation checkout returns focus to Donate | Safari does not focus a clicked button, so the dialog had nothing to return to; found by the WebKit e2e run | §11 item 30 |
+| The desk's guest-list chips count people | The tabs and header counted people, the chips bookings ("All" with the cancelled ones) | §11 item 34 |
+| e2e: the sign-in probe uses a fresh unknown address per project and run | One fixed address met its own 3-codes-per-15-minutes limit on the fourth project | — |
+| From the independent review: while the gate is shut the desk's Admit and Check In are disabled with the reason; a failed check-in shows on the guest list; the chips read All · Pending · Checked in and list everyone they count; the check-in scanner's badge follows the window; the window wording names another year; the notice is the house Banner (red for cancelled) and announces the opening; after the window a lookup still says who was admitted | 11 confirmed findings (1 refuted, its useful part done anyway) | §11 items 34, 36 |
+| Three hub tests pinned to their fixture's day | They depended on the real date and would have failed from 2 December 2026 | — |
+| `text-display-xs` (check-in scanner) replaced by defined sizes; `sm:text-display-sm` (testimonials heading, never effective) removed; a guard test for undefined custom text sizes | The same silent fallback as `text-2xs` | Testimonials heading unchanged; §9 #58 |
+| /events loading skeleton without the programme chip; e2e guard for no programme on events | Review | §11 item 33 |
+
+After the review fixes: web 855 (103 files), validation 328, full API 1,016 passed / 2 known failures; Playwright gate + events on 4 projects 36/36.
+
+Tests: typecheck and lint 15/15; web 846; validation 327 (+7 `gateWindow`); API events 66/66 (+4 for the window). Full API run: 1,013 passed and 4 failed — the 2 known ones, plus a blog search (400) and the impact donor count, which pass alone (92/92) and failed only with all suites running at once. Playwright in the isolated copy (gate, donations, dashboard, events, journeys and phase-9 × 4 projects): 371 passed, 25 failed (exactly the known set), 24 skipped. The Safari focus test and the 320px sign-in probe now pass; `gate.spec` passes 12/12 with the window.
+
+## 2026-11-27 — The gate: correct numbers, screens that keep up, and the rules under simultaneous actions (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Gate hub: **Events active** = today's and upcoming (published, not cancelled or completed, not over before 00:00 IST); **People booked** and **Admitted** counted in people on those events; per-card "admitted / booked" and "pending entry" from the same numbers; "Earlier events" list; "Today" badge instead of "Live" on every event | Owner: "check the data … is correct or mismatch"; chose "today and upcoming". It counted three finished events, "Total admitted" read a field the list never sent (always 0), and admitted counted bookings against registered people | `AGENTS.md` §11 item 34 |
+| API: the events list and an event's counts return `admitted` (people), the SQL twin of `isPassAdmitted` | The hub had no admitted figure to show | Same rule as the gate's own per-pass verdict |
+| Hub re-reads every 10 s (`GateHubLive`, JSON through the BFF); the scanner asks every 5 s for bookings changed since its last answer (`useGateCatchUp`, `updatedSince` on the registrations list, 15 s overlap, through the BFF — not a server action, which would queue a check-in behind it). One scheduler for both (`useVisiblePoll`) | Owner: "make sure this data update frequently because of the scan process"; chose 10 s / 5 s | Other gates' admissions and cancellations reach every desk: list, counters, and the lookup card ("already admitted" / "cancelled"). Visible tab only, no overlap, backoff, "Offline" shown; stops and says why when signed out or refused |
+| The hub does not use `router.refresh()`; a failed read keeps the last numbers ("Reconnecting…"), a failed first read says so instead of 0 / 0 / 0 | Found by the review of this work: in Next 16 a failed refresh becomes a full-page load — on dropped venue Wi-Fi, the browser's offline page | e2e: reads aborted for 20 s, the hub stays, then recovers by itself |
+| The check-in action revalidates nothing; the desk reads its starting time once | Any revalidation inside an action re-renders the calling page: each admission re-read the event and the guest list and restarted the desk's catch-up, so a busy desk never caught up | Fewer API calls per admission against the venue's shared limit |
+| Both scanners survive a request that never comes back: "No connection: … NOT admitted. Try again.", and the camera keeps reading | A rejected action left the desk "busy" until a reload (also at HEAD) | The failed admission is shown under the card, not only heard |
+| Cancelling a booking locks it (after the event, the order `register` uses) and re-checks it; the attendance sheet locks its rows in id order | Cancel vs scan could turn "admitted" into "cancelled" and free a seat in use; a sheet could overwrite a scan's time | Forced-race tests prove both fail without the locks |
+| One-time codes: a try is claimed atomically before the code is compared (event registration, donor sign-in, email change) | Parallel wrong guesses all read the same count and went past five | Ten parallel guesses count as five |
+| Paid events: each order is recorded (`event_payment_orders`, migrations **0040** and **0041**, RLS); Razorpay's webhook or reconciliation books the place from it through `register()`; refused → `needs_review`, listed under Payment exceptions → "Event payments to refund" | Event payments are captured at once; a closed browser, or an event that filled while paying, took the money with no place | Owner: "Book it, else flag for refund" — no automatic refunds. `AGENTS.md` §11 item 35. **Not applied to production** (`DEPLOYMENT.md` §6b) |
+| A browser completing a paid booking the webhook already made gets that booking (valid checkout signature, same person and event) | It was told "already registered", or "full" for the last seat, after paying | Forged signatures and other people still refused |
+| A guest needs a verified email to open a paid order; the order then vouches for them | Orders were opened for any address; a slow payer was refused after paying | 15-minute window unchanged for free bookings |
+| `POST /events/:id/order` reads the signed-in donor's session itself | `@Public()` resolves no caller: every donor's order was a guest's, and the new verification would have refused donors | Found by the existing paid-event test |
+| Scanner status time rendered after start, not by the server | Safari prints "PM" where Node prints "pm": the hydration mismatch re-rendered the desk and wiped a pass typed in the first moment (found by e2e on WebKit) | — |
+| Migration **0041** enables RLS on `event_payment_orders` | 0040 left it out (`AGENTS.md` §5); `database.spec` caught it | Without it, guests' contact details on orders would be readable through Supabase's public data API |
+
+Tests: API — events (13 paid-event tests, 11 new; 10 gate concurrency), auth and me (parallel code guesses), donations (simultaneous captures: distinct receipt numbers, none skipped), database (table inventory). Web — `gate-hub`, `gate` (merge, lookup catch-up), `gate-actions`, `gate-hub-live`, `use-gate-catch-up`, `gate-kiosk-view` (+2: a request that never comes back). e2e `gate.spec.ts` (new): two staff sessions admitting one pass at once; another desk and the hub catching up; the hub surviving failed reads — 12/12 on desktop, tablet (WebKit), mobile and 320px.
+
+## 2026-11-27 — The blog article page: "Quiet Essay" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/blog/[slug]` is one centred 680px column: "Home › Blog", the title as written (no label above it), a 20px standfirst, one line of record (author · date · "N min read" from 2 minutes), the photograph at the column's width (4:3, then 3:2), the body, a hairline with "Filed under", Share and "See open campaigns →", then "Latest articles" as text rows | Owner: "find out the best minimal and good looking blog content design … implement". Researched (39 article pages measured), three directions judged by three judges; the plan was approved with the owner's choices: a quiet green link at the end, the photo at text width (`AGENTS.md` §11 item 32) | Text starts ~200px higher; the page is ~2,250px instead of 2,826px at 1440; no grey band of cards |
+| One body style, `ARTICLE_PROSE` (`lib/blog/article-prose.ts`), used by the page AND the admin editor; `renderMarkdown` now emits bare elements | The editor and the page had drifted (two copies of the styles) | The writer sees what readers see: 18px / 1.65, headings 24 / 20 / 18px, lists and quotes in the body's voice, a 1px quote rule (no green bar, no italic), green always-underlined links; the blog form is 46.625rem so lines break alike |
+| Links in an article open in the same tab | WCAG G201: a new window without warning disorients | Back still works; `noopener` kept |
+| Share: the platform's share sheet, else copy with the "Link copied" pill, else the link to copy by hand (`lib/feedback/share-link.ts`) | One quiet share, the house feedback pattern (§11 item 19) | A dismissed share sheet no longer counts as an error |
+| The hero photograph loads first (`priority`, a `sizes` for 680px) | It was lazy and fetched a 640px file for a 1,360px slot | Faster largest paint, sharper photo |
+| Print: the article alone, with paper margins, the title kept, ink and white paper even from dark mode, outside links followed by their address | A printed article lost its title (the global print rule hides every `<header>`) | The event pass still prints edge to edge |
+| The article's links and buttons carry the header's offset as their scroll margin | WCAG 2.4.11: a control focused from the keyboard under the sticky header stayed hidden | This page only. A site-wide `html` `scroll-padding-top` was tried first and reverted after the independent review: it was added to the campaign sections' and FAQ categories' own `scroll-mt-*` (they landed ~80px lower) and moved the page 430px a press when focus entered the header. `tokens.css` keeps its old rule (only its comment changes) |
+| The record line keeps its spaces outside the hidden "·" | Found by the review: screen readers heard "26 January 20263 min read" | Read as "26 January 2026 3 min read" |
+| Inline code chips: padding sliced, not cloned, where they wrap | Cloned padding pushed a wrapped chip up to 5px past the column at 306, 364 and 390px | No overflow from 300 to 440px |
+| `Breadcrumbs`: `endsAtParent` (blog only) and a 44×44 hit area on touch screens | The article's trail ends at the blog; touch targets | Every other trail unchanged |
+| Development preview `/dev/article` (`?variant=short|bare`, `?view=editor`); a blog-shaped loading skeleton | Design review and the page-vs-editor parity check | 404 in production |
+
+Tests: web 96 files / 793 (new: `reading-time`, `article-prose`, `article-view`, `share-article`, `breadcrumbs`; extended: `markdown`, the editor round-trip corpus with the full sample article). Playwright in the isolated copy, desktop / tablet (WebKit, newly installed) / mobile / 320px: the new `blog-article.spec` and `anchors.spec` with `admin-blog-editor.spec` 56 passed, 48 skipped (single-project checks; the keyboard checks skip WebKit, whose default Tab order skips buttons and links), 0 failed; the blog journey and the real post's axe audit (now on a real post) 8/8. An independent review (4 reviewers, each finding checked by a skeptic) confirmed 8 findings — the site-wide scroll-padding's two regressions, the record line, and five test gaps (an anchor check that measured `<body>`, next-read checks that never ran on the seeded data, no photograph-width or column-overflow check) — all fixed above or in the tests. The wider run of `journeys`, `shell` and `admin-blog` had 39 failures, none from this change: the owner's white-on-orange Donate exception, the admin avatar's 4.27:1 initials, tests already stale at HEAD ("Write a post", the "All categories" button, "Staff sign-in"), the campaign hero's phone-only percentage, and the Women Empowerment card count.
+
+## 2026-11-27 — Admin: no "Programme (Category)" on the event form (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The "Programme (Category)" section removed from the admin event form, which serves both "New event" and an event's edit page | Owner: "remove this section from the event page in admin section", then "from add event page" | A new event belongs to no programme |
+| Saving an event no longer sends `programId` | Without the field, the action would have sent `programId: null`, which the API stores, clearing an existing event's programme on every save | An event that already has a programme keeps it; nothing stored changes |
+| The two pages no longer fetch the programme list, and their descriptions drop "thematic program association" / "program linkage" | Nothing uses them now | One API call fewer per page |
+| Recorded as `AGENTS.md` §11 item 33 | An owner decision, like the blog's removed fields (item 26) | Older events with a programme still show it publicly (four places); whether they should is open with the owner |
+
+Tests: web 751/751 (+3 in `lib/admin/__tests__/event-fields.test.ts`: an update sends no `programId`, nor does a new event, and a stale tab's `programId` is ignored; `event-form.test.tsx` asserts the field is gone); typecheck, lint and Prettier clean; Playwright in the isolated copy: a throwaway event linked to a programme, saved through the form — 200, "Event saved", programme unchanged, then deleted; `events.spec` desktop and mobile 10/10; screenshots at 1440, 1024, 768 and 390.
+
+## 2026-11-27 — Event registration: "Confirm Registration" waits for the form (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "Confirm Registration" on `/events/<slug>/register` is disabled (muted, not orange) until the activity (when offered), every attendee's name, an OTP-verified email, a valid mobile number and "I agree to the Terms…" are all done | Owner: "make the confirm registration button disabled until all the required input boxes and the I agree on terms and conditions [are done]" (`AGENTS.md` §11 item 31) | The only form on the site whose submit waits; recorded as an exception in `docs/ui-feedback.md` |
+| One line under the disabled button says what is left ("Still needed: your full name, … and agreeing to the Terms of use and Privacy policy."), announced politely and set as the button's description | A greyed-out button must say why | Screen-reader users hear the same list |
+| The mobile number is checked with the site's shared rule (`phoneSchema`) and sent as its ten digits | A saved "+91 98765 43210" would otherwise have kept the button disabled, and the API's check refuses spaces inside the number | Fixes a saved "+91 …" number that the API would have refused |
+
+Tests: web 748/748 (+5 in `event-registration-ready.test.tsx`: starts disabled and says why; enables only when complete, disables again on unticking; a guest needs the OTP; two passes need both names; "+91" accepted); typecheck, lint and Prettier clean; Playwright in the isolated copy, desktop and mobile: `dashboard.spec` "a donor registers…" 2/2, `events.spec` 10/10; screenshots at 1440 and 390.
+
+## 2026-11-27 — Campaign cards without status or programme badges (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The status pill and the programme tag removed from every campaign card's photograph; only the save heart stays | Owner: "remove the status and programme badge from the campaign cards" (`AGENTS.md` §11 item 2) | A closed campaign still says so through its button ("See what happened" / "View campaign") |
+| The card's figures edge to edge: Raised left, Goal centred, Donors in the right-hand corner | Owner: "Donors is not in the corner like Raised" | Matches "N% complete" / "N% to go" under the bar |
+
+Tests: web 743/743 (snapshot updated; card tests rewritten for the new rule); e2e "homepage campaigns grid" 4 passed, 2 failed for a pre-existing data reason (two Women Empowerment campaigns in the E2E database).
+
+## 2026-11-27 — The checkout opens as a dialog (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "Donate ₹…" on a campaign's card opens the details-and-pay step as a dialog (one column on a laptop, a full-screen sheet on a phone) instead of replacing the card | Owner: "modal design … modern, elegant and trustworthy" (`AGENTS.md` §11 item 30) | The basket stays on the card behind it; "Change" closes it |
+| The dialog steps aside while Razorpay is open and returns on a cancel or failure with every value kept | Razorpay's window cannot be used under a modal | The PAN is kept in memory only, as before |
+| Focus returns to the Donate button on close; a field is checked on blur only once typed in | Found while verifying | Keyboard users keep their place; no false "Enter your name" |
+| `dialog-in` / `sheet-in` / `overlay-in` motion; `DialogContent` takes `overlayClassName` | The Dialog's animation classes had nothing behind them | Off under reduced motion |
+| From a laptop, two columns after the owner's reference: the form (icons in the fields, checkboxes) beside the gift (campaign photo, each line and the total, "Change", the card's assurances) | Owner: "it looks premium and good, I want something like that" | No tip, opt-in, terms line or unbacked badges; the Donate orange and sentence case kept |
+| The options, Pay and the side panel made minimal: two short checkbox rows, one lock line under Pay, the long notes and tiles replaced by one quiet assurance line | Owner: "minimal and modern looking elegant … don't want this kind of summary" | The 80G Form 10BE wording kept on the option's own line |
+| The side panel redesigned as one gift card (photo cover, title, "Your gift" with a Change link, lines, a large total) with the assurances as a short icon list beneath | Owner: "make it modern and elegant" | Same facts, no new claims |
+| "Email me news about Sailent Foundation’s work" (unticked; the existing newsletter, double opt-in, only after a successful payment) and "By donating, you agree to our Terms of use and Privacy policy." | Owner: "add this also" (from the reference) | DPDP-style consent: never pre-ticked; the receipt is sent regardless |
+| The three options as plain checkbox rows, each explanation shown once ticked | Owner: "use this design, minimal and modern" (a reference) | Less to read at rest; the scope of each choice still said when chosen |
+| The newsletter box removed | Owner: "remove this" | Checkout signs no one up to anything; the terms line stays |
+| The assurances as one row of pills under the gift card; the dialog up to 1024px wide with a 28rem side panel so they fit | Owner: "set them in a single row like this" | Same three facts; brand-green tint |
+
+Tests: web 739/739; Playwright `donations.spec` + `payment-outcomes.spec`, desktop and mobile, 38/38 (also the first run of the 80G e2e tests).
+
+## 2026-11-27 — 80G claims: the PAN at checkout when the donor chooses, and after paying (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Checkout: an optional "I want to claim 80G tax relief" switch; turned on, PAN and address (one line, city, state, PIN — "Address line 2" removed by the owner the same day) are required | Owner: "while payment asking the PAN if you are claiming 80G" — replaces "never at checkout" (`AGENTS.md` §11 item 29) | Shown only while an 80G number is entered and its validity (AY), if entered, covers the year; off by default |
+| The claim is stored **on the donation**, encrypted (migration `0039`), never on the donor's account | Checkout is unauthenticated and must not change an existing account; no PAN-existence oracle; a donation is what Form 10BD reports | The receipt prints the claim's masked PAN and address; nothing echoes or stores the PAN in the browser |
+| After paying: "Claiming 80G? Add your PAN" on the thank-you page and in the receipt email → `/donation/<ref>/claim-80g` | The gap: guests were never asked | Needs the link **and** the donation's email; write-once; until 31 May after the year; recorded for Form 10BD only — the receipt is not changed |
+| Form 10BD readiness counts a donation's own PAN or the donor profile's | `tax_id_captured` was never written, so "ready" was always 0 | — |
+| Idempotency fingerprint keyed (HMAC); log and audit redaction extended | A request body may now carry a PAN | Redis prefix `idem:donation:v2:` |
+
+Tests: config 49, validation 320, documents 43, worker 101, web 735, API 987 passed, 9 skipped, 2 failed (both known, `DEVELOPMENT_STATUS.md` §2). Playwright not run: no browsers installed on this machine. Migration `0039` is not applied to production.
+
+## 2026-11-23 — Admin: deleting a product is direct (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "Delete this product" has no "Why is this being deleted?" field: Delete → confirmation dialog → done | Owner: "it should be direct delete, there should be no reason need" | The audit entry still records who and when; a reason is no longer asked for |
+| `POST /admin/products/:id/archive` no longer asks for a recent password (`@Sensitive()` removed) and no longer requires a reason | Owner's choice (the password prompt has no field on this page, `DEVELOPMENT_STATUS.md` §5.0) | Needs `product.archive` only; still refused while a live campaign offers the product, still reversible, still audited as `critical` (`AGENTS.md` §11 item 28) |
+
+Tests: web 711/711 (3 new for the panel); API 959 passed, 9 skipped, 2 failed — the known `database.spec` Settings failure and a `donations.spec` receipt test that collides with another spec's organisation phone in the full run (`DEVELOPMENT_STATUS.md` §2); neither involves products.
+
+## 2026-11-23 — Donation receipts to the Indian NGO standard (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Receipts freeze what they print at issue (migration `0038`): the organisation block (name, address, contacts, PAN, 80G with validity, 12A), the donor's address, masked phone and **masked PAN**, and the mode of payment | Owner: receipts must carry the mandatory Indian details. Organisation details were read live, so editing Settings changed receipts already sent | A Settings change affects new receipts only; receipts issued before `0038` render from live settings as before |
+| **80G validity in assessment years** ("Valid AY 2022-23 to AY 2026-27") beside the 80G number, from two new Admin → Settings fields | The standard prints the 80G number with its validity; worded as the approval order (Form 10AC / 10AD) words it | Shown only when entered; refused if reversed or without an 80G number |
+| **Donor PAN** back on the profile (optional, never pre-filled, removable, format-checked by `PATCH /me`) and printed **masked** (`ABCDE••••F`) on the donor's own copies only | Needed for Form 10BD and commonly printed on receipts (owner); the field had been removed on 2026-10-21 | Never on the public-link PDF or `/donation/<ref>`; the database refuses a full PAN on a receipt; an unreadable PAN never fails a capture |
+| **Mode of payment**: UPI / Card / Net banking / Wallet / Online instead of "Online · Razorpay" everywhere | The standard states the mode; the method was stored but unused | No bank or wallet name, UPI id, UTR or card digits |
+| Signed-in donors download their **own copy** (`GET /me/donations/:id/receipt/pdf`): payment id, address, masked PAN — as emailed | The dashboard button downloaded the public, name-only copy | The success page keeps the public copy |
+| Dashboard receipt page matches the PDF: organisation from the receipt (was a hard-coded name), PAN / 80G with validity / 12A / registration no., amount in words, payment mode, address, masked PAN, computer-generated note, link to add a PAN | Parity with the PDF | — |
+| **Fixed:** `receipts.registration_number` varchar(64→120) | Settings accept 120 characters; a longer number failed the capture insert | — |
+| **Fixed:** retrying a donation confirmation from the send log | The retry carried no receipt number and failed | The worker reads it from the donation's receipt; no receipt → skipped |
+
+Kept by the owner: the computer-generated note (no signatory). Out of scope: the Form 10BD export (next task) and corpus/specific donation type (a question for the CA). Tests: validation 296, documents 43 (+ public-copy refusal, masking, validity, legacy byte-identical, one-page fit), worker 94, web 708, API 959 passed / 9 skipped / **1 failed — `database.spec` "leaves the statutory registration numbers unset", which fails because the owner's local Settings hold an organisation PAN** (local data, not this change). Typecheck and lint clean (15/15). `0038` applied to `sailent_dev` only. Not run: Playwright, production build; the signed-in receipt page and profile PAN field were not opened in a browser (donor sign-in needs an emailed code).
+
+## 2026-11-23 — Donor receipt page: "Download receipt (PDF)" replaces "Print or save as PDF" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The receipt page's button downloads the receipt PDF (the owner's receipt design, §11 item 16, through `/api/bff/donations/<reference>/receipt/pdf`) instead of printing the page | Owner: the printed copy was "not full". The page's own comment said no PDF generator existed; one has since 19 Nov, and printing the web view could only give part of it (no address, no amount in words, no QR) | The donor gets the same complete receipt as the donation page and the email (download copy: name only, no payment id) |
+| `DownloadReceiptButton` (`components/donations/download-receipt-button.tsx`) shared by the success page and the receipt page; `PrintButton` deleted (no other user) | One download path, one loading state and toast | Success page unchanged |
+| The phone-only "My account" card above dashboard pages is `print:hidden` | Print renders at phone width (A4 is about 794px, below `lg`), so the card printed above every dashboard page and pushed the receipt across pages | Browser print of the page is the page alone |
+
+Tests: web 699/699 (new `download-receipt-button.test.tsx`: fetches this donation's PDF and saves it as `Donation-receipt-<number>.pdf`, saves nothing on failure; the receipt page test asserts the PDF button and no print button); typecheck and lint clean. Browser (dev server): on the success page for a demo donation the shared button downloaded a 39 KB PDF. The signed-in receipt page itself was not opened in a browser: there was no way to sign in as a donor without sending a real code (minting one directly in the database was refused by the session's permission check).
+
+## 2026-11-23 — Donor receipt page: item names were blank (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/dashboard/donations/[id]/receipt` names each line again ("School kit × 2", "Additional donation") | Owner noticed an empty Items row. The API returns the receipt's stored lines unchanged (`receipts.line_items`: `itemName`, `itemType`, …); the web type `DonorReceipt` declared `name`, so the page printed `undefined` — blank — for every line of every receipt since it was built | Display only: no receipt or API change (receipts are immutable). The PDF and emailed receipts were never affected (`receiptLinesFrom` reads `itemName`) |
+
+Tests: web 696/696; new `dashboard/donations/[id]/receipt/__tests__/receipt-page.test.tsx` renders the page from a snapshot with the stored keys (fails against the previous page); typecheck now refuses `item.name`. Locally all 3 stored receipt lines use `itemName`. Not checked in the browser (needs a donor session).
+
+## 2026-11-23 — Donor sign-in: a refused code request is said, not hidden (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `requestSignInCode` reads the API's answer: 429 → "Too many codes requested. Wait a few minutes, then try again."; any other failure → "We could not send a code just now…"; only a 200 moves on to "a code is on its way" | Owner: "implement the mail so OTP should be sent". Email was working (Resend configured, worker running, codes sent 18 Nov); the owner's request had been refused by the API's limit (3 per 15 minutes per client), used up by the agent's test runs from the same machine, and the page said "on its way" anyway | No enumeration: both limits apply to any address, and a known and an unknown address still get the same 200 |
+| A refused "Resend OTP" keeps the code step (the code already emailed stays usable); "Use a different email?" abandons it | Falling back to the email step hid a code that was still valid | — |
+| The code-step scroll guards `matchMedia` and `scrollIntoView` | A browser (or jsdom) without them would throw on the code step | Found by the new form test |
+
+Verified on the dev server (2026-11-23 02:25): a code requested for the owner's donor address was queued and recorded `sent` by the worker through Resend. Tests: web 695/695 (new: three action cases in `donor-actions.test.ts`, three form cases in `components/dashboard/__tests__/sign-in-form.test.tsx`); typecheck and lint clean. The refusal was not reproduced in the browser, to leave the owner the localhost allowance.
+
+## 2026-11-23 — Donor sign-in and sign-up: the two-step card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/sign-in` and `/sign-up` lose the photograph panel (girl, leaves, waves, quote card) and the logo block; one centred column instead: "Welcome to / Sailent Foundation" as a two-tone display phrase, the tagline, one card, and the other page's link under it | Owner: "remove the image and make the login page modern and elegant"; kept the welcome line and tagline; no photo or illustration; both pages | `components/auth/auth-shell.tsx` rewritten; `AGENTS.md` §11 item 27 records the design |
+| A step indicator heads the sign-in card (`components/auth/auth-steps.tsx`): 1 Email — line — 2 OTP; the line fills and step 1 shows a check once a code is sent | The owner chose the "two-step card" from three layouts on the design skill's decision page | Screen readers get a list of the two steps with the current one and "(done)" |
+| The sign-in form: the steps and the page heading on top, 48px controls with 8px corners, no "Enter OTP" divider, and after "Send OTP" the code form is scrolled into view with focus in the code field | The "Login" button fell under the fold at 1440×900 on the code step | "Login" on screen after sending at 390/768/1024/1440, light and dark |
+| `/sign-up`'s two points as a numbered sequence in a soft green tint (not the solid green that means "done" in the sign-in steps); "Donate now" stays the one orange | Finish review | One meaning per mark across both pages |
+| Wording unchanged | The owner's copy; the e2e specs read it | — |
+
+Tests: web 689/689 (new `components/auth/__tests__/auth-steps.test.tsx`, 3); typecheck and lint clean; the design detector reports nothing. Dev server: the e2e sign-in checks scripted against it (16, all pass: heading, labels, no password field, code step and focus, steps state, wrong-code alert, "Use a different email?"); axe finds only the dev "Development preview" banner outside a landmark and the accepted Donate-orange contrast. Independent finish review: fix (two items), then both scored resolved — ship. Design process files: `apps/web/PRODUCT.md`, `apps/web/.impeccable/surfaces/…auth-shell….md` (direction), sketches and review captures under `apps/web/.impeccable/`.
+
+## 2026-11-23 — Homepage: "Why give here" section removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The "Why give here — Giving you can check" section is gone from the homepage (both the CMS-composed and the fallback order), and `components/home/trust-section.tsx` is deleted | Owner: "remove this section from the homepage" | The page ends with the newsletter, then the footer. The campaign page's trust strip under the donation card (`campaign-trust.tsx`) is unchanged. `AGENTS.md` §11 item 23 updated |
+
+Tests: web 686/686 (no test referred to the section); typecheck and lint clean. Dev server at 390/768/1024/1440: the section absent (server HTML and rendered page), newsletter last, no sideways scroll. **Found, not caused by this change:** the running `next dev` (started 2026-11-21 21:18) server-renders an old campaign card — the heart's `text-wash-rose-ink` class and "Complete", from before `8996520` — while the browser runs the current code, so every homepage load logs a hydration mismatch; restarting `next dev` should clear it.
+
+## 2026-11-22 — Blog featured image: the shared upload section; device uploads now stay chosen (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The blog form's featured image is the shared upload section (`CoverImagePicker`: choose from the library, upload from the device), boxed like the product's, replacing the select-only thumbnail grid (`MediaPicker`, which stays on the campaign cover and gallery panels) | Owner: "the same image upload section" as products | An image can be uploaded while writing; the post still stores a media ID (the picker submits nothing itself, `name={null}`; the form keeps the id), so the library's delete protection is unchanged; a private image is never recorded |
+| The blog form is one column, capped at 48rem: title, summary, featured image, article | With tags and SEO gone the side column held only the image, ~200px at 1024px | Editor 766px wide at 1440 (was ~708), 660px at 1024 (was ~427) — close to the published 680px column |
+| The edit page loads 100 library images (was 12), plus the post's own featured image when that page misses it | The old picker said "No image chosen" for a post whose image was outside its 12 (locally, "Stories of Hope") | The real current image, alt text and size are shown |
+| **Fixed in `CoverImagePicker`: an upload from the device (or from the dialog) was replaced at once by the form's starting value** — the picker re-synced its selection to its `value` whenever its option list changed, and an upload adds to that list | Found while reusing the picker here; reproduced in a test | The file was stored but the form submitted the old image or none: on products, and when editing a programme, event or story that already had a cover. It now follows `value` only when the value changes |
+
+Tests: web 686/686 — new `blog-form-featured-image.test.tsx` (6: the section; only the media id is submitted; the current image shown; a device upload recorded by id; removing clears it; a private image never recorded) and two upload tests in `product-form.test.tsx` (both fail against the previous picker); typecheck and lint clean. Dev server: blog edit and new pages at 390/768/1024/1440 — the section, buttons on one row from 768, no sideways scroll; on "Stories of Hope" chose another library image → saved → `featured_media_id` changed and the public article showed it → chose the original back and saved (local data as it was).
+
+## 2026-11-22 — Product image upload in the admin (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| A "Product image" section on the admin product page and the new-product page: the shared `CoverImagePicker` (choose from the media library, or upload from the device), boxed like the campaign's "Hero cover image", saved with "Save product" | Owner: "the same upload section" as the campaign; the `image` column and the API field existed, but no admin screen could set them | The image shows on the product's card on every campaign offering it; without one, the card falls back to a bundled `public/images/product-<slug>` file or the placeholder, as before |
+| The API accepts a product image only if it is a public media-library image (the campaign-cover rule), checked on create and when it changes | Before, any string up to 1,000 characters was accepted | No typed-in links to other sites; sniffed, EXIF-stripped uploads only |
+| The media library counts product images as uses | Deleting an image a product shows would have left a broken card | "In use: product image"; delete refused |
+| `CoverImagePicker` draws its own label only when given one | The product section has its own heading | Programme, event and story forms unchanged |
+| `CoverImagePicker`'s two buttons share one row at equal width (a container query; capped at 28rem), stacked full width only where they cannot fit (a phone); labels shortened to "Choose from library" and "Upload from device" | Owner: the buttons should be in one row and aligned; in the product form's 428px column the old labels (466px together) wrapped | Same row at 768/1024/1440 on the product, new-product and programme pages; also on the event and story forms, which share the picker |
+| The chosen-image card: the pixel size wraps as a whole under its badge; on a phone the name truncates inside the card | "5312 × 2819" broke from its "px"; at 390px a long name widened the product page (419px) | No sideways scroll at 390px; the product page's grid is also `grid-cols-1` below `lg` |
+
+Tests: API `catalog.spec.ts` + `media.spec.ts` 87/87 (six new: an outside link refused on update and on create, a private image refused, a library image accepted and `null` clears it, an untouched pre-rule value still saves, the library refuses to delete an image a product shows); web 678/678 (new `product-form.test.tsx`, 4; `product-image.test.ts`, 4); typecheck and lint clean (web, API). Dev server: the section at 390/768/1024/1440 with no sideways scroll, empty and with an image chosen; the two buttons on one row from 768px; chose a library image on a live product, saved, saw it on the public campaign page's product card, removed it again (local data back as it was). The device upload was not exercised in the browser (it is the shared picker's, as on programmes).
+
+## 2026-11-22 — Admin blog form: featured-image picker fixed; URL, tags and SEO fields removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| A library image that fails to load becomes a same-size "Missing" tile (icon, tooltip and accessible name "file missing: …") that cannot be chosen; a chosen one says its file is missing and can still be removed | The seeded demo rows have no file, but the API builds `/uploads/<key>` for every public row, so the picker's URL filter let them through; the broken image's alt text ran down the blog editor's sidebar one word per line | Applies wherever `MediaPicker` is used (campaign cover, campaign gallery; the blog featured image until it moved to the upload section later the same day) |
+| Each tile is a fixed 4:3 box that clips; an image that failed before hydration is caught on mount, not only by `onError` | A server-rendered image can fail before React attaches its listener | No tile can stretch its row |
+| Columns follow the picker's container (3 below 20rem, 5 above), not the viewport | Five columns in the blog form's side column made 33px thumbnails at 1024px | 61px at 1024px; unchanged at 390, 768 and 1440px |
+| The blog form's URL (slug) field is removed | Owner | A new post's URL is made from its title by the API; saving never changes an existing post's URL (retitling included). The address still shows in the admin list and behind "View live" |
+| The blog form's Tags, SEO title, SEO description and Canonical URL fields are removed; the save action now sends `tags` and the SEO fields only when a form has them | Owner: not needed on the editor page | The side column is the featured image alone. A save keeps any tags or SEO values a post already holds (sending `tags: []` / `null` would have wiped them); the public page falls back to the title, the summary and its own address. Stored values can no longer be edited in the admin |
+
+Tests: web 670/670 (four new in `media-pickers.test.tsx`; three in the new `lib/admin/__tests__/blog-fields.test.ts`: a save from the form sends no slug, tags or SEO fields); API `blog.spec.ts` 45/45 (new: retitling a published post without a slug keeps its URL; a save that omits tags and SEO fields keeps them); typecheck and lint clean; Prettier clean on the changed files. Browser (dev server) at 390/768/1024/1440: every picker tile the same size, the demo row shown as "Missing" and disabled; no URL, tags or SEO fields on Write article or on an existing post, no sideways scroll. No data, API code or seed change.
+
 ## 2026-11-22 — Blog editor: Tiptap over Markdown (uncommitted)
 
 | Change | Reason | Impact |

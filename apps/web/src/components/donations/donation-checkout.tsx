@@ -1,25 +1,58 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CircleAlert,
+  CreditCard,
+  Gift,
+  Landmark,
+  Lock,
+  Mail,
+  Phone,
+  ReceiptText,
+  RotateCw,
+  ShieldCheck,
+  UserRound,
+  Wifi,
+  X,
+} from 'lucide-react';
 
 import {
   Alert,
+  Badge,
   Button,
-  Card,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
   FieldError,
   Input,
   Label,
   Spinner,
-  Switch,
   cn,
   fieldErrorProps,
   formatCurrency,
 } from '@sailent/ui';
 import { emailSchema, phoneSchema } from '@sailent/validation';
 
-import { attemptFor, basketKey, type CheckoutAttempt } from '@/lib/payments/checkout-attempt';
+import {
+  EMPTY_TAX_CLAIM,
+  TAX_CLAIM_FIELDS,
+  TaxClaimFields,
+  taxClaimErrors,
+  taxClaimErrorsFromServer,
+  taxClaimFieldError,
+  taxClaimFieldId,
+  type TaxClaimDraft,
+  type TaxClaimErrors,
+  type TaxClaimField,
+} from '@/components/donations/tax-claim-fields';
+import { attemptFor, attemptKey, type CheckoutAttempt } from '@/lib/payments/checkout-attempt';
 import {
   forgetAttempt,
   saveAttempt,
@@ -35,6 +68,8 @@ import {
   openRazorpayCheckout,
   type CheckoutHandoff,
 } from '@/lib/payments/razorpay-checkout';
+import { MediaFrame } from '@/components/media/media-frame';
+import type { MediaRef } from '@/lib/mock/types';
 import { useRevealResult } from '@/lib/ui/reveal-result';
 
 export interface CheckoutSelection {
@@ -44,6 +79,14 @@ export interface CheckoutSelection {
   customAmount: number;
   /** For display only. The server recomputes the figure it will charge. */
   displayTotal: number;
+  /**
+   * DISPLAY ONLY, for the summary: each item's name, quantity and line total
+   * (paise). Never sent — the request carries ids and quantities, and the
+   * server prices them.
+   */
+  lines?: { name: string; quantity: number; amount: number }[];
+  /** The campaign's photograph, for the summary. */
+  campaignImage?: MediaRef;
 }
 
 type Stage =
@@ -52,8 +95,17 @@ type Stage =
   | { kind: 'creating' }
   | { kind: 'paying' }
   | { kind: 'verifying' }
-  | { kind: 'cancelled' }
   | { kind: 'error'; message: string; retryable: boolean; reference?: string };
+
+/**
+ * Razorpay closed without a payment: the donor closed it, or it reported a
+ * failure (`reason`, Razorpay's own words). Shown as "Your donation was not
+ * completed" until the donor tries again, goes back to the form, or leaves.
+ */
+interface NotCompleted {
+  reason?: string;
+  reference?: string;
+}
 
 type FieldName = 'name' | 'email' | 'phone';
 const FIELD_ORDER: FieldName[] = ['name', 'email', 'phone'];
@@ -110,27 +162,92 @@ async function donationStatus(reference: string): Promise<string | null | 'unrea
  * of Pay while one is under way is ignored. An earlier attempt for the same
  * basket, remembered by this tab (`checkout-session.ts`), is checked with the
  * server before anything is created: paid goes to the receipt, still open
- * reopens the same order, finished starts afresh. Closing Razorpay is
- * "cancelled", not an error, and the donor's details stay for a retry.
+ * reopens the same order, finished starts afresh. Closing Razorpay, or a
+ * decline Razorpay reports, is "Your donation was not completed" (owner,
+ * 2026-11-28) — information, not an error — and the donor's details stay for
+ * "Retry payment securely", which is exactly Pay again.
  * ══════════════════════════════════════════════════════════════════════════
  */
+/** "3 items and ₹1,500 of your choice", for the summary under the title. */
+function giftLine(selection: CheckoutSelection): string {
+  const count = selection.items.reduce((sum, item) => sum + item.quantity, 0);
+  const items = count > 0 ? `${count} ${count === 1 ? 'item' : 'items'}` : null;
+  const custom =
+    selection.customAmount > 0 ? `${formatCurrency(selection.customAmount)} of your choice` : null;
+  if (items && custom) return `${items} and ${custom}`;
+  return items ?? 'An amount of your choice';
+}
+
+/*
+  THE CHECKOUT IS A DIALOG (owner, 2026-11-27: "when the donor clicks Donate it
+  opens a modal… modern, elegant and trustworthy"; AGENTS.md §11 item 30). The
+  amount and items are chosen on the campaign's card; "Donate ₹…" opens this.
+  One column, centred, about 560px on a laptop; a full-screen sheet on a phone,
+  with the title and the gift pinned at the top and Pay pinned at the foot.
+
+  RAZORPAY CANNOT BE USED UNDER A MODAL. Its payment window is an iframe on
+  the page, and a modal dialog makes everything outside itself inert. So while
+  Razorpay is open (and while the server confirms) the dialog steps aside, and
+  it comes back on a cancel or a failure with every value still in place —
+  which is why the fields are held here rather than read from the form. The
+  PAN is held in memory only, never in the tab's storage (item 29).
+*/
 export function DonationCheckout({
   selection,
-  onBack,
-  className,
+  open,
+  onOpenChange,
+  offers80G = false,
+  returnFocusTo,
 }: {
   selection: CheckoutSelection;
-  onBack?: () => void;
-  className?: string;
+  /** The dialog is wanted on screen (it steps aside on its own while Razorpay is open). */
+  open: boolean;
+  /** "Change", ✕, Escape or the backdrop: back to the card, the basket kept. */
+  onOpenChange: (open: boolean) => void;
+  /**
+   * The foundation can accept an 80G claim now (its 80G number is entered in
+   * Settings and valid for this year): offer "I want to claim 80G tax relief".
+   */
+  offers80G?: boolean;
+  /**
+   * The control that opened the dialog, for when nothing was focused when it
+   * opened — Safari does not focus a button on click. Focus returns there on
+   * close.
+   */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
 }) {
   const router = useRouter();
   const [stage, setStage] = React.useState<Stage>({ kind: 'form' });
-  // A payment's outcome here (failed, cancelled) is brought into view and focused.
-  const resultRef = useRevealResult(
-    stage.kind === 'error' || stage.kind === 'cancelled' ? stage : null,
-  );
+  // An error at the form is brought into view and focused.
+  const resultRef = useRevealResult(stage.kind === 'error' ? stage : null);
+  /*
+    "Your donation was not completed" (owner, 2026-11-28, after a reference):
+    the checkout becomes this screen when Razorpay is closed or reports a
+    failure. It stays while "Retry payment securely" checks and reopens the
+    same order; any other error goes back to the form with its own message.
+  */
+  const [notCompleted, setNotCompleted] = React.useState<NotCompleted | null>(null);
+  const showNotCompleted = notCompleted !== null && stage.kind !== 'error';
+  // Its heading is focused when it arrives: here when the dialog stayed open,
+  // in `onOpenAutoFocus` when the dialog comes back from Razorpay.
+  const notCompletedHeading = useRevealResult<HTMLHeadingElement>(notCompleted);
+  // A field to focus once the form is back on screen ("Change your details").
+  const focusOnForm = React.useRef<string | null>(null);
+  const [details, setDetails] = React.useState<Record<FieldName, string>>({
+    name: '',
+    email: '',
+    phone: '',
+  });
   const [errors, setErrors] = React.useState<Partial<Record<FieldName, string>>>({});
   const [isAnonymous, setIsAnonymous] = React.useState(false);
+  /*
+    "I want to claim 80G tax relief" (owner, 2026-11-27). Off unless the donor
+    turns it on, and never remembered: the PAN and address exist only in this
+    component until they are sent, and never reach this tab's storage.
+  */
+  const [claim80G, setClaim80G] = React.useState(false);
+  const [claim, setClaim] = React.useState(EMPTY_TAX_CLAIM);
+  const [claimErrors, setClaimErrors] = React.useState<TaxClaimErrors>({});
   /*
     The current attempt: the donation and order already created for this exact
     request, reused when the donor tries again (Phase 11, `checkout-attempt.ts`),
@@ -138,19 +255,36 @@ export function DonationCheckout({
   */
   const attemptRef = React.useRef<CheckoutAttempt | null>(null);
   const submitting = React.useRef(false);
+  // The control that opened the dialog, to give focus back to when it closes.
+  const returnFocus = React.useRef<HTMLElement | null>(null);
+  /*
+    "Wait, your support can still help" (owner, 2026-11-28, after a reference):
+    ✕, Escape or the backdrop ask before the checkout closes. "Change" does not
+    ask — it goes back to the card to change the gift, not away from giving.
+  */
+  const [confirmingLeave, setConfirmingLeave] = React.useState(false);
+  const leaving = React.useRef(false);
+  const closeButtonRef = React.useRef<HTMLButtonElement>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
   const basket = React.useMemo(() => selectionKey(selection), [selection]);
-  // Details remembered from earlier in this visit; the inputs remount once to show them.
-  const [prefill, setPrefill] = React.useState<{
-    version: number;
-    donor: CheckoutDonorDetails | null;
-  }>({ version: 0, donor: null });
+
+  // Back on the form from "Your donation was not completed": the cursor goes
+  // to the first field, or to the mistake a retry found.
+  React.useEffect(() => {
+    if (showNotCompleted || !focusOnForm.current) return;
+    const input = formRef.current?.querySelector<HTMLElement>(`#${focusOnForm.current}`);
+    focusOnForm.current = null;
+    input?.scrollIntoView?.({ block: 'center' });
+    input?.focus({ preventScroll: true });
+  }, [showNotCompleted]);
 
   const busy =
     stage.kind === 'checking' ||
     stage.kind === 'creating' ||
     stage.kind === 'paying' ||
     stage.kind === 'verifying';
+  // Razorpay's window, then the server's confirmation, have the screen.
+  const handedOff = stage.kind === 'paying' || stage.kind === 'verifying';
 
   /** Paid or being confirmed: show the result, and never take a second payment. */
   const showResult = React.useCallback(
@@ -165,7 +299,12 @@ export function DonationCheckout({
     let cancelled = false;
     const donor = storedDonor();
     if (donor) {
-      setPrefill({ version: 1, donor });
+      // Only into empty fields: never over something typed in this visit.
+      setDetails((current) => ({
+        name: current.name || donor.name,
+        email: current.email || donor.email,
+        phone: current.phone || donor.phone,
+      }));
       setIsAnonymous(donor.anonymous);
     }
     const earlier = storedAttempt(basket);
@@ -188,28 +327,75 @@ export function DonationCheckout({
     };
   }, [basket, showResult]);
 
+  /*
+    A field is checked when it is LEFT only once something has been typed in
+    it. The dialog puts the cursor in "Full name" as it opens; leaving that
+    untouched to turn on a switch is not a mistake, and an error appearing
+    there would move the switch from under the pointer. Pay checks everything.
+  */
+  const typed = React.useRef(new Set<string>());
+
   function onFieldBlur(field: FieldName, value: string) {
+    if (!typed.current.has(field) && !value.trim()) return;
     setErrors((current) => ({ ...current, [field]: validateField(field, value) ?? undefined }));
   }
 
   function onFieldChange(field: FieldName, value: string) {
+    typed.current.add(field);
+    setDetails((current) => ({ ...current, [field]: value }));
     // Corrected live once shown, so the donor sees the moment it is right.
     if (!errors[field]) return;
     setErrors((current) => ({ ...current, [field]: validateField(field, value) ?? undefined }));
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function onClaimBlur(field: TaxClaimField, value: string) {
+    if (!typed.current.has(`claim-${field}`) && !value.trim()) return;
+    setClaimErrors((current) => ({
+      ...current,
+      [field]: taxClaimFieldError(field, value) ?? undefined,
+    }));
+  }
+
+  function onClaimChange(field: TaxClaimField, value: string) {
+    typed.current.add(`claim-${field}`);
+    setClaim((current) => ({ ...current, [field]: value }));
+    if (!claimErrors[field]) return;
+    setClaimErrors((current) => ({
+      ...current,
+      [field]: taxClaimFieldError(field, value) ?? undefined,
+    }));
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // A second press before the first has finished does nothing.
     if (submitting.current) return;
-    const form = new FormData(event.currentTarget);
+    // Pay on the form is a fresh go: no earlier "not completed" screen to keep.
+    setNotCompleted(null);
+    void submit();
+  }
+
+  /** "Retry payment securely": exactly Pay, with what the donor typed. */
+  function retryPayment() {
+    if (submitting.current) return;
+    void submit();
+  }
+
+  /** "Change your details": the form again, every value (the PAN too) kept. */
+  function changeDetails() {
+    focusOnForm.current = FIELD_ORDER[0]!;
+    setNotCompleted(null);
+  }
+
+  /** Pay, from the form or from "Retry payment securely". */
+  async function submit() {
+    if (submitting.current) return;
 
     const donor = {
-      name: String(form.get('name') ?? '').trim(),
-      email: String(form.get('email') ?? '').trim(),
-      phone: String(form.get('phone') ?? '').trim(),
+      name: details.name.trim(),
+      email: details.email.trim(),
+      phone: details.phone.trim(),
       anonymous: isAnonymous,
-      message: String(form.get('message') ?? '').trim() || undefined,
     };
 
     /**
@@ -223,9 +409,31 @@ export function DonationCheckout({
       if (error) next[field] = error;
     }
     setErrors(next);
-    const firstInvalid = FIELD_ORDER.find((field) => next[field]);
+
+    const typedClaim: TaxClaimDraft | undefined =
+      offers80G && claim80G
+        ? {
+            pan: claim.pan.trim().toUpperCase(),
+            addressLine1: claim.addressLine1.trim(),
+            city: claim.city.trim(),
+            state: claim.state.trim(),
+            postalCode: claim.postalCode.trim(),
+          }
+        : undefined;
+    const nextClaim = typedClaim ? taxClaimErrors(typedClaim) : {};
+    setClaimErrors(nextClaim);
+
+    const firstInvalid =
+      FIELD_ORDER.find((field) => next[field]) ??
+      TAX_CLAIM_FIELDS.filter((field) => nextClaim[field]).map(taxClaimFieldId)[0];
     if (firstInvalid) {
-      const input = formRef.current?.querySelector<HTMLInputElement>(`#${firstInvalid}`);
+      if (showNotCompleted) {
+        // A retry with something to correct: back to the form, at the mistake.
+        focusOnForm.current = firstInvalid;
+        setNotCompleted(null);
+        return;
+      }
+      const input = formRef.current?.querySelector<HTMLElement>(`#${firstInvalid}`);
       input?.scrollIntoView?.({ block: 'center' });
       input?.focus({ preventScroll: true });
       return;
@@ -233,13 +441,14 @@ export function DonationCheckout({
 
     submitting.current = true;
     try {
-      await pay(donor);
+      await pay(donor, typedClaim);
     } finally {
       submitting.current = false;
     }
   }
 
-  async function pay(donor: CheckoutDonorDetails) {
+  async function pay(donor: CheckoutDonorDetails, claim?: TaxClaimDraft) {
+    // The donor's contact only: an 80G claim is never kept in this tab.
     saveDonor(donor);
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -258,8 +467,12 @@ export function DonationCheckout({
       // typed `product` and not `hybrid`.
       ...(selection.customAmount > 0 ? { customAmount: selection.customAmount } : {}),
       donor,
+      // Beside `donor`, not inside it, so the saved donor details never carry it.
+      ...(claim ? { taxClaim: claim } : {}),
     };
-    const attempt = attemptFor(attemptRef.current, basketKey(requestBody));
+    // Remembered by this tab, so keyed on the claim's digest, never the claim.
+    const key = await attemptKey(requestBody);
+    const attempt = attemptFor(attemptRef.current, key);
     attemptRef.current = attempt;
 
     // An earlier attempt for this request: ask the server what became of it first.
@@ -282,8 +495,8 @@ export function DonationCheckout({
       }
       if (verdict === 'start-afresh') {
         forgetAttempt();
-        attemptRef.current = attemptFor(null, basketKey(requestBody));
-        return pay(donor);
+        attemptRef.current = attemptFor(null, key);
+        return pay(donor, claim);
       }
     }
 
@@ -305,10 +518,22 @@ export function DonationCheckout({
         const payload = (await response.json()) as {
           success: boolean;
           data?: CheckoutHandoff;
-          error?: { message: string; details?: { message?: string }[] };
+          error?: { message: string; details?: { field?: string; message?: string }[] };
         };
 
         if (!response.ok || !payload.success || !payload.data) {
+          // A refused PAN or address is shown under its field too, the
+          // values kept; the banner says what happened.
+          const fromServer = taxClaimErrorsFromServer(payload.error?.details);
+          if (Object.keys(fromServer).length > 0) {
+            setClaimErrors(fromServer);
+            setStage({
+              kind: 'error',
+              message: 'Check your PAN and address below. Nothing has been charged.',
+              retryable: true,
+            });
+            return;
+          }
           const detail = payload.error?.details?.[0]?.message;
           setStage({
             kind: 'error',
@@ -346,19 +571,17 @@ export function DonationCheckout({
     setStage({ kind: 'paying' });
     const outcome = await openRazorpayCheckout(handoff);
 
-    // Closing the payment window is a normal thing to do, and is not an error.
-    if (outcome.kind === 'dismissed') {
-      setStage({ kind: 'cancelled' });
-      return;
-    }
-
-    if (outcome.kind === 'failed') {
-      setStage({
-        kind: 'error',
-        message: outcome.reason,
-        retryable: true,
+    /*
+      Closing the payment window is a normal thing to do, and is not an error;
+      nor is a decline the donor can retry. Both are "Your donation was not
+      completed" (owner, 2026-11-28), a decline with Razorpay's own words.
+    */
+    if (outcome.kind === 'dismissed' || outcome.kind === 'failed') {
+      setNotCompleted({
+        reason: outcome.kind === 'failed' ? outcome.reason : undefined,
         reference: handoff.reference,
       });
+      setStage({ kind: 'form' });
       return;
     }
 
@@ -392,14 +615,51 @@ export function DonationCheckout({
           ? 'Waiting for payment…'
           : 'Confirming your payment…';
   const fieldEvents = (field: FieldName) => ({
+    value: details[field],
     onBlur: (event: React.FocusEvent<HTMLInputElement>) =>
       onFieldBlur(field, event.currentTarget.value),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       onFieldChange(field, event.currentTarget.value),
   });
 
+  /** Closing is the donor's choice, except while a donation is being started. */
+  function requestClose(next: boolean) {
+    if (!next && busy) return;
+    // Opened again from the card, the checkout starts at the form.
+    if (!next) setNotCompleted(null);
+    onOpenChange(next);
+  }
+  /** ✕, Escape or the backdrop: ask first. Never while a donation is being started. */
+  function askToLeave() {
+    if (busy) return;
+    leaving.current = false;
+    setConfirmingLeave(true);
+  }
+  function leaveCheckout() {
+    leaving.current = true;
+    setConfirmingLeave(false);
+    requestClose(false);
+  }
+  const holdWhileBusy = (event: Event) => {
+    if (busy) event.preventDefault();
+  };
+
+  const total = formatCurrency(selection.displayTotal);
+  const changeButton = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={busy}
+      onClick={() => requestClose(false)}
+      className="shrink-0"
+    >
+      Change
+    </Button>
+  );
+
   return (
-    <div className={cn('grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start', className)}>
+    <>
       {stage.kind === 'verifying' ? (
         /*
           Full screen while the SERVER confirms. Nothing can be pressed, and
@@ -420,220 +680,825 @@ export function DonationCheckout({
         </div>
       ) : null}
 
-      <Card className="p-6 md:p-8">
-        {onBack ? (
-          <Button variant="ghost" size="sm" onClick={onBack} disabled={busy} className="-ml-2 mb-4">
-            <ArrowLeft aria-hidden="true" />
-            Back to your donation
-          </Button>
-        ) : null}
-
-        <h2 className="text-h3 font-semibold">Your details</h2>
-        <p className="text-body-sm text-muted-foreground mt-2">
-          We need these to send your receipt. You do not need an account.
-        </p>
-
-        {stage.kind === 'error' ? (
-          <Alert ref={resultRef} variant="destructive" role="alert" className="mt-5">
-            <span>{stage.message}</span>
-            {stage.reference ? (
-              <span className="text-caption mt-1 block">
-                Reference{' '}
-                <span data-numeric="" className="font-semibold">
-                  {stage.reference}
-                </span>
-                . Your details are still here; you can try again.
-              </span>
-            ) : null}
-          </Alert>
-        ) : null}
-
-        {stage.kind === 'cancelled' ? (
-          <Alert ref={resultRef} variant="info" role="status" className="mt-5">
-            <span>
-              <strong>Payment cancelled.</strong> Your donation wasn’t made. Your details are still
-              here, so you can pay whenever you’re ready.
-            </span>
-          </Alert>
-        ) : null}
-
-        <form ref={formRef} onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
-          <Field id="name" label="Full name" error={errors.name} required>
-            <Input
-              key={`name-${prefill.version}`}
-              id="name"
-              name="name"
-              autoComplete="name"
-              required
-              disabled={busy}
-              defaultValue={prefill.donor?.name}
-              {...fieldEvents('name')}
-              {...fieldErrorProps('name', errors.name)}
+      <Dialog
+        open={open && !handedOff}
+        onOpenChange={(next) => (next ? requestClose(true) : askToLeave())}
+      >
+        <DialogContent
+          showClose={false}
+          overlayClassName="overlay-in"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // Stepping aside for Razorpay is not the donor leaving: no focus move.
+            if (!handedOff) returnFocus.current?.focus();
+          }}
+          onEscapeKeyDown={holdWhileBusy}
+          onInteractOutside={holdWhileBusy}
+          onOpenAutoFocus={(event) => {
+            /*
+              Remember where the donor was — the card's Donate button — so
+              closing puts them back there. Radix returns focus to a
+              DialogTrigger, and this dialog has none: it is opened by the card.
+              Not when it comes back from Razorpay, which leaves focus nowhere.
+            */
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && active !== document.body) {
+              returnFocus.current = active;
+            } else if (returnFocusTo?.current) {
+              // Safari: the click did not focus the button; the card says which it was.
+              returnFocus.current = returnFocusTo.current;
+            }
+            event.preventDefault();
+            // Back from Razorpay without a payment: the screen's heading, so
+            // it is read first.
+            if (showNotCompleted) {
+              notCompletedHeading.current?.focus();
+              return;
+            }
+            // The first field still to fill, not the close button.
+            const first = FIELD_ORDER.find((field) => !details[field]) ?? 'name';
+            formRef.current?.querySelector<HTMLInputElement>(`#${first}`)?.focus();
+          }}
+          className={cn(
+            'gap-0 p-0',
+            'sheet-in sm:dialog-in',
+            'sm:max-h-[min(92dvh,56rem)] sm:max-w-[35rem] sm:rounded-2xl',
+            // From a laptop: the form beside the gift (owner's reference, 2026-11-27).
+            'lg:grid lg:max-w-[min(64rem,calc(100vw-2rem))] lg:grid-cols-[minmax(0,1fr)_28rem]',
+            // The form scrolls its own middle; the "not completed" screen is
+            // one column that scrolls as a whole below a laptop.
+            showNotCompleted
+              ? 'overflow-y-auto overscroll-contain lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden'
+              : 'overflow-hidden',
+            'sm:border-border shadow-(--shadow-elevated)',
+          )}
+        >
+          {showNotCompleted && notCompleted ? (
+            <PaymentNotCompleted
+              selection={selection}
+              donorName={details.name.trim()}
+              outcome={notCompleted}
+              busy={busy}
+              busyLabel={busyLabel}
+              headingRef={notCompletedHeading}
+              closeButtonRef={closeButtonRef}
+              onClose={askToLeave}
+              onRetry={retryPayment}
+              onChangeDetails={changeDetails}
             />
-          </Field>
+          ) : null}
 
-          <Field
-            id="email"
-            label="Email"
-            error={errors.email}
-            required
-            hint="Your receipt goes here."
-          >
-            <Input
-              key={`email-${prefill.version}`}
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              disabled={busy}
-              defaultValue={prefill.donor?.email}
-              {...fieldEvents('email')}
-              {...fieldErrorProps('email', errors.email, 'email-hint')}
-            />
-          </Field>
-
-          <Field
-            id="phone"
-            label="Mobile number"
-            error={errors.phone}
-            required
-            hint="Used to find your giving history if you contact us."
-          >
-            <Input
-              key={`phone-${prefill.version}`}
-              id="phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              required
-              disabled={busy}
-              defaultValue={prefill.donor?.phone}
-              {...fieldEvents('phone')}
-              {...fieldErrorProps('phone', errors.phone, 'phone-hint')}
-            />
-          </Field>
-
-          <div className="border-border flex items-start gap-3 rounded-lg border p-4">
-            <Switch
-              id="anonymous"
-              checked={isAnonymous}
-              onCheckedChange={setIsAnonymous}
-              disabled={busy}
-            />
-            <div>
-              <Label htmlFor="anonymous" className="text-body-sm font-medium">
-                Give anonymously
-              </Label>
-              {/* Says exactly what it does. "Anonymous" that still appears on a
-                  receipt would be a broken promise, so the scope is stated. */}
-              <p className="text-caption text-muted-foreground mt-1">
-                Your name will not appear publicly. It still appears on your own receipt, and our
-                finance team can always identify a donation.
-              </p>
-            </div>
-          </div>
+          {/* For assistive technology: what this dialog is for, in one sentence. */}
+          {showNotCompleted ? null : (
+            <DialogDescription className="sr-only">
+              A one-time donation of {total} to {selection.campaignTitle}: {giftLine(selection)}.
+            </DialogDescription>
+          )}
 
           {/*
-            NO TAX-ID FIELD. A PAN is collected later, from donors who choose to
-            claim relief — asking for one at the highest-abandonment step of the
-            funnel costs donations for a benefit most people will not use.
-
-            NO REFUND WORDING. There is no published refund or cancellation
-            policy yet (DEVELOPMENT_STATUS.md §6), and Phase 9 keeps refund
-            terms off the site until there is (e2e/phase-9.spec.ts).
+            ── The form ─────────────────────────────────────────────────────
+            Not mounted while "not completed" shows: every value lives in
+            this component's state (the PAN in memory only), so it comes back
+            as it was.
           */}
+          {showNotCompleted ? null : (
+            <div className="flex min-h-0 flex-1 flex-col lg:max-h-[min(92dvh,56rem)]">
+              <div className="flex shrink-0 items-start gap-3 px-5 pb-1 pt-5 sm:px-8 sm:pt-7">
+                <DialogTitle className="text-h3 min-w-0 flex-1 font-semibold">
+                  Complete your donation
+                </DialogTitle>
+                <Button
+                  ref={closeButtonRef}
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={busy}
+                  onClick={askToLeave}
+                  className="bg-muted hover:bg-muted/70 -mr-1 shrink-0"
+                  aria-label="Close"
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
 
+              {/* Below a laptop the gift sits here, compact; beside the form from `lg`. */}
+              <div className="border-border shrink-0 border-b px-5 pb-4 pt-4 sm:px-8 lg:hidden">
+                <div className="border-border flex items-center gap-3 rounded-xl border p-3">
+                  <CampaignThumb selection={selection} className="size-12" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-sm line-clamp-1 font-medium">
+                      {selection.campaignTitle}
+                    </p>
+                    <p className="text-caption text-muted-foreground">
+                      <span data-numeric="" className="text-foreground font-semibold tabular-nums">
+                        {total}
+                      </span>{' '}
+                      · One-time
+                    </p>
+                  </div>
+                  {changeButton}
+                </div>
+              </div>
+
+              <form
+                ref={formRef}
+                onSubmit={handleSubmit}
+                className="flex min-h-0 flex-1 flex-col"
+                noValidate
+              >
+                {/* The details: the only part that scrolls. */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-5 sm:px-8">
+                  {stage.kind === 'error' ? (
+                    <Alert ref={resultRef} variant="destructive" role="alert" className="mb-5">
+                      <span>{stage.message}</span>
+                      {stage.reference ? (
+                        <span className="text-caption mt-1 block">
+                          Reference{' '}
+                          <span data-numeric="" className="font-semibold">
+                            {stage.reference}
+                          </span>
+                          . Your details are still here; you can try again.
+                        </span>
+                      ) : null}
+                    </Alert>
+                  ) : null}
+
+                  <p className="text-body-sm text-muted-foreground">
+                    We need these to send your receipt. You do not need an account.
+                  </p>
+
+                  <div className="mt-5 space-y-5">
+                    <Field id="name" label="Full name" error={errors.name} required>
+                      <IconInput
+                        icon={UserRound}
+                        id="name"
+                        name="name"
+                        autoComplete="name"
+                        required
+                        disabled={busy}
+                        {...fieldEvents('name')}
+                        {...fieldErrorProps('name', errors.name)}
+                      />
+                    </Field>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <Field
+                        id="email"
+                        label="Email"
+                        error={errors.email}
+                        required
+                        hint="Your receipt goes here."
+                      >
+                        <IconInput
+                          icon={Mail}
+                          id="email"
+                          name="email"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          required
+                          disabled={busy}
+                          {...fieldEvents('email')}
+                          {...fieldErrorProps('email', errors.email, 'email-hint')}
+                        />
+                      </Field>
+
+                      <Field
+                        id="phone"
+                        label="Mobile number"
+                        error={errors.phone}
+                        required
+                        hint="To find your giving history if you contact us."
+                      >
+                        <IconInput
+                          icon={Phone}
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder="10-digit number"
+                          required
+                          disabled={busy}
+                          {...fieldEvents('phone')}
+                          {...fieldErrorProps('phone', errors.phone, 'phone-hint')}
+                        />
+                      </Field>
+                    </div>
+
+                    {/*
+                    The two choices, as plain as the owner's reference
+                    (2026-11-27): a checkbox and a one-line label each, no box
+                    around them. What a choice does is said when it is ticked —
+                    the moment it matters — and the PAN fields open there too.
+                  */}
+                    <div className="space-y-3.5 pt-1">
+                      <Choice
+                        id="anonymous"
+                        checked={isAnonymous}
+                        onCheckedChange={setIsAnonymous}
+                        disabled={busy}
+                        label="Give anonymously"
+                      >
+                        {/* "Anonymous" that still appears on a receipt would be a
+                          broken promise, so the scope is stated. */}
+                        Your name won’t appear publicly. Your receipt still shows it.
+                      </Choice>
+
+                      {/*
+                      THE 80G CLAIM, ONLY WHEN THE DONOR CHOOSES IT (owner,
+                      2026-11-27, replacing "no tax-id field at checkout").
+                      Offered only while the foundation's 80G registration is
+                      entered and valid for this year. Off by default: most
+                      donors never see a PAN field. When on, PAN and address
+                      are required — what Form 10BD reports — sent beside the
+                      donor's details, never stored in this tab.
+                    */}
+                      {offers80G ? (
+                        <Choice
+                          id="claim-80g"
+                          checked={claim80G}
+                          onCheckedChange={(checked) => {
+                            setClaim80G(checked);
+                            if (!checked) {
+                              setClaimErrors({});
+                              return;
+                            }
+                            // Bring the new fields into view; the cursor stays on the box.
+                            requestAnimationFrame(() => {
+                              const reduce = window.matchMedia?.(
+                                '(prefers-reduced-motion: reduce)',
+                              ).matches;
+                              document.getElementById(taxClaimFieldId('pan'))?.scrollIntoView?.({
+                                block: 'nearest',
+                                behavior: reduce ? 'auto' : 'smooth',
+                              });
+                            });
+                          }}
+                          disabled={busy}
+                          label="Claim 80G tax relief"
+                          more={
+                            claim80G ? (
+                              <div className="mt-4 space-y-4">
+                                <TaxClaimFields
+                                  values={claim}
+                                  errors={claimErrors}
+                                  disabled={busy}
+                                  onFieldBlur={onClaimBlur}
+                                  onFieldChange={onClaimChange}
+                                />
+                                <p className="text-caption text-muted-foreground flex items-start gap-1.5">
+                                  <Lock
+                                    className="text-success mt-0.5 size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  Your PAN is stored encrypted and shows only masked on your
+                                  receipt.
+                                </p>
+                              </div>
+                            ) : null
+                          }
+                        >
+                          {/* Careful wording: relief comes through Form 10BE, after
+                            the annual filing — never from this receipt. */}
+                          We report your PAN in our Form 10BD filing; you then receive Form 10BE.
+                        </Choice>
+                      ) : null}
+                    </div>
+
+                    {/*
+                    NO REFUND WORDING. There is no published refund or cancellation
+                    policy yet (DEVELOPMENT_STATUS.md §6), and Phase 9 keeps refund
+                    terms off the site until there is (e2e/phase-9.spec.ts).
+                  */}
+                  </div>
+                </div>
+
+                {/* Pay, pinned at the foot, and one quiet line on what keeps it safe. */}
+                <div className="border-border bg-surface shrink-0 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-6">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    variant="action"
+                    fullWidth
+                    isLoading={busy}
+                    loadingText={busyLabel}
+                    loadingLabel={busyLabel}
+                    className="h-13 text-base"
+                  >
+                    {payLabel}
+                  </Button>
+                  <p className="text-caption text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-center">
+                    <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Payments are handled by Razorpay.
+                      {/* Kept to one line on a phone, where the foot of the sheet is precious. */}
+                      <span className="hidden sm:inline"> We never see your card details.</span>
+                    </span>
+                  </p>
+                  {/*
+                  The site's own terms and privacy policy (owner, 2026-11-27).
+                  In a new tab, so the dialog and what was typed stay put.
+                */}
+                  <p className="text-caption text-muted-foreground mt-1.5 text-center">
+                    By donating, you agree to our{' '}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      rel="noopener"
+                      className="text-foreground font-medium underline underline-offset-2"
+                    >
+                      Terms of use
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      href="/privacy-policy"
+                      target="_blank"
+                      rel="noopener"
+                      className="text-foreground font-medium underline underline-offset-2"
+                    >
+                      Privacy policy
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/*
+            ── The gift, beside the form from `lg` ─────────────────────────
+            One card (owner, 2026-11-27: "modern and elegant"): the campaign's
+            photograph as its cover, then the title, what is given — each line
+            and the amount of the donor's choice, with "Change" beside it — and
+            the total, large. Under it, the donation card's own assurances, one
+            short fact each, settled at the foot of the column.
+          */}
+          {showNotCompleted ? null : (
+            <aside
+              aria-label="Your donation"
+              className="border-border bg-surface-sunken hidden flex-col gap-6 border-l p-6 lg:flex"
+            >
+              <div className="border-border bg-surface overflow-hidden rounded-2xl border">
+                <MediaFrame
+                  media={selection.campaignImage ?? { seed: selection.campaignSlug, alt: '' }}
+                  aspect="landscape"
+                  sizes="28rem"
+                  rounded={false}
+                />
+                <div className="p-5">
+                  <p className="text-body line-clamp-2 font-semibold leading-snug">
+                    {selection.campaignTitle}
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <h3 className="text-caption text-muted-foreground font-medium">Your gift</h3>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => requestClose(false)}
+                      className="text-caption h-auto px-0 font-semibold"
+                    >
+                      Change
+                    </Button>
+                  </div>
+                  <dl className="text-body-sm mt-2 space-y-2">
+                    {(selection.lines ?? []).map((line) => (
+                      <div key={line.name} className="flex items-start justify-between gap-3">
+                        <dt className="min-w-0">
+                          {line.name}
+                          <span className="text-muted-foreground tabular-nums">
+                            {' '}
+                            × {line.quantity}
+                          </span>
+                        </dt>
+                        <dd data-numeric="" className="tabular-nums">
+                          {formatCurrency(line.amount)}
+                        </dd>
+                      </div>
+                    ))}
+                    {selection.customAmount > 0 ? (
+                      <div className="flex items-start justify-between gap-3">
+                        <dt>Amount of your choice</dt>
+                        <dd data-numeric="" className="tabular-nums">
+                          {formatCurrency(selection.customAmount)}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+
+                  <div className="border-border mt-4 flex items-end justify-between gap-3 border-t pt-4">
+                    <div>
+                      <p className="text-body-sm font-semibold">Total</p>
+                      <p className="text-caption text-muted-foreground">One-time donation</p>
+                    </div>
+                    <p
+                      data-numeric=""
+                      className="font-display text-h2 font-semibold tabular-nums leading-none"
+                    >
+                      {total}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/*
+              The donation card's assurances, as one row of pills under the
+              summary (owner, 2026-11-27, after a reference). The same facts
+              as the card, nothing the site cannot stand behind; the 80G one
+              only while a claim can be made.
+            */}
+              <ul aria-label="Why give here" className="-mt-2 flex flex-wrap gap-1.5">
+                <Assurance icon={ShieldCheck}>Secure payments</Assurance>
+                <Assurance icon={ReceiptText}>Email receipt</Assurance>
+                {offers80G ? <Assurance icon={Gift}>Tax relief (80G)</Assurance> : null}
+              </ul>
+            </aside>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/*
+        LEAVING? (owner, 2026-11-28: "i want this type of alert when user click
+        payment donation cross button", with a reference.) A small card over the
+        checkout: the campaign's own photograph, one plain sentence of
+        encouragement, and the two ways out. Adapted from the reference as the
+        checkout itself was (item 30): sentence case, the Donate orange rather
+        than amber for staying, no gradient glow. Staying is the default — it
+        has the focus, and Escape or the backdrop mean "stay" here.
+      */}
+      <Dialog
+        open={open && !handedOff && confirmingLeave}
+        onOpenChange={(next) => {
+          if (!next) setConfirmingLeave(false);
+        }}
+      >
+        <DialogContent
+          role="alertdialog"
+          showClose={false}
+          overlayClassName="overlay-in"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // Staying: back to the ✕ that asked. Leaving: the checkout puts the
+            // donor back on the card's Donate button itself.
+            if (!leaving.current) closeButtonRef.current?.focus();
+          }}
+          className={cn(
+            'dialog-in items-center gap-0 text-center',
+            // A centred card at every width — never the phone's full-screen sheet.
+            'inset-auto left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2',
+            'max-w-[25rem] sm:max-w-[25rem]',
+            'border-border rounded-2xl border sm:rounded-2xl',
+            'px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10',
+            'shadow-(--shadow-elevated)',
+          )}
+        >
+          <CampaignPortrait selection={selection} />
+          <DialogTitle className="text-h3 mt-6 text-balance font-semibold tracking-tight">
+            Wait, your support can still help
+          </DialogTitle>
+          <DialogDescription className="text-body text-muted-foreground mt-3 text-pretty">
+            You are one step away from supporting this campaign. Even a small contribution can
+            create real impact.
+          </DialogDescription>
+          <div className="mt-8 flex w-full flex-col gap-3">
+            <Button
+              type="button"
+              variant="action"
+              size="lg"
+              className="w-full"
+              onClick={() => setConfirmingLeave(false)}
+            >
+              Continue donation
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={leaveCheckout}
+            >
+              Leave checkout
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * The campaign's photograph as a portrait in a circle, for the leave
+ * confirmation: a hairline ring on white, the avatar shape the system keeps
+ * for people and portraits. Decorative — the sentence beside it says what it is.
+ */
+function CampaignPortrait({ selection }: { selection: CheckoutSelection }) {
+  return (
+    <div className="border-border bg-surface shrink-0 rounded-full border p-1.5">
+      <MediaFrame
+        media={{ ...(selection.campaignImage ?? { seed: selection.campaignSlug }), alt: '' }}
+        aspect="square"
+        sizes="128px"
+        className="size-24 rounded-full sm:size-28"
+      />
+    </div>
+  );
+}
+
+/** The campaign's photograph, or its drawn placeholder. */
+function CampaignThumb({
+  selection,
+  className,
+}: {
+  selection: CheckoutSelection;
+  className?: string;
+}) {
+  return (
+    <MediaFrame
+      media={selection.campaignImage ?? { seed: selection.campaignSlug, alt: '' }}
+      aspect="square"
+      sizes="80px"
+      className={cn('shrink-0 rounded-lg', className)}
+    />
+  );
+}
+
+/**
+ * "Your donation was not completed" (owner, 2026-11-28: "when user close the
+ * razorpay payment gateway page i want show this type page", with another
+ * charity's page as the reference, aligned to this site).
+ *
+ * Inside the checkout, in place of the form: the status, then "Retry payment
+ * securely" (the one orange action: Pay again, same order) and "Go to home";
+ * beside it from `lg`, on the sunken panel, the campaign, what to try, and
+ * where to get help. One column below `lg`, the status first. Adapted from the
+ * reference deliberately: sentence case, no eyebrow labels over the cards,
+ * "Contact us" (in a new tab, so the checkout and its values stay) rather than
+ * a WhatsApp number the site does not have, and "Change your details" so a
+ * retry never traps the donor away from the form.
+ */
+function PaymentNotCompleted({
+  selection,
+  donorName,
+  outcome,
+  busy,
+  busyLabel,
+  headingRef,
+  closeButtonRef,
+  onClose,
+  onRetry,
+  onChangeDetails,
+}: {
+  selection: CheckoutSelection;
+  /** The name the donor typed, trimmed. */
+  donorName: string;
+  outcome: NotCompleted;
+  /** A retry is being checked or started. */
+  busy: boolean;
+  busyLabel: string;
+  headingRef: React.Ref<HTMLHeadingElement>;
+  closeButtonRef: React.Ref<HTMLButtonElement>;
+  /** ✕: asks first, as it does on the form. */
+  onClose: () => void;
+  onRetry: () => void;
+  onChangeDetails: () => void;
+}) {
+  const what =
+    'your payment could not be completed due to cancellation, a network issue or a bank decline.';
+  return (
+    <>
+      {/* The status and ✕, pinned while the sheet scrolls on a phone. */}
+      <div className="bg-surface sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-5 sm:px-8 sm:pt-7 lg:static lg:col-start-1 lg:row-start-1">
+        <Badge variant="warning">
+          <CircleAlert aria-hidden="true" />
+          Payment not completed
+        </Badge>
+        <Button
+          ref={closeButtonRef}
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={busy}
+          onClick={onClose}
+          className="bg-muted hover:bg-muted/70 -mr-1 shrink-0"
+          aria-label="Close"
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="px-5 pb-8 pt-6 sm:px-8 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto lg:pb-10 lg:pt-8">
+        {/* Information, not an error: announced politely, as the cancel notice was. */}
+        <div role="status">
+          <span className="bg-warning-subtle text-warning-foreground grid size-14 place-items-center rounded-full">
+            <CreditCard className="size-6" aria-hidden="true" />
+          </span>
+          {/* Focused on arrival (`onOpenAutoFocus`), so it is read first. */}
+          <DialogTitle
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-h2 mt-5 text-balance font-semibold outline-none"
+          >
+            Your donation was not completed
+          </DialogTitle>
+          <DialogDescription className="text-body text-muted-foreground mt-3 text-pretty">
+            {donorName
+              ? `Hi ${donorName}, ${what}`
+              : `${what.charAt(0).toUpperCase()}${what.slice(1)}`}
+          </DialogDescription>
+          {outcome.reason ? (
+            <p className="text-body-sm text-muted-foreground mt-2">
+              Razorpay said: {outcome.reason}
+            </p>
+          ) : null}
+          {outcome.reference ? (
+            <p className="text-caption text-muted-foreground mt-3">
+              Reference{' '}
+              <span data-numeric="" className="text-foreground font-medium tabular-nums">
+                {outcome.reference}
+              </span>
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {/* Exactly Pay: the same checks, the same order, Razorpay again. */}
           <Button
-            type="submit"
-            size="lg"
+            type="button"
             variant="action"
-            fullWidth
+            size="lg"
             isLoading={busy}
             loadingText={busyLabel}
             loadingLabel={busyLabel}
+            onClick={onRetry}
           >
-            {payLabel}
+            Retry payment securely
+            <ArrowRight aria-hidden="true" />
           </Button>
+          {busy ? (
+            // Nothing to leave for while a retry is being started.
+            <Button type="button" variant="outline" size="lg" disabled>
+              Go to home
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="lg">
+              <Link href="/">Go to home</Link>
+            </Button>
+          )}
+        </div>
+        {/* Quiet, and lined up with the buttons above: a text button. */}
+        <Button
+          type="button"
+          variant="link"
+          disabled={busy}
+          onClick={onChangeDetails}
+          className="text-muted-foreground hover:text-foreground mt-2 h-11 w-full px-0 sm:w-auto"
+        >
+          Change your details
+        </Button>
+      </div>
 
-          {stage.kind === 'paying' || stage.kind === 'verifying' ? (
-            <p
-              role="status"
-              className="text-caption text-warning-foreground bg-warning-subtle rounded-md px-3 py-2 text-center font-medium"
-            >
-              Don’t close or refresh this page until your payment is complete.
+      {/*
+        What to try, and where to ask: white cards on the sunken panel beside
+        the status from `lg` (as the gift card is on the form), under it below.
+      */}
+      <div className="border-border bg-surface-sunken flex grow flex-col gap-4 border-t px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[min(92dvh,56rem)] lg:overflow-y-auto lg:border-l lg:border-t-0 lg:p-6">
+        <div className="border-border bg-surface hidden items-center gap-4 rounded-xl border p-4 lg:flex">
+          <CampaignThumb selection={selection} className="size-16" />
+          <div className="min-w-0 flex-1">
+            <p className="text-body-sm line-clamp-2 font-semibold leading-snug">
+              {selection.campaignTitle}
             </p>
-          ) : null}
-
-          <p className="text-caption text-muted-foreground text-center">
-            Payments are handled by Razorpay. We never see your card details.
-          </p>
-        </form>
-      </Card>
-
-      <Card className="space-y-5 p-6 lg:sticky lg:top-24">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-h4 font-semibold">Your donation</h2>
-          </div>
-          <p className="text-body-sm text-muted-foreground mt-1 line-clamp-2">
-            {selection.campaignTitle}
-          </p>
-        </div>
-
-        {/* Item breakdown if products or custom amount present */}
-        {selection.items.length > 0 || selection.customAmount > 0 ? (
-          <div className="border-border/60 divide-border/40 text-caption space-y-2 border-y py-3">
-            {selection.items.length > 0 ? (
-              <div className="text-muted-foreground flex justify-between">
-                <span>
-                  Product add-ons ({selection.items.reduce((s, i) => s + i.quantity, 0)} items)
-                </span>
-                <span className="text-foreground font-medium">Included</span>
-              </div>
-            ) : null}
-            {selection.customAmount > 0 ? (
-              <div className="text-muted-foreground flex justify-between">
-                <span>Custom donation</span>
-                <span data-numeric="" className="text-foreground font-medium tabular-nums">
-                  {formatCurrency(selection.customAmount)}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div>
-          <span className="text-caption text-muted-foreground font-medium uppercase tracking-wider">
-            Total to pay
-          </span>
-          <p data-numeric="" className="font-display text-h2 font-bold tabular-nums">
-            {formatCurrency(selection.displayTotal)}
-          </p>
-        </div>
-
-        <div className="border-border/60 text-caption text-muted-foreground space-y-3 border-t pt-4">
-          <div className="flex items-start gap-2">
-            <ShieldCheck className="text-success mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>
-              Your donation is recorded only after our server confirms the payment with Razorpay —
-              never on the browser alone.
-            </span>
-          </div>
-
-          <div className="flex items-start gap-2">
-            <FileText className="text-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {/*
-                Careful wording. A receipt is not an 80G certificate: that is Form
-                10BE, issued by the Income Tax Department after the annual filing.
-              */}
-              You will receive an itemised receipt by email. Relief under Section 80G is claimed
-              separately, through Form 10BE after our annual filing.
-            </span>
+            <p className="text-caption text-muted-foreground mt-1">
+              <span data-numeric="" className="text-foreground font-semibold tabular-nums">
+                {formatCurrency(selection.displayTotal)}
+              </span>{' '}
+              · One-time
+            </p>
           </div>
         </div>
-      </Card>
+
+        <div className="border-border bg-surface rounded-xl border p-5">
+          <h3 className="text-body font-semibold">What can you do now?</h3>
+          <ul className="mt-4 space-y-3">
+            <NextStep icon={RotateCw}>Try again with UPI, card or net banking.</NextStep>
+            <NextStep icon={Wifi}>Check your internet connection before retrying.</NextStep>
+            <NextStep icon={Landmark}>
+              If your bank declined it, use a different payment method.
+            </NextStep>
+          </ul>
+        </div>
+
+        <div className="border-border bg-surface flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border p-5">
+          <div>
+            <h3 className="text-body font-semibold">Need help?</h3>
+            <p className="text-body-sm text-muted-foreground mt-0.5">Our team can assist you.</p>
+          </div>
+          {/* In a new tab, so the checkout and what was typed stay put. */}
+          <Button asChild variant="secondary">
+            <Link href="/contact" target="_blank" rel="noopener noreferrer">
+              Contact us
+              <ArrowUpRight aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** One thing to try, its icon in a green-tint disc. */
+function NextStep({ icon: Icon, children }: { icon: typeof Gift; children: React.ReactNode }) {
+  return (
+    <li className="text-body-sm flex items-center gap-3">
+      <span className="bg-primary-soft text-primary grid size-9 shrink-0 place-items-center rounded-full">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </li>
+  );
+}
+
+/**
+ * One of the donation card's assurances (`campaign-trust.tsx`), as a pill:
+ * the same label, in the brand-green tint used for tags.
+ */
+function Assurance({ icon: Icon, children }: { icon: typeof Gift; children: React.ReactNode }) {
+  return (
+    <li className="bg-primary-soft text-primary-ink inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold">
+      <Icon className="text-primary size-3.5 shrink-0" aria-hidden="true" />
+      {children}
+    </li>
+  );
+}
+
+/**
+ * One choice: a checkbox and a one-line label — the whole label is the target
+ * — and, once ticked, one line saying exactly what it does and anything it
+ * opens (the 80G fields). Nothing to read until it is chosen.
+ */
+function Choice({
+  id,
+  checked,
+  onCheckedChange,
+  disabled,
+  label,
+  more,
+  children,
+}: {
+  id: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  label: string;
+  more?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <Checkbox
+          id={id}
+          checked={checked}
+          onCheckedChange={(value) => onCheckedChange(value === true)}
+          disabled={disabled}
+          aria-describedby={checked ? `${id}-hint` : undefined}
+          className="size-5 rounded-[5px]"
+        />
+        <Label htmlFor={id} className="text-body-sm cursor-pointer font-normal leading-snug">
+          {label}
+        </Label>
+      </div>
+      {checked ? (
+        <>
+          <p id={`${id}-hint`} className="text-caption text-muted-foreground mt-1 pl-8">
+            {children}
+          </p>
+          {more}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** An input with a leading icon, 48px tall, like the sign-in card's. */
+function IconInput({
+  icon: Icon,
+  className,
+  ...props
+}: React.ComponentProps<typeof Input> & { icon: typeof Mail }) {
+  return (
+    <div className="relative">
+      <Icon
+        className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2"
+        aria-hidden="true"
+      />
+      <Input className={cn('h-12 pl-11', className)} {...props} />
     </div>
   );
 }

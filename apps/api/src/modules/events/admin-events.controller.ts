@@ -18,6 +18,7 @@ import {
   RequireAudience,
   RequirePermission,
 } from '../../common/decorators/permissions.decorator.js';
+import { StaffGateThrottle } from '../../common/decorators/staff-gate-throttle.decorator.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { EventRegistrationsService } from './event-registrations.service.js';
 import { EventsService } from './events.service.js';
@@ -84,6 +85,7 @@ export class AdminEventsController {
   // Events
   // =========================================================================
 
+  @StaffGateThrottle()
   @RequirePermission('event.read')
   @Get('events')
   @ApiOperation({ summary: 'List events, including drafts and archived' })
@@ -113,6 +115,7 @@ export class AdminEventsController {
     return { status: EVENT_PUBLISH_TRANSITIONS, lifecycle: EVENT_LIFECYCLE_TRANSITIONS };
   }
 
+  @StaffGateThrottle()
   @RequirePermission('event.read')
   @Get('events/:id')
   @ApiOperation({ summary: 'One event with its counts and slug history' })
@@ -213,6 +216,7 @@ export class AdminEventsController {
   // Registrations and attendance
   // =========================================================================
 
+  @StaffGateThrottle()
   @RequirePermission('event.registration.read')
   @Get('events/:id/registrations')
   @ApiOperation({
@@ -253,6 +257,7 @@ export class AdminEventsController {
     return this.registrations.recordAttendance(params.id, body, actor, this.context(request));
   }
 
+  @StaffGateThrottle()
   @RequirePermission('event.attendance')
   @Post('events/:id/verify-pass')
   @HttpCode(200)
@@ -269,6 +274,7 @@ export class AdminEventsController {
     return this.registrations.verifyPass(params.id, body.code);
   }
 
+  @StaffGateThrottle()
   @RequirePermission('event.attendance')
   @Post('events/:id/check-in')
   @HttpCode(200)

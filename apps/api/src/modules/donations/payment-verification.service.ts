@@ -5,6 +5,7 @@ import { donations, payments, paymentWebhooks, type DatabaseClient } from '@sail
 
 import { DATABASE } from '../database/database.module.js';
 import { DonationCaptureService, type CaptureOutcome } from './donation-capture.service.js';
+import { PaymentOrderHandlers } from './payment-order-handlers.js';
 import { RazorpayClient, type RazorpayPayment } from './razorpay.client.js';
 import {
   ConflictException,
@@ -112,6 +113,7 @@ export class PaymentVerificationService {
     @Inject(DATABASE) private readonly database: DatabaseClient,
     private readonly razorpay: RazorpayClient,
     private readonly capture: DonationCaptureService,
+    private readonly orderHandlers: PaymentOrderHandlers,
   ) {}
 
   /**
@@ -370,6 +372,18 @@ export class PaymentVerificationService {
     if (eventType === 'payment.captured' && entity) {
       const donation = await this.donationForOrder(entity.order_id);
       if (!donation) {
+        /*
+          NOT A DONATION — perhaps a paid event's booking (2026-11-27). Its
+          handler completes the booking from this confirmation, or throws
+          `PaymentMismatchException` with the reason, which stores this event
+          as `needs_review` for a refund. The payment is re-fetched, as below:
+          the signature proves the origin, not the current state.
+        */
+        if (entity.order_id) {
+          const fresh = await this.razorpay.fetchPayment(entity.id);
+          const handled = await this.orderHandlers.handleCaptured(entity.order_id, fresh);
+          if (handled) return;
+        }
         // A payment for an order we have no record of. Worth shouting about —
         // it means an order was created that never became a donation row.
         this.logger.error(

@@ -29,6 +29,8 @@ export function createLogger(env: WorkerEnv) {
         '*.accessToken',
         '*.refreshToken',
         '*.taxIdNumber',
+        '*.pan',
+        '*.taxClaim',
         '*.otp',
         '*.phone',
         '*.email',

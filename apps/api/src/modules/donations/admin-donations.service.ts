@@ -171,6 +171,10 @@ export class AdminDonationsService {
           : sql<string | null>`NULL`,
         donorEmail: options.includePii ? donors.email : sql<string | null>`NULL`,
         donorPhone: options.includePii ? donors.phone : sql<string | null>`NULL`,
+        // The 80G claim (0039) as FLAGS — never the PAN, never the address.
+        taxRecorded: donations.taxIdCaptured,
+        taxSource: donations.taxDetailsSource,
+        taxRecordedAt: donations.taxDetailsAt,
       })
       .from(donations)
       .leftJoin(campaigns, eq(campaigns.id, donations.campaignId))
@@ -180,6 +184,13 @@ export class AdminDonationsService {
       .limit(1);
 
     if (!row) throw new NotFoundException('Donation');
+
+    const { taxRecorded, taxSource, taxRecordedAt, ...detail } = row;
+    const taxDetails = {
+      recorded: taxRecorded,
+      source: taxSource as 'checkout' | 'after_payment' | null,
+      recordedAt: taxRecordedAt,
+    };
 
     const items = await this.database.db
       .select({
@@ -226,6 +237,6 @@ export class AdminDonationsService {
         )[0] ?? null)
       : null;
 
-    return { ...row, items, payment };
+    return { ...detail, items, payment, taxDetails };
   }
 }

@@ -24,6 +24,15 @@ export interface ApiErrorDetail {
   field?: string;
   code: string;
   message?: string;
+  /**
+   * The record a detail is about, when it is about another record — for
+   * example each use of a library image that refused its deletion
+   * (2026-11-28). Details are returned to the caller and never logged, which
+   * is why record titles may appear in `message` here and nowhere in the
+   * error's own message.
+   */
+  entityType?: string;
+  entityId?: string;
 }
 
 export interface ApiError {
@@ -55,6 +64,14 @@ export const API_ERROR_CODE = {
   REAUTH_REQUIRED: 'REAUTH_REQUIRED',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
+  /**
+   * The record was saved by someone else (or in another tab) after the form
+   * was opened, so this save was refused and nothing was written (2026-11-28).
+   * Distinct from CONFLICT because there is nothing in the form to fix: the
+   * client's response is to keep what was typed and say "reload to see the
+   * latest version".
+   */
+  STALE_EDIT: 'STALE_EDIT',
   RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',

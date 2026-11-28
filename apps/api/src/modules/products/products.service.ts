@@ -14,11 +14,13 @@ import type { AuthenticatedActor } from '@sailent/types';
 import { DATABASE } from '../database/database.module.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../catalog/programs.service.js';
+import { lockMedia, mediaLockTimeout, requirePublicCover } from '../media/media-locks.js';
 import {
   ConflictException,
   NotFoundException,
   ValidationException,
 } from '../../common/exceptions.js';
+import { BOUNDED_LOCK_WAIT } from '../../common/utils/lock-timeout.js';
 import {
   offsetFor,
   paginate,
@@ -41,6 +43,9 @@ export interface ProductListQuery extends PaginationQuery {
   /** Restrict to products this campaign does NOT already offer. */
   notInCampaignId?: string;
 }
+
+const ARCHIVED_EDIT =
+  'This product is archived. Restore it before editing, so the change is deliberate.';
 
 const SORTABLE = {
   name: products.name,
@@ -248,21 +253,40 @@ export class ProductsService {
   async create(input: ProductWriteInput, actor: AuthenticatedActor, context: AuditContext) {
     const slug = await this.allocateSlug(input.slug ?? slugify(input.name));
 
-    const [created] = await this.database.db
-      .insert(products)
-      .values({
-        name: input.name.trim(),
-        slug,
-        description: input.description.trim(),
-        image: input.image ?? null,
-        defaultPrice: input.defaultPrice,
-        unit: input.unit?.trim() || 'unit',
-        // Created ACTIVE. A catalogue entry with no campaign attached is
-        // already invisible to the public, so a separate draft state would be
-        // a second way of expressing the same thing.
-        status: 'active',
-      })
-      .returning({ id: products.id });
+    /*
+      The product card shows this on every campaign offering it: a public
+      media-library image, as campaign and programme covers are. Checked on
+      the image's LOCKED row inside the transaction that writes it
+      (2026-11-28, `media-locks.ts`), so an image deleted or made private at
+      the same moment is refused rather than stored.
+    */
+    let created: { id: string } | undefined;
+    try {
+      created = await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const locked = await lockMedia(tx, { urls: [input.image] });
+        requirePublicCover(locked, input.image, 'image');
+
+        const [row] = await tx
+          .insert(products)
+          .values({
+            name: input.name.trim(),
+            slug,
+            description: input.description.trim(),
+            image: input.image ?? null,
+            defaultPrice: input.defaultPrice,
+            unit: input.unit?.trim() || 'unit',
+            // Created ACTIVE. A catalogue entry with no campaign attached is
+            // already invisible to the public, so a separate draft state would be
+            // a second way of expressing the same thing.
+            status: 'active',
+          })
+          .returning({ id: products.id });
+        return row;
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     if (!created) throw new ConflictException('Could not create the product.');
 
@@ -300,11 +324,7 @@ export class ProductsService {
   ) {
     const before = await this.getById(id);
 
-    if (before.status === 'archived') {
-      throw new ConflictException(
-        'This product is archived. Restore it before editing, so the change is deliberate.',
-      );
-    }
+    if (before.status === 'archived') throw new ConflictException(ARCHIVED_EDIT);
 
     let slug = before.slug;
     if (input.slug !== undefined && input.slug !== before.slug) {
@@ -318,7 +338,43 @@ export class ProductsService {
     if (input.defaultPrice !== undefined) fields.defaultPrice = input.defaultPrice;
     if (input.unit !== undefined) fields.unit = input.unit.trim() || 'unit';
 
-    await this.database.db.update(products).set(fields).where(eq(products.id, id));
+    /*
+      THE ORDER every writer of an image follows (2026-11-28, `media-locks.ts`):
+      the bounded wait; the image's media row FOR SHARE, whether or not it
+      changed; this product's row; the check; the write.
+    */
+    try {
+      await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const locked = await lockMedia(tx, { urls: [input.image] });
+
+        const { rows } = await tx.execute(sql`
+          SELECT image, status FROM products
+           WHERE id = ${id} AND deleted_at IS NULL
+             FOR NO KEY UPDATE
+        `);
+        const current = rows[0] as { image: string | null; status: string } | undefined;
+        if (!current) throw new NotFoundException('Product');
+        // Again on the locked row: an archive may have landed since the read.
+        if (current.status === 'archived') throw new ConflictException(ARCHIVED_EDIT);
+
+        /*
+          Checked only when it CHANGES. Before the admin had an image control
+          the API took any string here, so a product may hold a value from
+          before the rule; saving its name must not fail over an image nobody
+          touched. "Unchanged" is judged from the row locked above, never from
+          the read before the transaction: that read let a third request slip
+          a deleted image back in as "unchanged".
+        */
+        if (input.image !== undefined && input.image !== current.image) {
+          requirePublicCover(locked, input.image, 'image');
+        }
+
+        await tx.update(products).set(fields).where(eq(products.id, id));
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     if (input.defaultPrice !== undefined && input.defaultPrice !== before.defaultPrice) {
       await this.audit.record({
@@ -396,13 +452,8 @@ export class ProductsService {
             'Remove it from each one first.',
         );
       }
-
-      if (!reason?.trim()) {
-        throw new ValidationException(
-          [{ field: 'reason', code: 'required', message: 'Say why this is being archived.' }],
-          'A reason is required when archiving a product.',
-        );
-      }
+      // No reason is required (owner, 2026-11-23); one that is sent is still
+      // recorded on the audit entry below.
     }
 
     await this.database.db

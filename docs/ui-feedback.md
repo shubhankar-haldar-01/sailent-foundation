@@ -52,6 +52,7 @@ All of them are live at `/dev/ui-states` (development only).
 | An action the API can reverse **exactly** (pause ⇄ resume a campaign, remove a saved campaign) | **Undo toast** (`toast.undo`), 6 seconds | A confirmation dialog |
 | An action that cannot be reversed exactly: delete; **archive** (an archived campaign can only come back as a draft, never straight to its old public state, `lifecycle.ts`) | **ConfirmationDialog**, `variant="destructive"`, the button names the action ("Archive campaign") | An Undo that would not restore what was there; a toast alone; "OK" / "Yes" buttons |
 | A field is invalid | **FieldError** under the field, shown when the person leaves it; corrected live once they fix it; on submit, focus the first invalid field | A toast; "Invalid input" |
+| A form whose submit waits until it is complete: **only event registration** (owner, 2026-11-27; `AGENTS.md` §11 item 31) | The submit **disabled**, with one live line under it, "Still needed: …", naming what is left, set as the button's description | A greyed-out button with no reason; doing this on other forms without the owner |
 | A page or section loads for the first time | **Skeleton** shaped like the content (appears after 300 ms) | A full-page spinner |
 | Data refreshes while the old data is shown | **Top progress bar** or a small `Spinner` beside the control; keep showing the old data | Swapping the content back to skeletons |
 | A button's action is in progress | **`Button isLoading`**, set on the first click (no double submit) | A separate overlay; a button that empties into a spinner |
@@ -87,7 +88,7 @@ The donation flow must be trustworthy and impossible to double-charge. Built in 
 
 Never:
 - **Refund wording.** There are no refunds in the platform and no published refund terms (`AGENTS.md` §10). Not "refunded in 5–7 days" or anything like it.
-- **Tax claims.** A receipt is not an 80G certificate; the site says only that Form 10BE comes after the annual Form 10BD filing (§10). No PAN at checkout: PAN is added later, on the donor's profile.
+- **Tax claims.** A receipt is not an 80G certificate; the site says only that Form 10BE comes after the annual Form 10BD filing (§10). A PAN at checkout only when the donor turns on "I want to claim 80G tax relief" (owner, 2026-11-27, `AGENTS.md` §11 item 29); otherwise it is added after paying, from the donation's page or the receipt email's link, or on the donor's profile. A refused PAN or address is shown under its field, with the values kept.
 - **A toast for a payment's outcome.**
 
 ---
@@ -211,7 +212,7 @@ Decided by the owner (2026-11-19); do not add them without the owner:
 - **Refunds:** no refund dialog, no "Refunded" status, no refund wording (§10).
 - **Recurring donations:** one-time only (§10).
 - **"Email again"** for receipts.
-- **PAN at checkout** and an **"80G validity" banner** (no validity date is recorded).
+- **A PAN at checkout the donor did not choose to give** (the 80G switch is off by default, `AGENTS.md` §11 item 29) and an **"80G validity" banner**.
 - **A new toast library:** the kit's own `toast` is the one.
 
 ---

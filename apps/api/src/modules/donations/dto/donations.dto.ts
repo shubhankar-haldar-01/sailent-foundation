@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
+import { taxClaimSchema } from '@sailent/validation';
+
 import { paginationQuerySchema } from '../../../common/dto/pagination.dto.js';
 
 /**
@@ -44,10 +46,10 @@ export const donationIdParam = z.object({ id: z.string().uuid('Not a valid donat
 /**
  * Donor details.
  *
- * Name, email and phone only. NO tax id: a PAN is collected later, in the
- * Form 10BD flow, by a donor who has chosen to claim a deduction — asking for
- * one at checkout adds a sensitive field to the highest-abandonment step of the
- * funnel for a benefit most donors will not use (decision A7).
+ * Name, email and phone only. The PAN is NOT here: it travels in `taxClaim`
+ * beside this object, sent only by a donor who turns on "I want to claim 80G
+ * tax relief" (owner, 2026-11-27). Kept apart so the checkout's saved donor
+ * details can never pick it up, and so it has one place to be redacted.
  */
 const donorSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name').max(200),
@@ -87,7 +89,26 @@ export const createDonationSchema = z.object({
     .max(100_000_000, 'That amount looks wrong — check the number of zeroes')
     .optional(),
   donor: donorSchema,
+  /**
+   * The 80G claim, only when the donor chose to make one (owner, 2026-11-27):
+   * PAN and postal address, stored ENCRYPTED on the donation — never on the
+   * donor's account — and never echoed back. Refused while the foundation's
+   * 80G registration is not entered or not valid for this year.
+   */
+  taxClaim: taxClaimSchema.optional(),
 });
+
+/**
+ * Adding a PAN to a paid donation, from its page (owner, 2026-11-27): the
+ * claim plus the email the donation was made with, which proves the person
+ * holding the link is the donor.
+ */
+export const addTaxDetailsSchema = z
+  .object({
+    email: z.string().trim().email('Enter a valid email address').max(255),
+    claim: taxClaimSchema,
+  })
+  .strict();
 
 /**
  * What Razorpay Checkout hands back to the browser.
@@ -132,6 +153,16 @@ export class DonorDetailsDto {
   @ApiPropertyOptional() message?: string;
 }
 
+export class TaxClaimDto {
+  @ApiProperty({ example: 'ABCDE1234F' }) pan!: string;
+  @ApiProperty({ example: '14 Lake Road' }) addressLine1!: string;
+  @ApiPropertyOptional() addressLine2?: string;
+  @ApiProperty({ example: 'Pune' }) city!: string;
+  @ApiProperty({ example: 'Maharashtra', description: 'An Indian State or Union Territory.' })
+  state!: string;
+  @ApiProperty({ example: '411001' }) postalCode!: string;
+}
+
 export class CreateDonationDto {
   @ApiProperty({ example: 'school-kits-jharkhand' }) campaignSlug!: string;
   @ApiPropertyOptional({
@@ -152,6 +183,21 @@ export class CreateDonationDto {
   */
   @ApiProperty({ type: () => DonorDetailsDto })
   donor!: DonorDetailsDto;
+  @ApiPropertyOptional({
+    type: () => TaxClaimDto,
+    description:
+      'Only when the donor chose to claim 80G. Stored encrypted on the donation; never echoed.',
+  })
+  taxClaim?: TaxClaimDto;
+}
+
+export class AddTaxDetailsDto {
+  @ApiProperty({
+    example: 'donor@example.com',
+    description: 'The email the donation was made with.',
+  })
+  email!: string;
+  @ApiProperty({ type: () => TaxClaimDto }) claim!: TaxClaimDto;
 }
 
 export class VerifyPaymentDto {

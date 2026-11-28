@@ -54,6 +54,8 @@ export interface DonationEmailData {
   receiptNumber: string;
   donationReference: string;
   paymentReference: string | null;
+  /** "UPI", "Card", "Net banking", "Wallet", "Online"; null on a receipt from before 0038. */
+  paymentMode?: string | null;
   /** e.g. "19 November 2026, 2:15 am IST", or null if the receipt has no date. */
   paidOn: string | null;
   statusUrl: string;
@@ -63,6 +65,12 @@ export interface DonationEmailData {
   replyable: boolean;
   /** An administrator's own wording for this email (an edited template). */
   customMessage: { html: string; text: string } | null;
+  /**
+   * "Claiming 80G? Add your PAN" (owner, 2026-11-27): the donation's claim
+   * page and the last day, when a PAN can still be added to this donation.
+   * Absent when it carries one, its receipt printed one, or it cannot.
+   */
+  taxDetails?: { url: string; deadline: string } | null;
 }
 
 export const RECEIPT_NOTE_TEXT =
@@ -104,7 +112,7 @@ export function donationEmail(data: DonationEmailData): {
     ),
     detailRow('Received from', escapeHtml(data.donorName)),
     ...(data.paidOn ? [detailRow('Date', escapeHtml(data.paidOn))] : []),
-    detailRow('Payment method', 'Online (Razorpay)'),
+    detailRow('Payment method', `${escapeHtml(data.paymentMode ?? 'Online')} (Razorpay)`),
     ...(data.paymentReference
       ? [
           detailRow(
@@ -162,6 +170,14 @@ export function donationEmail(data: DonationEmailData): {
       This is your receipt for the payment. It is <strong>not</strong> a tax-exemption certificate. If you are claiming relief under Section 80G, the Income Tax Department issues Form 10BE after our annual Form 10BD filing, and it will reach you separately.
     </td></tr>
   </table>
+  ${
+    data.taxDetails
+      ? noteBox(
+          'Claiming 80G?',
+          `<p style="margin:0;font-size:14px;line-height:1.6">Add your PAN and address by <strong>${escapeHtml(data.taxDetails.deadline)}</strong> so we can include this donation in our Form 10BD filing. <a href="${escapeHtml(data.taxDetails.url)}" style="color:${C.orangeText};font-weight:700">Add your PAN</a></p>`,
+        )
+      : ''
+  }
 
   ${heading('Need help?')}
   <p style="margin:0;font-size:14px;line-height:1.6;color:${C.ink}">${helpHtml}</p>
@@ -196,7 +212,7 @@ export function donationEmail(data: DonationEmailData): {
     `  Receipt number: ${data.receiptNumber}`,
     `  Received from: ${data.donorName}`,
     ...(data.paidOn ? [`  Date: ${data.paidOn}`] : []),
-    '  Payment method: Online (Razorpay)',
+    `  Payment method: ${data.paymentMode ?? 'Online'} (Razorpay)`,
     ...(data.paymentReference ? [`  Payment reference: ${data.paymentReference}`] : []),
     `  Donation reference: ${data.donationReference}`,
     '',
@@ -205,6 +221,14 @@ export function donationEmail(data: DonationEmailData): {
     'ABOUT YOUR RECEIPT',
     RECEIPT_NOTE_TEXT,
     '',
+    ...(data.taxDetails
+      ? [
+          'CLAIMING 80G?',
+          `Add your PAN and address by ${data.taxDetails.deadline} so we can include this donation in our Form 10BD filing:`,
+          data.taxDetails.url,
+          '',
+        ]
+      : []),
     'NEED HELP?',
     `  ${
       contactText

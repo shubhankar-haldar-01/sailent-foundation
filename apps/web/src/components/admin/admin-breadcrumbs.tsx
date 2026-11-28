@@ -36,7 +36,6 @@ const SEGMENT_LABELS: Record<string, string> = {
   blog: 'Blog',
   media: 'Media library',
   faqs: 'FAQs',
-  documents: 'Reports & documents',
   messages: 'Messages',
   newsletter: 'Newsletter',
   notifications: 'Notifications',

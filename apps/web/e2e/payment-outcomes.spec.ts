@@ -53,9 +53,19 @@ interface Stubs {
   creates: number;
   /** Statuses the server reports, one per poll; the last repeats. */
   statuses: string[];
+  /** The body of the last create, as sent. */
+  lastBody?: Record<string, unknown>;
 }
 
-async function stubPayments(page: Page, outcome: Outcome, statuses: string[] = ['successful']) {
+/** The 80G claim's state on the donation (2026-11-27). */
+type TaxDetails = { recorded: boolean; canAdd: boolean; deadline: string } | null;
+
+async function stubPayments(
+  page: Page,
+  outcome: Outcome,
+  statuses: string[] = ['successful'],
+  taxDetails: TaxDetails = null,
+) {
   const stubs: Stubs = { creates: 0, statuses: [...statuses] };
   await page.addInitScript((value) => {
     (window as unknown as { __razorpayOutcome: string }).__razorpayOutcome = value;
@@ -70,6 +80,7 @@ async function stubPayments(page: Page, outcome: Outcome, statuses: string[] = [
   await page.route('**/api/bff/donations', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     stubs.creates += 1;
+    stubs.lastBody = route.request().postDataJSON() as Record<string, unknown>;
     return json(route, {
       success: true,
       data: {
@@ -108,6 +119,7 @@ async function stubPayments(page: Page, outcome: Outcome, statuses: string[] = [
             totalPrice: 140_000,
           },
         ],
+        taxDetails: status === 'successful' ? taxDetails : null,
       },
     });
   });
@@ -138,7 +150,7 @@ async function reachCheckout(page: Page) {
     .first()
     .click();
   await page.getByLabel(/Full name/i).fill('Asha Verma');
-  await page.getByLabel(/^Email/i).fill('asha@example.org');
+  await page.getByLabel(/^Email\s*\*?$/i).fill('asha@example.org');
   await page.getByLabel(/Mobile number/i).fill('9876543210');
   return page.getByRole('button', { name: /^Pay ₹/ });
 }
@@ -188,7 +200,7 @@ test.describe('payment outcomes', () => {
     await expect(
       page.locator('[role="alert"]', { hasText: /cancel|declined|could not|couldn’t/i }),
     ).toHaveCount(0);
-    await expect(page.getByLabel(/^Email/i)).toHaveValue('asha@example.org');
+    await expect(page.getByLabel(/^Email\s*\*?$/i)).toHaveValue('asha@example.org');
   });
 
   test('double-click: one donation, however fast Pay is pressed', async ({ page }) => {
@@ -200,4 +212,63 @@ test.describe('payment outcomes', () => {
     await expect(page.getByText(/Payment cancelled\./)).toBeVisible();
     expect(stubs.creates).toBe(1);
   });
+
+  /*
+    80G (owner, 2026-11-27): a claim made at checkout travels beside the
+    donor's details and never into this tab's storage; and the thank-you page
+    offers "Claiming 80G? Add your PAN" in one line, still fitting a laptop
+    screen (AGENTS.md §11 item 15).
+  */
+  test('80G: the claim travels with the donation, never into this tab’s storage', async ({
+    page,
+  }) => {
+    const stubs = await stubPayments(page, 'paid');
+    const pay = await reachCheckout(page);
+    await page.getByRole('checkbox', { name: /claim 80G tax relief/i }).click();
+    await page.getByRole('textbox', { name: /^PAN/ }).fill('pqrst7391k');
+    await page.getByRole('textbox', { name: /^Address\s*\*?$/ }).fill('7 Station Road');
+    await page.getByRole('textbox', { name: /^City or town/ }).fill('Motihari');
+    await page.getByRole('combobox', { name: /^State/ }).selectOption('Bihar');
+    await page.getByRole('textbox', { name: /^PIN code/ }).fill('845401');
+    await pay.click();
+
+    await expect(page).toHaveURL(new RegExp(`/donation/${REFERENCE}$`));
+    expect(stubs.lastBody?.taxClaim).toEqual({
+      pan: 'PQRST7391K',
+      addressLine1: '7 Station Road',
+      city: 'Motihari',
+      state: 'Bihar',
+      postalCode: '845401',
+    });
+    const stored = await page.evaluate(() => JSON.stringify({ ...window.sessionStorage }));
+    expect(stored).not.toMatch(/PQRST|7391|Station Road|Motihari|845401/);
+  });
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+  ]) {
+    test(`80G: the thank-you page offers the link and still fits ${viewport.width}×${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await stubPayments(page, 'paid', ['successful'], {
+        recorded: false,
+        canAdd: true,
+        deadline: '2027-05-31T18:29:59.999Z',
+      });
+      await page.goto(`/donation/${REFERENCE}`);
+
+      const link = page.getByRole('link', { name: 'Claiming 80G? Add your PAN' });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', `/donation/${REFERENCE}/claim-80g`);
+
+      // The success layout's bottom edge is on the first screen.
+      const bottom = await page.evaluate(
+        () => document.querySelector('h1')?.closest('.grid')?.getBoundingClientRect().bottom ?? 0,
+      );
+      expect(bottom).toBeGreaterThan(0);
+      expect(bottom).toBeLessThanOrEqual(viewport.height);
+    });
+  }
 });

@@ -3,12 +3,14 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   Patch,
   Post,
   Query,
   Req,
+  Res,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -23,7 +25,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import type { AuthenticatedActor } from '@sailent/types';
 
@@ -241,6 +243,39 @@ export class MeController {
     @CurrentActor() actor: AuthenticatedActor,
   ) {
     return this.me.receipt(actor.id, params.id);
+  }
+
+  /**
+   * The donor's own copy of a receipt, as a PDF (owner, 2026-11-23): the same
+   * document the confirmation email attaches — the payment id, and the
+   * donor's address and masked PAN, email and phone. The public copy behind
+   * the donation's link stays name-only.
+   *
+   * Sent as a FILE, not inside the JSON envelope. Drawing a PDF costs more
+   * than reading a row, so the limit is tighter than the controller's.
+   */
+  @Get('donations/:id/receipt/pdf')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'The donor’s own copy of a receipt, as a PDF',
+    description:
+      'The emailed receipt, with the donor’s masked PAN and address. NOT an 80G certificate — that is Form 10BE, issued by the Income Tax Department after the annual Form 10BD filing.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'application/pdf' })
+  @ApiResponse({ status: 404, description: 'No receipt, or not this donor’s donation' })
+  async receiptPdf(
+    @Param(new ZodValidationPipe(donationIdParam)) params: { id: string },
+    @CurrentActor() actor: AuthenticatedActor,
+    @Res() response: Response,
+  ) {
+    const { filename, pdf } = await this.me.receiptPdf(actor.id, params.id);
+    response
+      .status(200)
+      .setHeader('Content-Type', 'application/pdf')
+      .setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+      .send(pdf);
   }
 
   // -------------------------------------------------------------------------

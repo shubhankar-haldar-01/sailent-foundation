@@ -76,7 +76,7 @@ export function Testimonials() {
           </p>
           <h2
             id="testimonials-title"
-            className="font-display text-h1 sm:text-display-sm text-foreground mt-1.5 font-bold tracking-tight"
+            className="font-display text-h1 text-foreground mt-1.5 font-bold tracking-tight"
           >
             Voices of hope and change
           </h2>

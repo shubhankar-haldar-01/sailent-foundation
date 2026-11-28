@@ -308,5 +308,53 @@ describe('Authentication (integration)', () => {
 
       expect(response.status).toBe(401);
     });
+
+    /*
+      TEN WRONG GUESSES AT ONCE (2026-11-27). The count used to be read, then
+      written back plus one: guesses sent together all read the same count and
+      were all judged. Each guess now claims its attempt in one statement before
+      the code is compared (`claimOtpAttempt`).
+    */
+    it('judges at most five of ten codes guessed at once, then refuses even the right one', async () => {
+      // One listening socket: supertest binds an unbound server per request,
+      // and ten binds at once reset connections before the app sees them.
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+
+      const email = `auth-otp-race-${Date.now().toString(36)}@example.test`;
+      const database = app.get<{
+        db: { execute(query: unknown): Promise<{ rows?: Record<string, unknown>[] }> };
+      }>(DATABASE);
+      await database.db.execute(sql`
+        INSERT INTO otp_codes (identifier, purpose, code_hash, expires_at)
+        VALUES (${email}, 'donor_login',
+                ${createHash('sha256').update('424242').digest('hex')},
+                now() + interval '10 minutes')
+      `);
+
+      try {
+        const guesses = await Promise.all(
+          Array.from({ length: 10 }, (_, index) =>
+            request(server)
+              .post(`${PREFIX}/auth/donor/otp/verify`)
+              .send({ email, code: String(100000 + index) }),
+          ),
+        );
+
+        expect(guesses.every((response) => [401, 429].includes(response.status))).toBe(true);
+        expect(guesses.filter((response) => response.status === 401).length).toBeLessThanOrEqual(5);
+        const stored = await database.db.execute(sql`
+          SELECT attempts FROM otp_codes WHERE identifier = ${email}
+        `);
+        expect(Number(stored.rows![0]!.attempts)).toBe(5);
+
+        const right = await request(server)
+          .post(`${PREFIX}/auth/donor/otp/verify`)
+          .send({ email, code: '424242' });
+        expect(right.status).toBe(429);
+      } finally {
+        await database.db.execute(sql`DELETE FROM otp_codes WHERE identifier = ${email}`);
+      }
+    });
   });
 });

@@ -599,6 +599,15 @@
   --text-overline--letter-spacing: 0.08em;
   /* Eyebrows are Inter 600, wherever they appear. */
   --text-overline--font-weight: 600;
+  /*
+    SMALL PRINT ON THE GATE SCREENS (`text-2xs`; owner, 2026-11-28: "fix it").
+    The hub, the desk and the check-in scanner used `text-2xs` for their small
+    print, but nothing defined it, so it rendered at the body size. It sits at
+    the scale's floor, 12px, like the badges and the eyebrows — a gate is read
+    on a phone, often outdoors, and nothing in the system goes smaller.
+  */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.35;
 
   /* Radius scale */
   --radius-sm: calc(var(--radius) - 4px);
@@ -704,8 +713,15 @@
   }
 
   /* Anchored sections clear the sticky header (WCAG 2.2: focus is never
-     obscured by sticky content). A page with a second sticky bar (the
-     campaign section nav) raises `--anchor-offset` on its own wrapper. */
+     obscured by sticky content). A section under a second sticky bar sets its
+     own `scroll-mt-*` (the campaign sections, the FAQ categories); a wrapper
+     could raise `--anchor-offset` instead, though nothing does today.
+
+     NOT `scroll-padding-top` on html (tried and reverted, 2026-11-27): it is
+     ADDED to every `scroll-mt-*` (campaign sections landed ~80px lower), and it
+     scrolls the page whenever focus lands inside a stuck sticky bar (Shift+Tab
+     into the header moved it 430px a press). A page that needs focus kept clear
+     of the header gives its own controls a scroll margin (the blog article). */
   [id] {
     scroll-margin-top: calc(var(--header-offset) + var(--anchor-offset, 0px) + 1rem);
   }
@@ -1209,6 +1225,56 @@
 @utility rise-in {
   animation: rise-in 560ms var(--ease-out-soft) both;
   animation-delay: var(--rise-delay, 0ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/*
+  A dialog arriving (2026-11-27, the checkout dialog): a short fade and a 4px
+  rise on a centred dialog, a slide up from the foot of the screen on a phone
+  sheet. Arrivals only — a dialog leaves at once, so closing never waits.
+  Both off under reduced motion. `transform`, not `translate`: the centring
+  classes own the `translate` property, and the two compose.
+*/
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility dialog-in {
+  animation: dialog-in var(--duration-base) var(--ease-out-soft) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility sheet-in {
+  animation: sheet-in 250ms var(--ease-out-soft) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility overlay-in {
+  animation: overlay-in var(--duration-base) var(--ease-out-soft) both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

@@ -5,6 +5,8 @@ import { API_PREFIX } from '@sailent/config';
 import { getAccessToken } from '@/lib/auth/session';
 import { requestForwardingHeaders } from '@/lib/api/forwarding';
 
+import type { SettingKey } from './edit-fingerprint';
+
 /**
  * Server-side admin API client.
  *
@@ -252,16 +254,34 @@ export interface AdminEvent {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Present on the list; recomputed from the rows, so it can expose drift. */
+  /** Present on the list; recomputed from the rows, so it can expose drift. People, not bookings. */
   seatsHeld?: number;
-  counts?: { seatsHeld: number; registrations: number; attended: number; cancelled: number };
+  /**
+   * Present on the list: PEOPLE admitted at the gate (2026-11-27), counted the
+   * way the gate decides a pass is admitted — comparable with `seatsHeld`.
+   */
+  admitted?: number;
+  counts?: {
+    seatsHeld: number;
+    registrations: number;
+    /** Bookings marked attended (a booking holds up to four people). */
+    attended: number;
+    cancelled: number;
+    /** People admitted. */
+    admitted?: number;
+  };
   slugHistory?: { slug: string; createdAt: string }[];
 }
 
 export interface AdminEventRegistration {
   id: string;
   fullName: string;
-  /** SENSITIVE — this endpoint is `@Sensitive()` and needs a fresh re-auth. */
+  /**
+   * Personal data, shown to staff with `event.registration.read`. NOT behind a
+   * password re-check (owner, 2026-11-28): the gate scanner reads this list
+   * every five seconds. (This note used to say the endpoint was `@Sensitive()`;
+   * it never was.)
+   */
   email: string;
   phone: string;
   attendeeCount: number;
@@ -275,6 +295,8 @@ export interface AdminEventRegistration {
   registeredAt: string;
   attendedAt: string | null;
   cancellationReason: string | null;
+  /** When the booking last changed — what a scanner's catch-up poll reads (2026-11-27). */
+  updatedAt?: string;
 }
 
 export interface AdminImpactRecord {
@@ -442,6 +464,9 @@ export interface AdminSettings {
     pan: string | null;
     section12A: string | null;
     section80G: string | null;
+    /** The 80G approval's validity, as assessment years ("2022-23"); 2026-11-23. */
+    section80GValidFromAY?: string | null;
+    section80GValidUntilAY?: string | null;
     // Phase 13; absent on rows written before it.
     registeredAs?: string | null;
     trustDeedNumber?: string | null;
@@ -466,6 +491,12 @@ export interface AdminSettings {
     };
   };
   organization_social: { label: string; url: string }[];
+  /**
+   * One opaque fingerprint per setting, of the values above (2026-11-28). The
+   * form sends them back with its save (`expectedFingerprints`), so a save from
+   * a page opened before someone else's is refused (`STALE_EDIT`).
+   */
+  editFingerprints: Record<SettingKey, string>;
 }
 
 export function getSettings() {
@@ -672,9 +703,40 @@ export interface AdminMedia {
   updatedAt: string;
 }
 
+/** The record a use of an image belongs to, as the API names it (`media-usage.ts`). */
+export type AdminMediaUsageEntity =
+  'campaign' | 'program' | 'product' | 'blog' | 'event' | 'story' | 'team_member' | 'impact_update';
+
+/**
+ * One use of a library image: one record, one place in it (2026-11-28). Drafts
+ * and archived records count; a deleted campaign or programme does not.
+ */
+export interface AdminMediaUsage {
+  /** The place, such as 'campaign cover' or 'blog article image'. */
+  kind: string;
+  entityType: AdminMediaUsageEntity;
+  entityId: string;
+  /** The record's title (a team member's name, a product's name). */
+  title: string;
+  /** The record's own status: 'draft', 'archived', 'inactive' still count. */
+  status: string;
+  /** False only for a staff-only (private) campaign gallery item. */
+  public: boolean;
+  /** A ready sentence: 'The cover of campaign “X”', '… (staff only)'. */
+  description: string;
+  /** An impact update only, which has no admin page: the record it belongs to. */
+  parentType?: 'campaign' | 'program' | 'event';
+  parentId?: string;
+}
+
 export interface AdminMediaDetail extends AdminMedia {
-  /** Where this image is used. Non-empty means deletion is refused. */
+  /** The older summary, `{ kind, count }` per place. The page reads `usages`. */
   references: { kind: string; count: number }[];
+  /**
+   * Every use, one per record and place. Non-empty means deletion is refused;
+   * any `public` use means making the image private is refused.
+   */
+  usages: AdminMediaUsage[];
 }
 
 export function listMedia(query: {
@@ -1019,6 +1081,8 @@ export interface PaymentExceptions {
     stuckDonations: number;
     overdueDonations: number;
     cancelledLast7Days: number;
+    /** Paid event orders that could not be booked (2026-11-27). */
+    eventPaymentsToRefund: number;
   };
   webhooks: {
     id: string;
@@ -1042,6 +1106,20 @@ export interface PaymentExceptions {
     providerOrderId: string | null;
     createdAt: string;
     overdue: boolean;
+  }[];
+  /**
+   * A guest paid for an event and the booking could not be made (full,
+   * closed, past the deadline) or the payment did not match: refund by
+   * payment id in the Razorpay dashboard (owner, 2026-11-27).
+   */
+  eventPayments: {
+    id: string;
+    eventTitle: string | null;
+    amount: number;
+    providerOrderId: string;
+    providerPaymentId: string | null;
+    reason: string | null;
+    flaggedAt: string;
   }[];
 }
 

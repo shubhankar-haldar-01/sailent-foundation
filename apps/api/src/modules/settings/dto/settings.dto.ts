@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import {
@@ -5,6 +6,8 @@ import {
   organizationSocialSchema,
   registrationDetailsSchema,
 } from '@sailent/validation';
+
+import { editFingerprintSchema } from '../../../common/security/edit-fingerprint.service.js';
 
 /**
  * The site settings, and what each is actually for.
@@ -67,6 +70,19 @@ export const settingValueSchemas = {
   fcra_enabled: z.boolean(),
 } as const;
 
+/**
+ * What the admin form was opened with (2026-11-28): the `editFingerprints`
+ * that `GET /admin/settings` returned, one per setting, sent back unchanged.
+ *
+ * Optional, so a caller that predates fingerprints (a script, an older page)
+ * saves exactly as before. Keyed by setting, and the keys are the same closed
+ * set as the values: an unknown key is refused here.
+ */
+const expectedFingerprintsSchema = z.record(z.enum(SETTING_KEYS), editFingerprintSchema);
+
+/** Said for a fingerprint missing from the map: to a person, the page that sent it is out of date. */
+const PAGE_OUT_OF_DATE = 'This page is out of date. Reload it, then make your changes again.';
+
 export const updateSettingsSchema = z
   .object({
     organization_name: settingValueSchemas.organization_name.optional(),
@@ -77,9 +93,28 @@ export const updateSettingsSchema = z
     organization_social: settingValueSchemas.organization_social.optional(),
     /** Recorded on the audit row. Who changed it is not the same as why. */
     reason: z.string().trim().min(3).max(500).optional(),
+    expectedFingerprints: expectedFingerprintsSchema.optional(),
   })
   .strict()
-  .refine((value) => SETTING_KEYS.some((key) => value[key] !== undefined), 'Nothing to update');
+  .refine((value) => SETTING_KEYS.some((key) => value[key] !== undefined), 'Nothing to update')
+  /*
+    A map that is sent must vouch for EVERY key the save writes. One that
+    vouched for some keys and not others would let exactly the unvouched key
+    put an older value back over a colleague's newer one, and the save would
+    still look checked.
+  */
+  .superRefine((value, ctx) => {
+    if (value.expectedFingerprints === undefined) return;
+    for (const key of SETTING_KEYS) {
+      if (value[key] !== undefined && value.expectedFingerprints[key] === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['expectedFingerprints', key],
+          message: PAGE_OUT_OF_DATE,
+        });
+      }
+    }
+  });
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
@@ -95,3 +130,46 @@ export const PUBLIC_SETTING_KEYS = [
   'organization_social',
 ] as const satisfies readonly SettingKey[];
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
+
+// ---------------------------------------------------------------------------
+// Swagger shapes
+// ---------------------------------------------------------------------------
+
+/** The PATCH body as the API docs show it. `updateSettingsSchema` is what is enforced. */
+export class UpdateSettingsDto {
+  @ApiPropertyOptional({ example: 'Sailent Foundation' }) organization_name?: string;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'Registration number, PAN, 12A, 80G and its validity, and the rest. Null: not issued yet.',
+  })
+  registration_details?: Record<string, unknown>;
+  @ApiPropertyOptional({ example: 10000, description: 'Paise. Stored; nothing enforces it yet.' })
+  donation_minimum_paise?: number;
+  @ApiPropertyOptional({ description: 'Stored; nothing reads it.' }) fcra_enabled?: boolean;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Email, press email, phone, office hours and address.',
+  })
+  organization_contact?: Record<string, unknown>;
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } } },
+  })
+  organization_social?: { label: string; url: string }[];
+  @ApiPropertyOptional({ description: 'Recorded on the audit row.' }) reason?: string;
+  @ApiPropertyOptional({
+    type: 'object',
+    properties: Object.fromEntries(
+      SETTING_KEYS.map((key) => [key, { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } as const]),
+    ),
+    additionalProperties: false,
+    description:
+      'The editFingerprints the form was opened with (GET /admin/settings), sent back unchanged. ' +
+      'Optional; when sent it must name every setting the save writes. A save from a form opened ' +
+      'before somebody else saved one of those settings is refused with 409 STALE_EDIT, and nothing is written.',
+  })
+  expectedFingerprints?: Partial<Record<SettingKey, string>>;
+}

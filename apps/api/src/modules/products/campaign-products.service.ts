@@ -9,10 +9,10 @@ import {
   type DatabaseClient,
 } from '@sailent/database';
 import { quantityProgress } from '@sailent/validation';
-import type { AuthenticatedActor } from '@sailent/types';
+import type { ApiErrorDetail, AuthenticatedActor } from '@sailent/types';
 
 import { DATABASE } from '../database/database.module.js';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditService, type AuditEntry } from '../audit/audit.service.js';
 import type { AuditContext } from '../catalog/programs.service.js';
 import {
   ConflictException,
@@ -230,20 +230,7 @@ export class CampaignProductsService {
       );
     }
 
-    const price = input.price ?? product.defaultPrice;
-    const values = {
-      campaignId,
-      productId: input.productId,
-      price,
-      targetQuantity: input.targetQuantity ?? null,
-      maxPerDonation: input.maxPerDonation ?? 999,
-      sortOrder: input.sortOrder ?? 100,
-      isMostNeeded: input.isMostNeeded ?? false,
-      isActive: true,
-      status: 'active' as const,
-      deletedAt: null,
-      updatedAt: new Date(),
-    };
+    const values = offerValues(campaignId, input, product.defaultPrice);
 
     let id: string;
 
@@ -265,24 +252,165 @@ export class CampaignProductsService {
       id = created.id;
     }
 
-    await this.audit.record({
-      action: 'campaign_product.add',
-      entityType: 'campaign_product',
-      entityId: id,
-      userId: actor.id,
-      newValues: {
-        campaignId,
-        productId: input.productId,
-        productName: product.name,
-        price,
-        priceSource: input.price === undefined ? 'catalogue_default' : 'explicit',
-        targetQuantity: values.targetQuantity,
-        restored: Boolean(existing),
-      },
-      ...context,
-    });
+    await this.audit.record(
+      addAuditEntry(id, input, values, product.name, Boolean(existing), actor, context),
+    );
 
     return this.getOne(campaignId, id);
+  }
+
+  /**
+   * Offer several catalogue products at once (owner, 2026-11-28: "add the
+   * multiple select in add product in campaign").
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * ALL OR NOTHING, AND EVERY RULE OF `add()` FOR EVERY ROW.
+   *
+   * The operator ticks several products and presses one button. Half of them
+   * added and half refused would leave them working out which half, so the
+   * whole list is written in one transaction and any refusal writes nothing.
+   *
+   * Every refusal names its row by index, as `items.<n>.productId`, so the
+   * form can show the reason under the product it belongs to:
+   *
+   *   • a product that does not exist, or is not active in the catalogue:
+   *     422, every such row at once;
+   *   • a product this campaign already offers: 409, every such row at once;
+   *   • one added by someone else WHILE this ran (between the check and the
+   *     insert): the unique index refuses the insert, and that is the same
+   *     409 for the row that collided.
+   *
+   * The checks read under locks, so they cannot go stale before the write:
+   * the products FOR SHARE (nobody deactivates or archives one until this
+   * commits) and this campaign's existing offers FOR UPDATE (a removed offer
+   * being restored by someone else is seen as offered once they commit).
+   *
+   * One audit entry per product, exactly as `add()` writes it, and only after
+   * the commit: a refused batch leaves no trace of rows it never wrote.
+   * ══════════════════════════════════════════════════════════════════════════
+   */
+  async addMany(
+    campaignId: string,
+    items: AddCampaignProductInput[],
+    actor: AuthenticatedActor,
+    context: AuditContext,
+  ) {
+    const campaign = await this.assertCampaign(campaignId);
+    const productIds = items.map((item) => item.productId);
+
+    const written = await this.database.db.transaction(async (tx) => {
+      const found = await tx
+        .select({
+          id: products.id,
+          name: products.name,
+          status: products.status,
+          defaultPrice: products.defaultPrice,
+        })
+        .from(products)
+        .where(and(inArray(products.id, productIds), isNull(products.deletedAt)))
+        .for('share');
+      const catalogue = new Map(found.map((product) => [product.id, product]));
+
+      const unavailable: ApiErrorDetail[] = [];
+      items.forEach((item, index) => {
+        const product = catalogue.get(item.productId);
+        if (!product) {
+          unavailable.push({
+            field: `items.${index}.productId`,
+            code: 'not_found',
+            message: 'That product does not exist.',
+          });
+        } else if (product.status !== 'active') {
+          unavailable.push({
+            field: `items.${index}.productId`,
+            code: 'not_active',
+            message: `“${product.name}” is ${product.status} in the catalogue. Reactivate it before offering it.`,
+          });
+        }
+      });
+      if (unavailable.length > 0) {
+        throw new ValidationException(
+          unavailable,
+          unavailable.length === 1
+            ? 'One of these products is not available. Nothing was added.'
+            : `${unavailable.length} of these products are not available. Nothing was added.`,
+        );
+      }
+
+      const offers = await tx
+        .select({
+          id: campaignProducts.id,
+          productId: campaignProducts.productId,
+          deletedAt: campaignProducts.deletedAt,
+        })
+        .from(campaignProducts)
+        .where(
+          and(
+            eq(campaignProducts.campaignId, campaignId),
+            inArray(campaignProducts.productId, productIds),
+          ),
+        )
+        .for('update');
+      const offerOf = new Map(offers.map((offer) => [offer.productId, offer]));
+
+      const offered = items.flatMap((item, index) =>
+        offerOf.get(item.productId)?.deletedAt === null
+          ? [{ index, name: catalogue.get(item.productId)!.name }]
+          : [],
+      );
+      if (offered.length > 0) throw alreadyOffered(campaign.title, offered);
+
+      const rows: {
+        id: string;
+        input: AddCampaignProductInput;
+        values: ReturnType<typeof offerValues>;
+        name: string;
+        restored: boolean;
+      }[] = [];
+
+      for (const [index, input] of items.entries()) {
+        const product = catalogue.get(input.productId)!;
+        const values = offerValues(campaignId, input, product.defaultPrice);
+        // Restore rather than duplicate, as `add()` does.
+        const removed = offerOf.get(input.productId);
+
+        let id: string;
+        if (removed) {
+          await tx.update(campaignProducts).set(values).where(eq(campaignProducts.id, removed.id));
+          id = removed.id;
+        } else {
+          try {
+            const [created] = await tx
+              .insert(campaignProducts)
+              // `providedQuantity` is absent BY CONSTRUCTION, as in `add()`.
+              .values(values)
+              .returning({ id: campaignProducts.id });
+            if (!created)
+              throw new ConflictException('Could not add the product to this campaign.');
+            id = created.id;
+          } catch (error) {
+            const err = error as { code?: string; constraint?: string };
+            if (err.code === '23505' && err.constraint === OFFER_UNIQUE_INDEX) {
+              throw alreadyOffered(campaign.title, [{ index, name: product.name }]);
+            }
+            throw error;
+          }
+        }
+        rows.push({ id, input, values, name: product.name, restored: Boolean(removed) });
+      }
+
+      return rows;
+    });
+
+    for (const row of written) {
+      await this.audit.record(
+        addAuditEntry(row.id, row.input, row.values, row.name, row.restored, actor, context),
+      );
+    }
+
+    return {
+      items: await Promise.all(written.map((row) => this.getOne(campaignId, row.id))),
+    };
   }
 
   /**
@@ -600,4 +728,75 @@ export class CampaignProductsService {
 
     return row;
   }
+}
+
+/** The unique index on (campaign_id, product_id), which soft-deleted offers keep. */
+const OFFER_UNIQUE_INDEX = 'campaign_products_campaign_product_unique';
+
+/**
+ * The row an add writes, for a new offer or a restored one.
+ *
+ * The price defaults to the catalogue's and is COPIED: from this moment the two
+ * are unrelated numbers that happened to start equal.
+ */
+function offerValues(campaignId: string, input: AddCampaignProductInput, defaultPrice: number) {
+  return {
+    campaignId,
+    productId: input.productId,
+    price: input.price ?? defaultPrice,
+    targetQuantity: input.targetQuantity ?? null,
+    maxPerDonation: input.maxPerDonation ?? 999,
+    sortOrder: input.sortOrder ?? 100,
+    isMostNeeded: input.isMostNeeded ?? false,
+    isActive: true,
+    status: 'active' as const,
+    deletedAt: null,
+    updatedAt: new Date(),
+  };
+}
+
+/** The audit entry for one product added, the same from `add()` and `addMany()`. */
+function addAuditEntry(
+  id: string,
+  input: AddCampaignProductInput,
+  values: ReturnType<typeof offerValues>,
+  productName: string,
+  restored: boolean,
+  actor: AuthenticatedActor,
+  context: AuditContext,
+): AuditEntry {
+  return {
+    action: 'campaign_product.add',
+    entityType: 'campaign_product',
+    entityId: id,
+    userId: actor.id,
+    newValues: {
+      campaignId: values.campaignId,
+      productId: input.productId,
+      productName,
+      price: values.price,
+      priceSource: input.price === undefined ? 'catalogue_default' : 'explicit',
+      targetQuantity: values.targetQuantity,
+      restored,
+    },
+    ...context,
+  };
+}
+
+/**
+ * A batch refused because the campaign already offers some of its products:
+ * one detail per row, by index, so the form can say so under each.
+ */
+function alreadyOffered(campaignTitle: string, rows: { index: number; name: string }[]) {
+  const [first] = rows;
+  return new ConflictException(
+    rows.length === 1 && first
+      ? `“${campaignTitle}” already offers “${first.name}”. Nothing was added.`
+      : `“${campaignTitle}” already offers ${rows.length} of these products. Nothing was added.`,
+    rows.map(({ index, name }) => ({
+      field: `items.${index}.productId`,
+      code: 'already_offered',
+      message: `“${name}” is already on this campaign. Remove it from the list to add the others.`,
+    })),
+  );
 }

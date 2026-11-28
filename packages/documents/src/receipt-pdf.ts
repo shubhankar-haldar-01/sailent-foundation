@@ -3,7 +3,7 @@ import { PDFDocument, StandardFonts, type PDFFont, type PDFImage, type PDFPage }
 
 import { rupeesInWords } from '@sailent/validation';
 
-import { maskEmail, maskPhone, type ReceiptPdfOrganisation } from './organisation.js';
+import { maskEmail, maskPan, maskPhone, type ReceiptPdfOrganisation } from './organisation.js';
 import {
   box,
   fromTop,
@@ -30,17 +30,22 @@ import { SAILENT_LOGO_PNG, SAILENT_LOGO_SIZE } from './sailent-logo.js';
  * computer-generated note, a thank-you band with a verification QR code, and
  * a footer on every page.
  *
- * DRAWN FROM RECORDS ONLY. The gift, the donor's name, the campaign and the
- * registration number come from the receipt row's frozen snapshot. The
- * organisation's address, contacts, PAN, 80G and 12A come from Admin →
- * Settings and are printed only when entered (`organisationFromSettings`).
- * Not printed, because nothing records them or because they would be claims:
- * an 80G validity date, "non-corpus", fee lines, a UTR or UPI id, a signature.
+ * DRAWN FROM RECORDS ONLY. Everything comes from the receipt row's frozen
+ * snapshot: the gift, the donor, the campaign, the mode of payment and — since
+ * migration 0038 — the organisation's name, address, contacts, PAN, 80G (with
+ * its validity in assessment years) and 12A as they stood at issue, each
+ * printed only when it was entered. A receipt from before 0038 has no
+ * organisation snapshot and is drawn from the live settings, as it always was
+ * (`receiptPdfInput` chooses). Not printed, because nothing records them or
+ * because they would be claims: "non-corpus", fee lines, a UTR or UPI id, a
+ * bank or wallet name, a signature.
  *
- * TWO COPIES, ONE DRAWING. The emailed copy is private: it carries the payment
- * id and the donor's email and phone (masked here, whatever the caller
- * passes). The copy downloaded through the donation's public link carries the
- * donor's name only and no payment id (owner, 2026-11-19).
+ * TWO COPIES, ONE DRAWING (`copy`). The donor's own copy — emailed, or
+ * downloaded while signed in — carries the payment id and the donor's
+ * address, PAN, email and phone (the PAN, email and phone masked here,
+ * whatever the caller passes; owner, 2026-11-23). The public copy, downloaded
+ * through the donation's link, carries the donor's name only and no payment
+ * id: `renderReceiptPdf` strips the rest itself, so no caller can leak it.
  *
  * IT SAYS A RECEIPT, NEVER A CERTIFICATE. Section 80G relief comes from Form
  * 10BE, issued by the Income Tax Department after the organisation's annual
@@ -90,11 +95,21 @@ export interface ReceiptPdfDonor {
   email?: string | null;
   /** Printed MASKED. Null on a copy reached through a public link. */
   phone?: string | null;
-  /** "Pune, Maharashtra". Null on a copy reached through a public link. */
+  /** "Pune, Maharashtra" — receipts from before the address snapshot only. */
   place?: string | null;
+  /** The donor's postal address as one line, as it stood at issue. */
+  address?: string | null;
+  /** Printed MASKED (`ABCDE••••F`) whatever is passed; anything else is left out. */
+  pan?: string | null;
 }
 
 export interface ReceiptPdfInput {
+  /**
+   * `donor`: the donor's own copy (emailed, or downloaded while signed in).
+   * `public`: the copy behind the donation's link — the donor's name only and
+   * no payment id, enforced by the drawing itself.
+   */
+  copy: 'donor' | 'public';
   receiptNumber: string;
   /** When the receipt was issued, which is when the payment was captured. */
   issuedAt: Date;
@@ -113,6 +128,8 @@ export interface ReceiptPdfInput {
   paymentReference: string | null;
   /** The organisation's registration number as it stood at issue, or null. */
   registrationNumber: string | null;
+  /** "UPI", "Card", "Net banking", "Wallet", "Online"; null on a receipt from before 0038. */
+  paymentMode?: string | null;
   /** The donation's page, encoded in the "Scan to verify" QR code. */
   verifyUrl?: string | null;
 }
@@ -301,9 +318,26 @@ function drawRegistrations(page: PDFPage, fonts: Fonts, input: ReceiptPdfInput, 
   const cells = entered.filter((cell): cell is [string, string] => Boolean(cell[1]));
   if (cells.length === 0) return 0;
 
-  const h = 40;
-  box(page, { x: LEFT, y, w: WIDTH, h, r: 8, fill: C.panel, stroke: C.line });
   const cellW = WIDTH / cells.length;
+  /*
+    The 80G approval's validity, under its number, worded as the approval order
+    words it (assessment years; owner, 2026-11-23). Wrapped to the cell: with
+    four registrations a cell is narrow, and the number must never be cut.
+  */
+  const from = org.section80G ? org.section80GValidFromAY : null;
+  const until = org.section80G ? org.section80GValidUntilAY : null;
+  const validity =
+    from && until
+      ? `Valid AY ${from} to AY ${until}`
+      : until
+        ? `Valid until AY ${until}`
+        : from
+          ? `Valid from AY ${from}`
+          : null;
+  const validityLines = validity ? wrap(validity, fonts.regular, 7.5, cellW - 20).slice(0, 2) : [];
+
+  const h = 40 + validityLines.length * 10;
+  box(page, { x: LEFT, y, w: WIDTH, h, r: 8, fill: C.panel, stroke: C.line });
   cells.forEach(([name, value], index) => {
     const x = LEFT + index * cellW;
     if (index > 0) {
@@ -323,6 +357,18 @@ function drawRegistrations(page: PDFPage, fonts: Fonts, input: ReceiptPdfInput, 
       color: C.ink,
       max: cellW - 20,
     });
+    if (name === '80G registration') {
+      validityLines.forEach((line, lineIndex) =>
+        text(page, line, {
+          x: x + 12,
+          y: y + 41 + lineIndex * 10,
+          size: 7.5,
+          font: fonts.regular,
+          color: C.ink2,
+          max: cellW - 20,
+        }),
+      );
+    }
   });
   return h + 14;
 }
@@ -351,7 +397,17 @@ function keyValue(
   });
 }
 
-export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Buffer> {
+export async function renderReceiptPdf(given: ReceiptPdfInput): Promise<Buffer> {
+  /*
+    THE PUBLIC COPY IS STRIPPED HERE, not trusted to the caller: the name and
+    nothing else about the donor, and no payment id — whatever was passed.
+  */
+  const input: ReceiptPdfInput =
+    given.copy === 'public'
+      ? { ...given, donor: { name: given.donor.name }, paymentReference: null }
+      : given;
+  const mode = input.paymentMode ? `${input.paymentMode} · Razorpay` : 'Online · Razorpay';
+
   const doc = await PDFDocument.create({ updateMetadata: false });
   // Fixed metadata: the same receipt always produces the same bytes.
   doc.setTitle(`Donation receipt ${input.receiptNumber}`);
@@ -441,7 +497,7 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Buffer> 
     color: C.ink2,
     align: 'right',
   });
-  text(page, 'Online · Razorpay', {
+  text(page, mode, {
     x: RIGHT - 20,
     y: y + 66,
     size: 9.5,
@@ -453,10 +509,17 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Buffer> 
 
   // ── Who gave, and how it was paid ───────────────────────────────────────
   const donor = input.donor;
+  const boxW = (WIDTH - 14) / 2;
+  // The address under the name (snapshot receipts); "Place" on older ones.
+  const addressLines = donor.address
+    ? wrap(safe(donor.address), regular, 8.5, boxW - 32).slice(0, 3)
+    : [];
+  const pan = maskPan(donor.pan);
   const donorRows = [
+    pan ? ['PAN', pan] : null,
     donor.email ? ['Email', maskEmail(donor.email)] : null,
     donor.phone ? ['Phone', maskPhone(donor.phone)] : null,
-    donor.place ? ['Place', safe(donor.place)] : null,
+    !donor.address && donor.place ? ['Place', safe(donor.place)] : null,
   ].filter((row): row is [string, string] => row !== null);
   const paymentRows: [string, string, boolean, boolean][] = [
     ['Donation reference', safe(input.donationReference), true, false],
@@ -470,11 +533,16 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Buffer> 
           ],
         ]
       : []),
-    ['Payment method', 'Online · Razorpay', false, false],
+    [
+      'Payment method',
+      input.paymentMode ? safe(input.paymentMode) : 'Online · Razorpay',
+      false,
+      false,
+    ],
     ['Status', 'Successful', false, true],
   ];
-  const boxW = (WIDTH - 14) / 2;
-  const boxH = Math.max(52 + donorRows.length * 16, 30 + paymentRows.length * 16) + 10;
+  const donorTop = 58 + addressLines.length * 12 + (addressLines.length ? 4 : 0);
+  const boxH = Math.max(donorTop - 6 + donorRows.length * 16, 30 + paymentRows.length * 16) + 10;
   ensure(boxH);
   box(page, { x: LEFT, y, w: boxW, h: boxH, r: 10, stroke: C.line });
   label(page, fonts, 'Received with thanks from', LEFT + 16, y + 18);
@@ -486,8 +554,20 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Buffer> 
     color: C.ink,
     max: boxW - 32,
   });
+  addressLines.forEach((line, index) =>
+    text(page, line, {
+      x: LEFT + 16,
+      y: y + 54 + index * 12,
+      size: 8.5,
+      font: regular,
+      color: C.ink2,
+      max: boxW - 32,
+    }),
+  );
   donorRows.forEach(([key, value], index) =>
-    keyValue(page, fonts, key, value, LEFT + 16, LEFT + boxW - 16, y + 58 + index * 16),
+    keyValue(page, fonts, key, value, LEFT + 16, LEFT + boxW - 16, y + donorTop + index * 16, {
+      mono: key === 'PAN',
+    }),
   );
 
   const px = LEFT + boxW + 14;

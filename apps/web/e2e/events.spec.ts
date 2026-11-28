@@ -126,6 +126,8 @@ test.describe('the events listing', () => {
 
   let key = '';
   let triggerId = '';
+  /** The programme fixture 1 is filed under: public pages must not show it (owner, 2026-11-28). */
+  let programme: { title: string; category: string | null } | null = null;
 
   test.beforeAll(async ({ browser }, testInfo) => {
     key = keyFor(testInfo.project.name, testInfo.repeatEachIndex);
@@ -134,13 +136,32 @@ test.describe('the events listing', () => {
     // A previous run that died half-way must not leave a slug clash behind.
     await query(`DELETE FROM events WHERE slug = ANY($1::text[])`, [slugs]);
 
+    /*
+      A programme whose name shares no word with the fixtures' own text, so a
+      search can only reach fixture 1 THROUGH its programme — which it must not.
+    */
+    const fixtureWords = new Set(
+      `${key} field day a community for the events listing tests pune maharashtra`.split(/\W+/),
+    );
+    const programmes = await query<{ id: string; title: string; category: string | null }>(
+      `SELECT id, title, category FROM programs WHERE deleted_at IS NULL ORDER BY title`,
+    );
+    const filed = programmes.find((candidate) =>
+      `${candidate.title} ${candidate.category ?? ''}`
+        .toLowerCase()
+        .split(/\W+/)
+        .every((word) => !word || !fixtureWords.has(word)),
+    );
+    programme = filed ? { title: filed.title, category: filed.category } : null;
+    const programmeId = filed?.id ?? null;
+
     for (const fixture of FIXTURES) {
       const isTrigger = fixture.n === FIXTURES.length;
       const [row] = await query<{ id: string }>(
         `INSERT INTO events (
            title, slug, summary, start_date, end_date, city, is_online,
            capacity, registered_count, registration_status, registration_deadline,
-           status, published_at
+           status, published_at, program_id
          ) VALUES (
            $1, $2, 'A community field day for the events listing tests.',
            ($3::text || ':00+05:30')::timestamptz,
@@ -148,7 +169,8 @@ test.describe('the events listing', () => {
            'Pune, Maharashtra', false,
            $4::int, $5::int, $6::text::event_registration_status,
            CASE WHEN $7::boolean THEN now() - interval '1 day' ELSE NULL END,
-           $8::text::publish_status, CASE WHEN $8::text = 'published' THEN now() ELSE NULL END
+           $8::text::publish_status, CASE WHEN $8::text = 'published' THEN now() ELSE NULL END,
+           $9::uuid
          ) RETURNING id`,
         [
           titleFor(key, fixture.n),
@@ -159,6 +181,7 @@ test.describe('the events listing', () => {
           fixture.registration,
           fixture.deadlinePassed ?? false,
           isTrigger ? 'draft' : 'published',
+          fixture.n === 1 ? programmeId : null,
         ],
       );
       if (isTrigger) triggerId = row!.id;
@@ -174,6 +197,30 @@ test.describe('the events listing', () => {
       await setPublication(browser, triggerId, 'draft');
       await query(`DELETE FROM events WHERE id = $1`, [triggerId]);
     }
+  });
+
+  /*
+    No programme on events (owner, 2026-11-28; AGENTS.md §11 item 33). Fixture
+    1 is filed under a programme: its card shows no chip, searching the
+    programme's name does not find it, and its page shows no category.
+  */
+  test('shows no programme on an event, and the search does not match programme names', async ({
+    page,
+  }) => {
+    expect(programme, 'a programme to file fixture 1 under').not.toBeNull();
+    const filed = programme!;
+
+    await page.goto(`/events?q=${key}`);
+    const card = cardFor(page, titleFor(key, 1));
+    await expect(card).toBeVisible();
+    await expect(card.getByText(filed.title, { exact: true })).toHaveCount(0);
+
+    await page.goto(`/events?q=${encodeURIComponent(filed.title)}`);
+    await expect(cards(page).filter({ hasText: key })).toHaveCount(0);
+
+    await page.goto(`/events/${slugFor(key, 1)}`);
+    await expect(page.getByRole('heading', { name: titleFor(key, 1) }).first()).toBeVisible();
+    await expect(page.getByText(filed.category ?? filed.title, { exact: true })).toHaveCount(0);
   });
 
   test('pages through the upcoming events six at a time, never repeating one', async ({ page }) => {

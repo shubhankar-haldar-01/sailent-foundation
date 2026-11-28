@@ -63,7 +63,7 @@ There are three deployables and one shared database. The packages are consumed a
   2. helmet; HSTS is enabled in production only.
   3. CORS, allow-listed by `CORS_ORIGINS`.
   4. Throttler: Redis Lua storage, global 100/min, with per-route limits.
-  5. `AuthGuard`: `@Public`, then bearer JWT, audience, permissions, and the `@Sensitive` freshness check.
+  5. `AuthGuard`: `@Public`, then bearer JWT, audience, permissions, and the `@Sensitive` freshness check. A `@Public` route resolves no caller at all; the one that needs an optional donor (`POST /events/:id/order`) resolves it itself with the guard's `resolveActor`.
   6. A per-route `ZodValidationPipe`.
   7. Controller → service → Drizzle.
   8. `ResponseInterceptor` wraps the result in the envelope.
@@ -141,6 +141,37 @@ sequenceDiagram
 - **Not implemented:** a webhook queue (it is processed inline) and refunds (by decision).
 - **Ended campaigns:** `hasEnded()` (`packages/validation`) closes a campaign at the end of its `end_date` (IST), both at checkout and in the API's `donation` state. With no `end_date`, a campaign is ongoing.
 - **Without Razorpay keys** (local development): the pending donation is committed first, then order creation fails with HTTP 503 and the row stays `pending`. See `DEPLOYMENT.md` §6.
+
+### Paid event orders (2026-11-27; `AGENTS.md` §11 item 35)
+- **Order.** `POST /events/:id/order` records each Razorpay order in `event_payment_orders` (migration 0040; RLS in 0041), together with who the booking is for. That is the email, name, phone, passes and activity, plus, for a guest, when the email was verified by OTP. The route is `@Public()`, so it resolves a signed-in donor's session itself (`EventRegistrationsController.optionalDonor`).
+- **Three ways to complete, one rule.** Each of them goes through `EventRegistrationsService.register()`, under the event's row lock:
+  - the browser (`/register` or `/public-register`, with the checkout signature);
+  - the `payment.captured` webhook;
+  - reconciliation (`reconcileWaiting`: orders older than 15 minutes, abandoned after 24 hours).
+
+  The webhook and reconciliation reach the events module through `PaymentOrderHandlers` (`donations/payment-order-handlers.ts`). DonationsModule provides that registry and `EventRegistrationsService` registers itself in it on start: EventsModule imports DonationsModule, so the reverse import would be a cycle.
+- **Outcomes.**
+  - Booked: the order becomes `registered` in the same transaction as the booking.
+  - Refused (full, closed, past the deadline, or a payment that does not match the order): the order becomes `needs_review` with the reason, and the webhook row too. It is listed under Payment exceptions for a staff refund, and nothing moves money.
+  - A completion that loses the race gets the booking that won it. The browser receives the booking, with its signature checked; the webhook records "already".
+
+### Concurrency guarantees (2026-11-27)
+What keeps each rule true when two things happen at once, and the test that holds it there (API tests run against the real Postgres).
+
+| Rule | Held by | Test |
+|---|---|---|
+| A pass is admitted once, however many desks scan it | `checkInPass` locks the booking row (`FOR UPDATE`) and re-reads the pass inside the lock; the second scan is told "already admitted at …" | `events.spec` › "the gate under simultaneous actions"; e2e `gate.spec` |
+| Two people on one booking, scanned at once, are both kept | the same lock; each stamp is written to the list read under it | same |
+| Cancelling while being scanned cannot undo an admission or free a seat that is in use | `cancelMine` locks the event and then the booking (the order `register` uses) and re-checks the status | same (forced with a held lock) |
+| The attendance sheet keeps a gate time recorded at the same moment | `markAttendance` locks its rows in id order (two sheets cannot deadlock) | same |
+| The last seat goes to one person | `register` locks the event row and counts seats inside the lock | `events.spec` › "capacity, under concurrency" |
+| One booking per email per event; one booking per payment | unique indexes, with readable refusals checked under the lock | `events.spec` |
+| Browser, webhook and reconciliation completing one paid order give one booking | the event lock and the booking checks; the order row is marked in the same transaction | `events.spec` › "paid events: the money and the place stay together" |
+| A campaign donation is captured once | a conditional update (`WHERE status <> 'successful'`); counters under a row lock; the receipt number from an atomic counter in the same transaction | `donations.spec` (incl. "gives captures at the same moment distinct numbers, skipping none") |
+| A webhook delivered twice is processed once | `payment_webhooks` unique on the provider's event id | `donations.spec` |
+| A one-time code cannot be guessed more than five times, however many guesses arrive at once | one `UPDATE … SET attempts = attempts + 1 WHERE attempts < 5 … RETURNING` claims a try **before** the code is compared (`common/security/otp-attempts.ts`): event registration, donor sign-in, email change | `events.spec`, `auth.spec`, `me.spec` |
+| An after-payment 80G claim is written once | a conditional, write-once update; the wrong-email lockout is a Redis `INCR` | `donations.spec` › "gives one success to two submissions racing" |
+| Gate screens show the other gates' work, and survive a bad connection | the hub re-reads the events as JSON every 10 s; the scanner reads bookings changed since its last answer every 5 s (`updatedSince`, 15 s overlap), dropping an answer that overlapped its own check-in. Both go through the BFF on one scheduler (`useVisiblePoll`), never `router.refresh()` or a server action; a failure keeps the last data on screen | web `gate-hub-live`, `use-gate-catch-up`, `gate-kiosk-view` tests; e2e `gate.spec` |
 
 ### Homepage Featured Campaigns ordering
 - **Live data:** the API orders `GET /api/v1/campaigns?sort=featured` by `is_featured DESC`, `featured_order ASC` (NULLs last), `end_date ASC` (NULLs last), then `created_at`, `id`. The web (`getFeaturedCampaigns()` in `apps/web/src/lib/content/campaigns.ts`) keeps that order, removes campaigns not taking donations (`acceptsDonationsNow()`), and caps the list at 12.

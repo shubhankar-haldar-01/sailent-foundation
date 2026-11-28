@@ -22,11 +22,12 @@ import { e2eStack } from '../playwright.config';
  */
 
 /*
-  Shares `E2E_STAFF_FOURTH` with `admin-documents` and `admin-notifications`.
+  Shares `E2E_STAFF_FOURTH` with `admin-notifications` (the document library,
+  which also used it, was removed by the owner on 2026-11-28).
 
   Exporting is `@Sensitive()`, and this spec asserts the REFUSAL rather than a
   successful export — so it neither needs a re-auth window nor minds one being
-  open. `mode: 'serial'` keeps the three from interleaving.
+  open. `mode: 'serial'` keeps the two from interleaving.
 */
 test.use({ storageState: E2E_STAFF_FOURTH.state });
 test.describe.configure({ mode: 'serial' });

@@ -6,8 +6,22 @@
  * filters its sidebar from the same list the API enforces — so a menu item can
  * never lead to a 403.
  *
- * `sensitive: true` means the operation additionally requires a successful
- * re-authentication within the last five minutes AND always writes an audit row.
+ * `sensitive: true` MARKS a permission over personal data or an irreversible
+ * act. It is a label — stored as `permissions.is_sensitive` and returned with
+ * the roles — and by itself it enforces nothing. What asks for the password
+ * again (a re-authentication within the last five minutes) is the route's own
+ * `@Sensitive()` decorator, checked by the auth guard.
+ *
+ * (This note used to say the flag itself required a re-authentication; it
+ * never did. Corrected 2026-11-28.) So a flagged permission's route may have
+ * no re-authentication:
+ *   • by the owner's decision — `product.archive` (2026-11-23, `AGENTS.md`
+ *     §11 item 28) and `event.registration.read`, the attendee list
+ *     (2026-11-28, item 37: the gate scanner reads it every five seconds, and
+ *     a password every five minutes would stop the queue);
+ *   • without any decision on record — `campaign.archive`, `campaign.delete`
+ *     and `program.archive` (found 2026-11-28, `DEVELOPMENT_STATUS.md` §9;
+ *     left as they are for the owner).
  */
 
 export interface PermissionDefinition {
@@ -137,6 +151,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
   // Events
   { key: 'event.read', description: 'View events' },
   { key: 'event.manage', description: 'Create and edit events' },
+  // Sensitive as a label; NOT behind a password re-check (owner, 2026-11-28; see the note above).
   { key: 'event.registration.read', description: 'View attendee details', sensitive: true },
   { key: 'event.attendance', description: 'Record event attendance' },
 

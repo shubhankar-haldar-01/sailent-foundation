@@ -22,8 +22,16 @@ import { DATABASE } from '../database/database.module.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SlugService } from '../catalog/slug.service.js';
 import type { AuditContext } from '../catalog/programs.service.js';
+import {
+  lockMedia,
+  lockMediaNamedIn,
+  mediaLockTimeout,
+  namesImage,
+  type LockedMedia,
+} from '../media/media-locks.js';
 import { ValidationException } from '../../common/exceptions.js';
 import { offsetFor, paginate, resolveSort } from '../../common/dto/pagination.dto.js';
+import { BOUNDED_LOCK_WAIT } from '../../common/utils/lock-timeout.js';
 import type {
   BlogListQuery,
   BlogStatusInput,
@@ -31,6 +39,39 @@ import type {
   PublicBlogQuery,
   UpdateBlogPostInput,
 } from './dto/blog.dto.js';
+
+/**
+ * A media-library upload's address inside an article body (2026-11-28).
+ *
+ * EXACTLY the storage key `MediaService.upload` builds (`StorageService.buildKey`
+ * with the `media` prefix: `media/<yyyy>/<mm>/<32 lowercase hex>.<jpg|png|webp>`,
+ * the hex being 16 random bytes), whatever host or path is in front of it — an
+ * R2 URL, `/uploads/` locally, a previous host. Nothing looser: an outside site
+ * with its own `media/2024/05/fundraiser2024.jpg` is an outside address and
+ * stays accepted, and 128 random bits make a false match practically
+ * impossible. The lookarounds keep a longer token whole: `…/x-media/…`,
+ * `….webpx` and `….webp.bak` are not library addresses, while a query
+ * (`?v=2`), a closing bracket or the full stop ending a sentence still ends
+ * the key.
+ */
+const LIBRARY_UPLOAD_KEY =
+  /(?<![0-9A-Za-z_-])media\/\d{4}\/\d{2}\/[0-9a-f]{32}\.(?:jpg|png|webp)(?![0-9A-Za-z_-]|\.[0-9A-Za-z])/g;
+
+/** Every library upload key a piece of text names, once each. */
+function libraryUploadKeys(text: string): string[] {
+  return [...new Set(text.match(LIBRARY_UPLOAD_KEY) ?? [])];
+}
+
+/** `namesImage` (media-locks.ts — THE matching rule), for text already in hand. */
+function textNamesImage(text: string, image: LockedMedia): boolean {
+  return text.includes(image.storageKey) || (!!image.url && text.includes(image.url));
+}
+
+/** The image rows a save holds FOR SHARE: the featured image, and those the body names. */
+interface LockedImages {
+  featured: LockedMedia[];
+  inBody: LockedMedia[];
+}
 
 /**
  * Blog posts.
@@ -229,28 +270,37 @@ export class BlogService {
   }
 
   async create(input: CreateBlogPostInput, actor: AuthenticatedActor, context: AuditContext) {
-    await this.assertReferencesExist(input);
-
     const slug = await this.slugs.allocate('blog', { title: input.title, slug: input.slug });
 
-    const created = await this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(blogPosts)
-        .values({
-          ...this.writableFields(input),
-          title: input.title,
-          slug,
-          // Always a draft. Publishing is a separate decision with its own
-          // permission, its own gate and its own audit row.
-          status: 'draft',
-          authorId: actor.id,
-        })
-        .returning({ id: blogPosts.id });
+    let created: { id: string };
+    try {
+      created = await this.db.transaction(async (tx) => {
+        // THE ORDER (media-locks.ts): bounded wait, image rows, check, write.
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const images = await this.lockImages(tx, input);
+        // A new post held nothing before, so every image it names is added.
+        this.assertImages(images, input, '');
 
-      if (!row) throw new ConflictException('Could not create the post.');
-      if (input.tags) await this.syncTags(tx, row.id, input.tags);
-      return row;
-    });
+        const [row] = await tx
+          .insert(blogPosts)
+          .values({
+            ...this.writableFields(input),
+            title: input.title,
+            slug,
+            // Always a draft. Publishing is a separate decision with its own
+            // permission, its own gate and its own audit row.
+            status: 'draft',
+            authorId: actor.id,
+          })
+          .returning({ id: blogPosts.id });
+
+        if (!row) throw new ConflictException('Could not create the post.');
+        if (input.tags) await this.syncTags(tx, row.id, input.tags);
+        return row;
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     await this.audit.record({
       actorType: 'user',
@@ -274,7 +324,6 @@ export class BlogService {
     context: AuditContext,
   ) {
     const existing = await this.getById(id);
-    await this.assertReferencesExist(input);
 
     /*
       A PUBLISHED post must not be edited into a state it could not have been
@@ -306,22 +355,46 @@ export class BlogService {
       });
     }
 
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(blogPosts)
-        .set({
-          ...this.writableFields(input),
-          ...(input.title ? { title: input.title } : {}),
-          slug,
-          updatedAt: new Date(),
-        })
-        .where(eq(blogPosts.id, id));
+    /*
+      THE ORDER every writer of an image follows (2026-11-28, media-locks.ts):
+      the bounded wait; the image rows the NEW values name, FOR SHARE, whether
+      or not they changed; this post's row, FOR NO KEY UPDATE; the checks;
+      then the writes. What the body "already held" is read from the post row
+      locked here, never from the read above, which a save landing in between
+      would have made stale.
+    */
+    try {
+      await this.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const images = await this.lockImages(tx, input);
 
-      if (slug !== existing.slug) {
-        await this.slugs.retire('blog', id, existing.slug, actor.id, tx);
-      }
-      if (input.tags) await this.syncTags(tx, id, input.tags);
-    });
+        const { rows } = await tx.execute(sql`
+          SELECT content FROM blog_posts
+           WHERE id = ${id} AND deleted_at IS NULL
+             FOR NO KEY UPDATE
+        `);
+        const current = rows[0] as { content: string | null } | undefined;
+        if (!current) throw new NotFoundException('That post does not exist.');
+        this.assertImages(images, input, current.content ?? '');
+
+        await tx
+          .update(blogPosts)
+          .set({
+            ...this.writableFields(input),
+            ...(input.title ? { title: input.title } : {}),
+            slug,
+            updatedAt: new Date(),
+          })
+          .where(eq(blogPosts.id, id));
+
+        if (slug !== existing.slug) {
+          await this.slugs.retire('blog', id, existing.slug, actor.id, tx);
+        }
+        if (input.tags) await this.syncTags(tx, id, input.tags);
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     await this.audit.record({
       actorType: 'user',
@@ -612,19 +685,77 @@ export class BlogService {
   }
 
   /**
-   * Both reference columns are `ON DELETE SET NULL`, so a bad id would surface
-   * as a 500 naming a foreign key. This turns it into a field error.
+   * Step 2 of THE ORDER (media-locks.ts): FOR SHARE on every library image the
+   * NEW values name — the featured image by id, and every image the body names
+   * (`namesImage`) when a body is sent — before the post's own row. A delete
+   * or make-private of one of them holds FOR UPDATE, so the two take turns,
+   * and whichever comes second sees what the first committed.
+   *
+   * ONE statement, in id order, when both are sent. The shared helpers take
+   * either ids or text, so the combined statement is written here, with the
+   * same matching rule (`namesImage`) and the same columns, and its rows are
+   * split afterwards. Two statements would lock the featured image before a
+   * body image with a lower id and hold it while waiting for that one: out of
+   * the one order every writer follows, and a cycle the day any writer holds
+   * two image rows exclusively.
    */
-  private async assertReferencesExist(input: Partial<CreateBlogPostInput>) {
+  private async lockImages(
+    tx: Parameters<typeof lockMedia>[0],
+    input: Partial<CreateBlogPostInput>,
+  ): Promise<LockedImages> {
+    const featuredId = input.featuredMediaId || null;
+    const content = 'content' in input ? input.content || null : null;
+
+    if (!content) {
+      return { featured: featuredId ? await lockMedia(tx, { ids: [featuredId] }) : [], inBody: [] };
+    }
+    if (!featuredId) return { featured: [], inBody: await lockMediaNamedIn(tx, content) };
+
+    const result = await tx.execute(sql`
+      SELECT m.id, m.url, m.storage_key, m.visibility::text AS visibility
+        FROM media m
+       WHERE m.id = ${featuredId}::uuid OR ${namesImage(sql`${content}::text`)}
+       ORDER BY m.id
+         FOR SHARE
+    `);
+    const locked = ((result.rows ?? []) as Array<Record<string, unknown>>).map(
+      (row): LockedMedia => ({
+        id: String(row.id),
+        url: (row.url as string | null) ?? null,
+        storageKey: String(row.storage_key),
+        visibility: row.visibility === 'private' ? 'private' : 'public',
+      }),
+    );
+    return {
+      featured: locked.filter((image) => image.id === featuredId),
+      inBody: locked.filter((image) => textNamesImage(content, image)),
+    };
+  }
+
+  /**
+   * Step 4: the checks, on the rows locked above.
+   *
+   * THE FEATURED IMAGE, as before: it must still be in the library and be
+   * public. The column is `ON DELETE SET NULL`, so a bad id would otherwise
+   * surface as a 500 naming a foreign key — and a private image has no public
+   * URL by database constraint, so it would render as a broken image for every
+   * visitor. Same field, codes and messages as before.
+   *
+   * THE BODY is free text and may show outside images, which stay accepted.
+   * What it may not do is ADD — name when `previousContent` did not — a
+   * private library image, or the address of a library upload whose row is
+   * gone (deleted, possibly at this very moment). An image the body already
+   * held is left alone, so editing other text never fails over it.
+   */
+  private assertImages(
+    images: LockedImages,
+    input: Partial<CreateBlogPostInput>,
+    previousContent: string,
+  ) {
     const problems: { field: string; code: string; message: string }[] = [];
 
     if (input.featuredMediaId) {
-      const [row] = await this.db
-        .select({ id: media.id, visibility: media.visibility })
-        .from(media)
-        .where(eq(media.id, input.featuredMediaId))
-        .limit(1);
-
+      const row = images.featured.find((image) => image.id === input.featuredMediaId);
       if (!row) {
         problems.push({
           field: 'featuredMediaId',
@@ -632,15 +763,37 @@ export class BlogService {
           message: 'That image is not in the media library.',
         });
       } else if (row.visibility !== 'public') {
-        /*
-          A private image has no public URL by database constraint, so it would
-          render as a broken image for every visitor. Refused here rather than
-          discovered by a reader.
-        */
         problems.push({
           field: 'featuredMediaId',
           code: 'NOT_PUBLIC',
           message: 'That image is private. Make it public before using it on an article.',
+        });
+      }
+    }
+
+    if (input.content) {
+      const content = input.content;
+      const addsPrivate = images.inBody.some(
+        (image) => image.visibility === 'private' && !textNamesImage(previousContent, image),
+      );
+      const addsMissing = libraryUploadKeys(content).some(
+        (key) =>
+          !images.inBody.some((image) => image.storageKey === key) &&
+          !previousContent.includes(key),
+      );
+      if (addsPrivate) {
+        problems.push({
+          field: 'content',
+          code: 'media_private',
+          message:
+            'The article shows a private image. Make it public in the media library, or remove it from the article.',
+        });
+      } else if (addsMissing) {
+        problems.push({
+          field: 'content',
+          code: 'media_missing',
+          message:
+            'The article shows an image that is no longer in the media library. Remove it, or choose another.',
         });
       }
     }

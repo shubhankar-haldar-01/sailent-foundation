@@ -17,7 +17,14 @@ import { StatusPill } from '@/components/admin/status-pill';
 import { AdminBackButton } from '@/components/admin/admin-back-button';
 import { ReauthPanel } from '@/components/admin/reauth-panel';
 import { BlogForm, BlogStatusControls } from '@/components/admin/blog-form';
-import { AdminApiError, getBlogPost, listMedia, type AdminBlogPost } from '@/lib/admin/api';
+import {
+  AdminApiError,
+  getBlogPost,
+  getMedia,
+  listMedia,
+  type AdminBlogPost,
+  type AdminMedia,
+} from '@/lib/admin/api';
 import { currentActor, can } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
@@ -48,9 +55,22 @@ export default async function AdminBlogPostPage({ params }: { params: Promise<{ 
     throw error;
   }
 
-  const media = can(actor, 'media.read')
-    ? await listMedia({ visibility: 'public', limit: 12 }).catch(() => null)
-    : null;
+  /*
+    The image pickers' first page of the library, plus the post's own featured
+    image if that page does not reach it, so the featured-image section shows
+    the real image (its alt text and size) rather than a stand-in. Neither may
+    block editing: an unavailable library leaves an empty list.
+  */
+  let mediaOptions: AdminMedia[] = [];
+  if (can(actor, 'media.read')) {
+    mediaOptions =
+      (await listMedia({ visibility: 'public', limit: 100 }).catch(() => null))?.items ?? [];
+    const featuredId = post.featuredMediaId;
+    if (featuredId && !mediaOptions.some((item) => item.id === featuredId)) {
+      const current = await getMedia(featuredId).catch(() => null);
+      if (current) mediaOptions = [current, ...mediaOptions];
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -88,10 +108,10 @@ export default async function AdminBlogPostPage({ params }: { params: Promise<{ 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Article content & metadata</CardTitle>
-          <CardDescription>Edit title, category, media, excerpt, and body content.</CardDescription>
+          <CardDescription>Edit the title, summary, featured image and article.</CardDescription>
         </CardHeader>
         <CardContent>
-          <BlogForm post={post} mediaOptions={media?.items ?? []} />
+          <BlogForm post={post} mediaOptions={mediaOptions} />
         </CardContent>
       </Card>
     </div>

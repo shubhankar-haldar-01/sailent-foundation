@@ -16,7 +16,7 @@ import {
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { currency, money, primaryId, timestamps } from './_shared.js';
-import { donationStatusEnum, donationTypeEnum } from './enums.js';
+import { donationStatusEnum, donationTypeEnum, taxIdTypeEnum } from './enums.js';
 import { campaignProducts, campaigns } from './campaigns.js';
 import { products } from './products.js';
 import { donors } from './donors.js';
@@ -60,8 +60,35 @@ export const donations = pgTable(
     /** { inHonourOf } / { inMemoryOf } */
     dedication: jsonb('dedication'),
 
-    /** Denormalised for the Form 10BD readiness view. */
+    /**
+     * True exactly when this donation carries its own PAN (0039; a CHECK keeps
+     * it so). A donation without one can still be reported from the donor
+     * profile's PAN — the readiness view checks both.
+     */
     taxIdCaptured: boolean('tax_id_captured').notNull().default(false),
+
+    /*
+      THE 80G CLAIM ON THIS DONATION (0039; owner, 2026-11-27) — what Form 10BD
+      reports for it: the PAN, the name it was given under, and the postal
+      address. Given at checkout ("I want to claim 80G tax relief") or after
+      paying, from the donation's page. Stored on the donation and never on the
+      donor's account, which an unauthenticated checkout must not change.
+
+      `taxIdNumber` is AES-256-GCM ciphertext (`FieldEncryptionService`,
+      associated data 'donations.tax_id_number'); the database refuses
+      anything else, and the columns are either all empty or complete.
+    */
+    taxIdType: taxIdTypeEnum('tax_id_type'),
+    taxIdNumber: text('tax_id_number'),
+    taxName: varchar('tax_name', { length: 200 }),
+    taxAddressLine1: varchar('tax_address_line1', { length: 160 }),
+    taxAddressLine2: varchar('tax_address_line2', { length: 160 }),
+    taxCity: varchar('tax_city', { length: 80 }),
+    taxState: varchar('tax_state', { length: 80 }),
+    taxPostalCode: varchar('tax_postal_code', { length: 6 }),
+    /** `checkout` or `after_payment`. */
+    taxDetailsSource: varchar('tax_details_source', { length: 16 }),
+    taxDetailsAt: timestamp('tax_details_at', { withTimezone: true }),
     /** The issued receipt. One per captured donation, allocated in the capture transaction. */
     receiptId: uuid('receipt_id').references((): AnyPgColumn => receipts.id, {
       onDelete: 'restrict',
@@ -92,6 +119,12 @@ export const donations = pgTable(
       .where(sql`status IN ('pending', 'processing')`),
 
     check('donations_amount_positive', sql`amount > 0`),
+    check('donations_tax_id_encrypted', sql`tax_id_number IS NULL OR tax_id_number LIKE 'enc:%'`),
+    check(
+      'donations_tax_details_complete',
+      sql`(tax_id_type IS NULL AND tax_id_number IS NULL AND tax_name IS NULL AND tax_address_line1 IS NULL AND tax_address_line2 IS NULL AND tax_city IS NULL AND tax_state IS NULL AND tax_postal_code IS NULL AND tax_details_source IS NULL AND tax_details_at IS NULL) OR (tax_id_type = 'pan' AND tax_id_number IS NOT NULL AND tax_name IS NOT NULL AND tax_address_line1 IS NOT NULL AND tax_city IS NOT NULL AND tax_state IS NOT NULL AND tax_postal_code ~ '^[1-9][0-9]{5}$' AND tax_details_source IN ('checkout', 'after_payment') AND tax_details_at IS NOT NULL)`,
+    ),
+    check('donations_tax_id_captured_matches', sql`tax_id_captured = (tax_id_number IS NOT NULL)`),
   ],
 );
 

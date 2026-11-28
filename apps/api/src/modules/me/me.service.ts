@@ -32,6 +32,7 @@ import {
 } from '@sailent/database';
 
 import { normaliseEmail } from '@sailent/validation';
+import { organisationFromSnapshot, receiptPdfInput, renderReceiptPdf } from '@sailent/documents';
 
 import { AppConfig } from '../../config/app.config.js';
 import { DATABASE } from '../database/database.module.js';
@@ -50,6 +51,7 @@ import {
   TAX_ID_CONTEXT,
   maskTaxId,
 } from '../../common/security/field-encryption.service.js';
+import { claimOtpAttempt } from '../../common/security/otp-attempts.js';
 import {
   offsetFor,
   paginate,
@@ -61,6 +63,11 @@ import { inspectImage, UnsupportedImageError } from '../storage/image-inspection
 import { stripImageMetadata } from '../storage/strip-metadata.js';
 import { MAX_INLINE_AVATAR_BYTES, inlineAvatarUrl, servableAvatarUrl } from './avatar.js';
 import type { MyDonationsQuery, UpdateProfileInput, UpdateSettingsInput } from './dto/me.dto.js';
+import {
+  RECEIPT_DOCUMENT_COLUMNS,
+  loadLiveOrganisation,
+  receiptFilename,
+} from '../donations/receipt-document.js';
 
 interface ActorContext {
   ipAddress?: string;
@@ -517,7 +524,12 @@ export class MeService {
       await failed('no_live_code');
       throw new UnauthenticatedException('That code has expired. Request a new one.');
     }
-    if (record.attempts >= EMAIL_CHANGE_MAX_ATTEMPTS) {
+    // The guess is claimed atomically BEFORE it is compared, so parallel
+    // guesses cannot exceed the limit (`claimOtpAttempt`, 2026-11-27).
+    if (
+      record.attempts >= EMAIL_CHANGE_MAX_ATTEMPTS ||
+      !(await claimOtpAttempt(this.database.db, record.id, EMAIL_CHANGE_MAX_ATTEMPTS))
+    ) {
       await failed('too_many_attempts');
       throw new RateLimitException('Too many attempts on this code. Request a new one.');
     }
@@ -527,10 +539,7 @@ export class MeService {
       presented.length === record.codeHash.length &&
       timingSafeEqual(presented, Buffer.from(record.codeHash));
     if (!matches) {
-      await this.database.db
-        .update(otpCodes)
-        .set({ attempts: record.attempts + 1 })
-        .where(eq(otpCodes.id, record.id));
+      // Already counted by the claim above.
       await failed('wrong_code');
       throw new UnauthenticatedException('That code is not correct.');
     }
@@ -836,6 +845,10 @@ export class MeService {
         registrationNumber: receipts.registrationNumber,
         issuedAt: receipts.issuedAt,
         donationReference: donations.reference,
+        organisationSnapshot: receipts.organisationSnapshot,
+        donorAddress: receipts.donorAddress,
+        donorPanMasked: receipts.donorPanMasked,
+        paymentMode: receipts.paymentMode,
       })
       .from(receipts)
       .innerJoin(donations, eq(donations.id, receipts.donationId))
@@ -853,7 +866,76 @@ export class MeService {
         'No receipt for that donation. A receipt is issued once a payment is confirmed.',
       );
     }
-    return row;
+
+    /*
+      The organisation as the receipt printed it: its own snapshot (0038), or —
+      for a receipt issued before snapshots — the live settings, as its PDF is
+      drawn. Never demo values: the settings rows hold only what was entered.
+    */
+    const { organisationSnapshot, ...receipt } = row;
+    return {
+      ...receipt,
+      organisation:
+        organisationFromSnapshot(organisationSnapshot) ??
+        (await loadLiveOrganisation(this.database)),
+    };
+  }
+
+  /**
+   * The donor's OWN copy of a receipt, as a PDF — the same document the
+   * confirmation email attaches: the payment id, and the donor's address,
+   * masked PAN, email and phone (owner, 2026-11-23). Behind the donor's
+   * session and the same ownership filter as `receipt()`; the copy anyone can
+   * download through the donation's public link stays name-only.
+   */
+  async receiptPdf(
+    donorId: string,
+    donationId: string,
+  ): Promise<{ filename: string; pdf: Buffer }> {
+    const [row] = await this.database.db
+      .select({
+        ...RECEIPT_DOCUMENT_COLUMNS,
+        // The donor's live contact, for a receipt from before 0038 only —
+        // what that receipt's emailed copy has always printed.
+        liveEmail: donors.email,
+        livePhone: donors.phone,
+        liveCity: donors.city,
+        liveState: donors.state,
+      })
+      .from(receipts)
+      .innerJoin(donations, eq(donations.id, receipts.donationId))
+      .leftJoin(donors, eq(donors.id, receipts.donorId))
+      .where(
+        and(
+          eq(receipts.donationId, donationId),
+          eq(receipts.donorId, donorId),
+          eq(donations.donorId, donorId),
+          isNull(receipts.supersededById),
+        ),
+      )
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException(
+        'No receipt for that donation. A receipt is issued once a payment is confirmed.',
+      );
+    }
+
+    const pdf = await renderReceiptPdf(
+      receiptPdfInput('donor', row, {
+        verifyUrl: `${this.config.appPublicUrl}/donation/${row.donationReference}`,
+        liveOrganisation: row.organisationSnapshot
+          ? null
+          : await loadLiveOrganisation(this.database),
+        legacyDonor: {
+          email: row.liveEmail,
+          phone: row.livePhone,
+          place: [row.liveCity, row.liveState].filter(Boolean).join(', ') || null,
+        },
+      }),
+    );
+
+    return { filename: receiptFilename(row.receiptNumber), pdf };
   }
 
   // -------------------------------------------------------------------------

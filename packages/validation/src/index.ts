@@ -17,3 +17,5 @@ export * from './domain/notification-templates.js';
 export * from './domain/reports.js';
 export * from './domain/communications.js';
 export * from './domain/amount-in-words.js';
+export * from './domain/india.js';
+export * from './domain/tax-claims.js';

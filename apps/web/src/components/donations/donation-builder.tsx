@@ -111,6 +111,8 @@ export interface DonationBuilderProps {
    * taking donations.
    */
   preselectSmallestAmount?: boolean;
+  /** Checkout may offer "I want to claim 80G tax relief" (`offers80GNow`). */
+  offers80G?: boolean;
   className?: string;
 }
 
@@ -122,6 +124,7 @@ export function DonationBuilder({
   assurances,
   showCustomAmountSection = true,
   preselectSmallestAmount = false,
+  offers80G = false,
   className,
 }: DonationBuilderProps) {
   const [quantities, setQuantities] = React.useState<Record<string, number>>({});
@@ -133,12 +136,28 @@ export function DonationBuilder({
     preselectSmallestAmount && campaign.status === 'active' ? String(effectivePresets[0]) : '',
   );
   /**
-   * The builder and the checkout are ONE component with two stages, not two
-   * routes. Navigating away and back would lose the basket — and the basket is
-   * client state, because nothing is created on the server until the donor has
-   * said who they are.
+   * The checkout is a DIALOG over this card (owner, 2026-11-27, AGENTS.md §11
+   * item 30), not a route and no longer a second stage that replaced the card:
+   * the basket stays here, on screen behind it, and "Change" simply closes it.
+   *
+   * Mounted on the first "Donate" and kept mounted after, so what the donor
+   * typed survives closing and reopening in this visit — and so its check of
+   * an earlier attempt runs when checkout is reached, never on page load.
    */
-  const [stage, setStage] = React.useState<'build' | 'checkout'>('build');
+  const [checkoutOpen, setCheckoutOpen] = React.useState(false);
+  const [checkoutMounted, setCheckoutMounted] = React.useState(false);
+  /*
+    The Donate button that opened the checkout, so closing it puts the donor
+    back there. Safari does not focus a button when it is clicked, so the
+    dialog cannot learn it from `document.activeElement` (found by the WebKit
+    e2e run, 2026-11-28: Escape left focus nowhere).
+  */
+  const checkoutTrigger = React.useRef<HTMLElement | null>(null);
+  const openCheckout = React.useCallback((event?: React.MouseEvent<HTMLElement>) => {
+    if (event?.currentTarget) checkoutTrigger.current = event.currentTarget;
+    setCheckoutMounted(true);
+    setCheckoutOpen(true);
+  }, []);
 
   /**
    * Which way of giving the donor last chose to work in.
@@ -229,28 +248,6 @@ export function DonationBuilder({
   // From the record only (decision A6: `raised` moves on captured payments).
   const goalReached = !closedState && progress.goal > 0 && progress.raised >= progress.goal;
 
-  /**
-   * MOVE TO THE CHECKOUT WHEN IT OPENS, and back to the products on return.
-   *
-   * The Donate button is in a rail that follows the reader down the page, so it
-   * can be pressed from beside the FAQs. Without this the form would open far
-   * above, off screen, and the press would appear to do nothing. Focus goes to
-   * the form's container so a screen reader starts from the right place too.
-   */
-  const checkoutRef = React.useRef<HTMLDivElement>(null);
-  const previousStage = React.useRef(stage);
-  React.useEffect(() => {
-    if (previousStage.current === stage) return;
-    previousStage.current = stage;
-
-    if (stage === 'checkout') {
-      checkoutRef.current?.scrollIntoView({ block: 'start' });
-      checkoutRef.current?.focus({ preventScroll: true });
-    } else {
-      productsRef.current?.scrollIntoView({ block: 'start' });
-    }
-  }, [stage]);
-
   const customPaise = React.useMemo(() => {
     const parsed = Number.parseFloat(customAmount);
     if (Number.isNaN(parsed) || parsed <= 0) return 0;
@@ -306,8 +303,15 @@ export function DonationBuilder({
       // DISPLAY ONLY. The server recomputes this from database prices and its
       // figure is the one charged.
       displayTotal: total,
+      // Display only, for the checkout's summary; never sent.
+      lines: productLines.map((line) => ({
+        name: line.product.name,
+        quantity: line.quantity,
+        amount: line.product.unitAmount * line.quantity,
+      })),
+      campaignImage: campaign.cover,
     }),
-    [campaign.slug, campaign.title, productLines, customPaise, total],
+    [campaign.slug, campaign.title, campaign.cover, productLines, customPaise, total],
   );
 
   /*
@@ -325,7 +329,7 @@ export function DonationBuilder({
       minimum={MINIMUM_AMOUNT}
       belowMinimum={belowMinimum}
       canContinue={canContinue}
-      onContinue={() => setStage('checkout')}
+      onContinue={openCheckout}
       onQuantityChange={setQuantity}
       onRemoveProduct={(id) => setQuantity(id, 0)}
       onClearAll={() => {
@@ -339,23 +343,6 @@ export function DonationBuilder({
       {...(assurances ? { assurances } : {})}
     />
   );
-
-  if (stage === 'checkout') {
-    return (
-      <div className={className}>
-        {lead}
-        <div
-          id="give"
-          ref={checkoutRef}
-          tabIndex={-1}
-          className={cn('scroll-mt-32 focus:outline-none', lead ? 'mt-8' : null)}
-        >
-          <DonationCheckout selection={checkoutSelection} onBack={() => setStage('build')} />
-        </div>
-        {children}
-      </div>
-    );
-  }
 
   return (
     <div className={cn(donationColumns, className)}>
@@ -519,6 +506,16 @@ export function DonationBuilder({
             renderSummary(railAmountRef)
           )}
         </StickyRail>
+      ) : null}
+
+      {checkoutMounted ? (
+        <DonationCheckout
+          selection={checkoutSelection}
+          open={checkoutOpen}
+          onOpenChange={setCheckoutOpen}
+          offers80G={offers80G}
+          returnFocusTo={checkoutTrigger}
+        />
       ) : null}
     </div>
   );

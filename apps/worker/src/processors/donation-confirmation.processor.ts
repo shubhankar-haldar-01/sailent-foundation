@@ -17,9 +17,12 @@ import {
   ORGANISATION_SETTING_KEYS,
   organisationFromSettings,
   receiptLinesFrom,
+  receiptPdfInput,
   renderReceiptPdf,
   type ReceiptPdfLine,
 } from '@sailent/documents';
+
+import { form10BDDeadline, offers80GFrom, taxDetailsOpen } from '@sailent/validation';
 
 import { sendEmail, type EmailAttachment, type Mailer } from '../lib/email.js';
 import { escapeHtml, rupees } from '../lib/email-parts.js';
@@ -30,7 +33,11 @@ import { donationEmail } from './donation-confirmation-email.js';
 
 export interface DonationConfirmationJob {
   donationId: string;
-  receiptNumber: string;
+  /**
+   * Set by the capture. A retry from the send log may carry only the donation
+   * id; the receipt number is then read from the donation's own receipt.
+   */
+  receiptNumber?: string;
 }
 
 const PAID_ON_DATE = new Intl.DateTimeFormat('en-IN', {
@@ -62,7 +69,8 @@ const PAID_ON_TIME = new Intl.DateTimeFormat('en-IN', {
  * the donation's own, for an older receipt that froze none) rather than the
  * catalogue, so the email agrees with the receipt forever.
  *
- * THE RECEIPT TRAVELS AS A PDF (`lib/receipt-pdf.ts`), the body laid out like
+ * THE RECEIPT TRAVELS AS A PDF (`@sailent/documents`, the donor's own copy:
+ * masked PAN, address, email and phone), the body laid out like
  * a professional receipt email (`donation-confirmation-email.ts`): a guest
  * donor has no account, and this email is their only copy.
  *
@@ -76,7 +84,7 @@ export async function processDonationConfirmation(
   deps: { database: DatabaseClient; mailer: Mailer; appUrl: string },
   logger: Logger,
 ): Promise<{ sent: boolean; reason?: string }> {
-  const { donationId, receiptNumber } = job.data;
+  const { donationId } = job.data;
   const { db } = deps.database;
 
   const [donation] = await db
@@ -95,9 +103,20 @@ export async function processDonationConfirmation(
       programTitle: receipts.programTitle,
       receiptNumber: receipts.receiptNumber,
       receiptDonorName: receipts.donorName,
+      receiptDonorEmail: receipts.donorEmail,
       receiptLines: receipts.lineItems,
       registrationNumber: receipts.registrationNumber,
+      // The 0038 snapshot; null on a receipt issued before it.
+      organisationSnapshot: receipts.organisationSnapshot,
+      donorAddress: receipts.donorAddress,
+      donorPhoneMasked: receipts.donorPhoneMasked,
+      donorPanMasked: receipts.donorPanMasked,
+      paymentMode: receipts.paymentMode,
       issuedAt: receipts.issuedAt,
+      receiptFinancialYear: receipts.financialYear,
+      // Whether THIS donation carries its own 80G PAN (0039) — the flag, never
+      // the ciphertext.
+      taxIdCaptured: donations.taxIdCaptured,
       // The payment id the capture recorded on the receipt (decision A6).
       paymentReference: receipts.paymentReference,
     })
@@ -128,6 +147,17 @@ export async function processDonationConfirmation(
   if (!donation.donorEmail) {
     logger.warn({ donationId }, 'Donation has no donor email; nothing to send');
     return { sent: false, reason: 'no_email' };
+  }
+
+  /*
+    The receipt this confirms. A retry from the send log can carry the
+    donation id alone; it then took `undefined` here and failed. The
+    donation's own receipt is the answer either way.
+  */
+  const receiptNumber = job.data.receiptNumber ?? donation.receiptNumber;
+  if (!receiptNumber) {
+    logger.warn({ donationId }, 'No receipt has been issued for this donation; nothing to confirm');
+    return { sent: false, reason: 'no_receipt' };
   }
 
   const lines = await db
@@ -204,35 +234,76 @@ export async function processDonationConfirmation(
   */
   let pdf: Buffer | null = null;
   if (donation.issuedAt) {
-    const organisationRows = await db
-      .select({ key: settings.key, value: settings.value })
-      .from(settings)
-      .where(inArray(settings.key, [...ORGANISATION_SETTING_KEYS]));
     try {
-      pdf = await renderReceiptPdf({
-        receiptNumber,
-        issuedAt: donation.issuedAt,
-        donor: {
-          name: donation.receiptDonorName ?? (fullName || 'Donor'),
-          // This copy goes privately to the donor; the PDF masks both.
-          email: donation.donorEmail,
-          phone: donation.donorPhone,
-          place: [donation.donorCity, donation.donorState].filter(Boolean).join(', ') || null,
-        },
-        organisation: organisationFromSettings(organisationRows),
-        campaignTitle: donation.campaignTitle,
-        programTitle: donation.programTitle,
-        amount: donation.amount,
-        lines: gift,
-        donationReference: donation.reference,
-        paymentReference: donation.paymentReference,
-        registrationNumber: donation.registrationNumber,
-        verifyUrl: statusUrl,
-      });
+      pdf = await renderReceiptPdf(
+        // The donor's OWN copy: it goes privately to them (the PDF masks the
+        // PAN, email and phone itself).
+        receiptPdfInput(
+          'donor',
+          {
+            receiptNumber,
+            issuedAt: donation.issuedAt,
+            donorName: donation.receiptDonorName ?? (fullName || 'Donor'),
+            donorEmail: donation.receiptDonorEmail ?? donation.donorEmail,
+            campaignTitle: donation.campaignTitle,
+            programTitle: donation.programTitle,
+            amount: donation.amount,
+            lineItems: donation.receiptLines,
+            paymentReference: donation.paymentReference,
+            registrationNumber: donation.registrationNumber,
+            organisationSnapshot: donation.organisationSnapshot,
+            donorAddress: donation.donorAddress,
+            donorPhoneMasked: donation.donorPhoneMasked,
+            donorPanMasked: donation.donorPanMasked,
+            paymentMode: donation.paymentMode,
+            donationReference: donation.reference,
+          },
+          {
+            verifyUrl: statusUrl,
+            // Read only for a receipt from before 0038, which has no snapshot.
+            liveOrganisation: donation.organisationSnapshot
+              ? null
+              : organisationFromSettings(
+                  await db
+                    .select({ key: settings.key, value: settings.value })
+                    .from(settings)
+                    .where(inArray(settings.key, [...ORGANISATION_SETTING_KEYS])),
+                ),
+            legacyDonor: {
+              email: donation.donorEmail,
+              phone: donation.donorPhone,
+              place: [donation.donorCity, donation.donorState].filter(Boolean).join(', ') || null,
+            },
+            fallbackLines: lines,
+          },
+        ),
+      );
     } catch (error) {
       logger.warn({ donationId, err: String(error) }, 'Could not build the receipt PDF');
     }
   }
+
+  /*
+    "CLAIMING 80G? ADD YOUR PAN" (owner, 2026-11-27) — only when one can
+    actually be added: the foundation's 80G registration, as frozen on this
+    receipt, is valid for its year; the donation carries no PAN and its receipt
+    printed none; and the Form 10BD deadline has not passed. A receipt from
+    before 0038 has no snapshot to judge by, so it is not offered.
+  */
+  const snapshot = donation.organisationSnapshot as Parameters<typeof offers80GFrom>[0];
+  const financialYear = donation.receiptFinancialYear;
+  const taxDetails =
+    snapshot &&
+    financialYear !== null &&
+    !donation.taxIdCaptured &&
+    !donation.donorPanMasked &&
+    offers80GFrom(snapshot, financialYear) &&
+    taxDetailsOpen(financialYear)
+      ? {
+          url: `${statusUrl}/claim-80g`,
+          deadline: PAID_ON_DATE.format(form10BDDeadline(financialYear)),
+        }
+      : null;
 
   const email = donationEmail({
     greetingName: donation.donorName || 'there',
@@ -244,6 +315,7 @@ export async function processDonationConfirmation(
     receiptNumber,
     donationReference: donation.reference,
     paymentReference: donation.paymentReference,
+    paymentMode: donation.paymentMode,
     paidOn,
     statusUrl,
     pdfAttached: pdf !== null,
@@ -251,6 +323,7 @@ export async function processDonationConfirmation(
     replyable: deps.mailer.replyTo !== null,
     customMessage:
       rendered && rendered.customised ? { html: rendered.html, text: rendered.text } : null,
+    taxDetails,
   });
 
   const attachments: EmailAttachment[] = [

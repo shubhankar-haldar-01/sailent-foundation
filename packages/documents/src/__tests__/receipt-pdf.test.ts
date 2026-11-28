@@ -4,11 +4,16 @@ import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 
 import {
+  donorAddressLine,
   maskEmail,
+  maskPan,
   maskPhone,
   organisationFromSettings,
+  organisationFromSnapshot,
   type ReceiptPdfOrganisation,
 } from '../organisation.js';
+import { paymentModeLabel } from '../payment-mode.js';
+import { receiptPdfInput, type StoredReceipt } from '../receipt-document.js';
 import { renderReceiptPdf, type ReceiptPdfInput } from '../receipt-pdf.js';
 
 const ORG: ReceiptPdfOrganisation = {
@@ -18,10 +23,13 @@ const ORG: ReceiptPdfOrganisation = {
   phone: null,
   pan: null,
   section80G: null,
+  section80GValidFromAY: null,
+  section80GValidUntilAY: null,
   section12A: null,
 };
 
 const input = (overrides: Partial<ReceiptPdfInput> = {}): ReceiptPdfInput => ({
+  copy: 'donor',
   receiptNumber: 'SFL-2026-000123',
   issuedAt: new Date('2026-11-18T20:45:00.000Z'),
   donor: { name: 'Asha Verma' },
@@ -69,6 +77,11 @@ function drawnText(pdf: Buffer): string {
 /** How a string appears in `drawnText` (WinAnsi bytes as hex; • is 0x95). */
 const hex = (value: string) =>
   Buffer.from(value.replace(/•/g, '\x95'), 'latin1').toString('hex').toUpperCase();
+/**
+ * A string drawn ON ITS OWN, as a label is. "PAN" also appears inside the tax
+ * note's sentence, so a plain search for it would always succeed.
+ */
+const alone = (value: string) => `<${hex(value)}>`;
 
 describe('renderReceiptPdf', () => {
   it('draws an ordinary gift on one A4 page, titled with the receipt number', async () => {
@@ -110,13 +123,114 @@ describe('renderReceiptPdf', () => {
     expect(text).not.toContain(hex('98765'));
   });
 
-  it('carries no contact details or payment id on the copy for a public link', async () => {
-    const text = drawnText(await renderReceiptPdf(input()));
+  it('carries no contact details, address, PAN or payment id on the public copy, whatever is passed', async () => {
+    const text = drawnText(
+      await renderReceiptPdf(
+        input({
+          copy: 'public',
+          donor: {
+            name: 'Asha Verma',
+            email: 'asha.verma@example.org',
+            phone: '+91 98765 43210',
+            place: 'Pune, Maharashtra',
+            address: '14 Lake Road, Pune 411001, Maharashtra',
+            pan: 'ABCDE1234F',
+          },
+          paymentReference: 'pay_TEST123',
+        }),
+      ),
+    );
 
     expect(text).toContain(hex('Asha Verma'));
-    expect(text).not.toContain(hex('Email'));
-    expect(text).not.toContain(hex('Phone'));
-    expect(text).not.toContain(hex('Transaction ID'));
+    expect(text).not.toContain(alone('PAN'));
+    for (const absent of [
+      'Email',
+      'Phone',
+      'Place',
+      'Transaction ID',
+      'pay_TEST123',
+      '14 Lake Road',
+      'ABCDE',
+      'ash•••••',
+    ]) {
+      expect(text).not.toContain(hex(absent));
+    }
+  });
+
+  it('prints the donor’s address and PAN on their own copy, the PAN masked even when given in full', async () => {
+    const text = drawnText(
+      await renderReceiptPdf(
+        input({
+          donor: {
+            name: 'Asha Verma',
+            address: '14 Lake Road, Pune 411001, Maharashtra',
+            pan: 'ABCDE1234F',
+          },
+        }),
+      ),
+    );
+
+    expect(text).toContain(hex('14 Lake Road, Pune 411001,'));
+    expect(text).toContain(alone('PAN'));
+    expect(text).toContain(hex('ABCDE••••F'));
+    expect(text).not.toContain(hex('1234F'));
+    // The address replaces the older "Place" row.
+    expect(text).not.toContain(hex('Place'));
+  });
+
+  it('leaves out a PAN that is not one', async () => {
+    const text = drawnText(
+      await renderReceiptPdf(input({ donor: { name: 'Asha Verma', pan: 'not a pan' } })),
+    );
+    expect(text).not.toContain(alone('PAN'));
+    expect(text).not.toContain(hex('not a pan'));
+  });
+
+  it('prints the mode of payment the receipt recorded', async () => {
+    const text = drawnText(await renderReceiptPdf(input({ paymentMode: 'UPI' })));
+    expect(text).toContain(hex('UPI · Razorpay'));
+    expect(text).toContain(hex('UPI'));
+  });
+
+  it('draws a receipt from before the mode was recorded exactly as before', async () => {
+    const legacy = await renderReceiptPdf(input());
+    const nullMode = await renderReceiptPdf(input({ paymentMode: null }));
+
+    expect(Buffer.compare(legacy, nullMode)).toBe(0);
+    expect(drawnText(legacy)).toContain(hex('Online · Razorpay'));
+  });
+
+  it('fits a fully filled receipt for an ordinary gift on one page', async () => {
+    const pdf = await PDFDocument.load(
+      await renderReceiptPdf(
+        input({
+          organisation: {
+            ...ORG,
+            addressLine: '12 Gandhi Road, Meena Bazar, Motihari 845401, Bihar',
+            email: 'help@example.org',
+            phone: '+91 88514 40681',
+            pan: 'AAATS1234F',
+            section80G: 'AAATS1234FF20214',
+            section80GValidFromAY: '2022-23',
+            section80GValidUntilAY: '2026-27',
+            section12A: 'AAATS1234FE20214',
+          },
+          registrationNumber: 'REG/2019/42',
+          donor: {
+            name: 'Asha Verma',
+            email: 'asha.verma@example.org',
+            phone: '+91 98765 43210',
+            address:
+              'Flat 4B, Lakeview Apartments, 14 Lake Road, Koregaon Park, Pune 411001, Maharashtra',
+            pan: 'ABCDE1234F',
+          },
+          paymentReference: 'pay_TEST123',
+          paymentMode: 'Net banking',
+        }),
+      ),
+    );
+
+    expect(pdf.getPageCount()).toBe(1);
   });
 
   it('shows the organisation’s registrations only when they were entered', async () => {
@@ -138,6 +252,53 @@ describe('renderReceiptPdf', () => {
     expect(withNumbers).not.toContain(hex('12A REGISTRATION'));
   });
 
+  describe('the 80G validity, as the approval order words it (owner, 2026-11-23)', () => {
+    const withValidity = (from: string | null, until: string | null, number = 'AAATS1234FF20214') =>
+      renderReceiptPdf(
+        input({
+          organisation: {
+            ...ORG,
+            section80G: number,
+            section80GValidFromAY: from,
+            section80GValidUntilAY: until,
+          },
+        }),
+      ).then(drawnText);
+
+    it('prints both assessment years beside the number', async () => {
+      const text = await withValidity('2022-23', '2026-27');
+      expect(text).toContain(hex('AAATS1234FF20214'));
+      // Wrapped to the cell, so the words are checked.
+      for (const part of ['Valid', 'AY', '2022-23', '2026-27']) expect(text).toContain(hex(part));
+    });
+
+    it('prints only the end when only the end was entered', async () => {
+      const text = await withValidity(null, '2026-27');
+      expect(text).toContain(hex('until'));
+      expect(text).toContain(hex('2026-27'));
+    });
+
+    it('prints no validity when none was entered', async () => {
+      const text = await withValidity(null, null);
+      expect(text).not.toContain(hex('Valid'));
+    });
+
+    it('prints no validity without an 80G number to belong to', async () => {
+      const text = drawnText(
+        await renderReceiptPdf(
+          input({
+            organisation: {
+              ...ORG,
+              section80GValidFromAY: '2022-23',
+              section80GValidUntilAY: '2026-27',
+            },
+          }),
+        ),
+      );
+      expect(text).not.toContain(hex('2026-27'));
+    });
+  });
+
   it('says a receipt, never a certificate, and claims nothing that is not a record', async () => {
     const text = drawnText(await renderReceiptPdf(input()));
 
@@ -146,7 +307,8 @@ describe('renderReceiptPdf', () => {
     for (const word of ['tax-exemption', '80G,', '10BE', '10BD']) {
       expect(text).toContain(hex(word));
     }
-    for (const claim of ['Non-corpus', 'valid till', 'Authorised signatory', 'charges']) {
+    // The case drawn, not lower case: the bytes are compared exactly.
+    for (const claim of ['Non-corpus', 'Authorised signatory', 'charges', 'Corpus']) {
       expect(text).not.toContain(hex(claim));
     }
   });
@@ -213,8 +375,150 @@ describe('organisationFromSettings', () => {
       phone: null,
       pan: 'AAATS1234F',
       section80G: null,
+      section80GValidFromAY: null,
+      section80GValidUntilAY: null,
       section12A: null,
     });
+  });
+});
+
+describe('organisationFromSnapshot', () => {
+  it('reads the snapshot a receipt stored, tolerantly', () => {
+    expect(
+      organisationFromSnapshot({
+        name: 'Sailent Foundation Trust',
+        pan: 'AAATS1234F',
+        section80G: 'AAATS1234FF20214',
+        section80GValidUntilAY: '2026-27',
+        addressLine: 42,
+      }),
+    ).toEqual({
+      ...ORG,
+      name: 'Sailent Foundation Trust',
+      pan: 'AAATS1234F',
+      section80G: 'AAATS1234FF20214',
+      section80GValidUntilAY: '2026-27',
+    });
+  });
+
+  it('gives null for a receipt with no snapshot, so it is drawn live as before', () => {
+    expect(organisationFromSnapshot(null)).toBeNull();
+    expect(organisationFromSnapshot({})).toBeNull();
+    expect(organisationFromSnapshot('text')).toBeNull();
+  });
+});
+
+describe('receiptPdfInput', () => {
+  const stored: StoredReceipt = {
+    receiptNumber: 'SFL-2026-000123',
+    issuedAt: new Date('2026-11-18T20:45:00.000Z'),
+    donorName: 'Asha Verma',
+    donorEmail: 'asha.verma@example.org',
+    campaignTitle: 'School kits',
+    programTitle: 'Education',
+    amount: 100_000,
+    lineItems: [
+      {
+        itemName: 'School kit',
+        itemType: 'product',
+        quantity: 1,
+        unitPrice: 100_000,
+        totalPrice: 100_000,
+      },
+    ],
+    paymentReference: 'pay_TEST123',
+    registrationNumber: 'REG/2019/42',
+    organisationSnapshot: { name: 'Sailent Foundation (as issued)', pan: 'AAATS1234F' },
+    donorAddress: '14 Lake Road, Pune 411001, Maharashtra',
+    donorPhoneMasked: '+91 •••••• 3210',
+    donorPanMasked: 'ABCDE••••F',
+    paymentMode: 'UPI',
+    donationReference: 'DON-7K2MPQ4X',
+  };
+  const live: ReceiptPdfOrganisation = { ...ORG, name: 'Sailent Foundation (renamed later)' };
+
+  it('draws a snapshot receipt from its own columns only, whatever the settings say now', () => {
+    const result = receiptPdfInput('donor', stored, {
+      verifyUrl: null,
+      liveOrganisation: live,
+      legacyDonor: { email: 'new@example.org', place: 'Mumbai' },
+    });
+
+    expect(result.organisation.name).toBe('Sailent Foundation (as issued)');
+    expect(result.donor).toEqual({
+      name: 'Asha Verma',
+      email: 'asha.verma@example.org',
+      phone: '+91 •••••• 3210',
+      address: '14 Lake Road, Pune 411001, Maharashtra',
+      pan: 'ABCDE••••F',
+    });
+    expect(result.paymentMode).toBe('UPI');
+  });
+
+  it('draws a receipt from before snapshots from the live settings, as before', () => {
+    const legacy: StoredReceipt = {
+      ...stored,
+      organisationSnapshot: null,
+      donorAddress: null,
+      donorPhoneMasked: null,
+      donorPanMasked: null,
+      paymentMode: null,
+    };
+    const result = receiptPdfInput('donor', legacy, {
+      verifyUrl: null,
+      liveOrganisation: live,
+      legacyDonor: { email: 'asha.verma@example.org', phone: '+91 98765 43210', place: 'Pune' },
+    });
+
+    expect(result.organisation.name).toBe('Sailent Foundation (renamed later)');
+    expect(result.donor).toEqual({
+      name: 'Asha Verma',
+      email: 'asha.verma@example.org',
+      phone: '+91 98765 43210',
+      place: 'Pune',
+    });
+    expect(result.paymentMode).toBeNull();
+  });
+});
+
+describe('maskPan', () => {
+  it.each([
+    ['ABCDE1234F', 'ABCDE••••F'],
+    [' abcde1234f ', 'ABCDE••••F'],
+    ['ABCDE••••F', 'ABCDE••••F'],
+    ['ABCDE12345', null],
+    ['', null],
+    [null, null],
+  ])('maskPan(%s) → %s', (value, masked) => {
+    expect(maskPan(value)).toBe(masked);
+  });
+});
+
+describe('paymentModeLabel', () => {
+  it.each([
+    ['upi', 'UPI'],
+    ['card', 'Card'],
+    ['netbanking', 'Net banking'],
+    ['wallet', 'Wallet'],
+    ['emandate', 'Online'],
+    [null, 'Online'],
+  ])('paymentModeLabel(%s) → %s', (method, label) => {
+    expect(paymentModeLabel(method)).toBe(label);
+  });
+});
+
+describe('donorAddressLine', () => {
+  it('writes the address as one line, leaving out what is empty', () => {
+    expect(
+      donorAddressLine({
+        line1: '14 Lake Road',
+        line2: ' ',
+        city: 'Pune',
+        postalCode: '411001',
+        state: 'Maharashtra',
+      }),
+    ).toBe('14 Lake Road, Pune 411001, Maharashtra');
+    expect(donorAddressLine({})).toBeNull();
   });
 });
 

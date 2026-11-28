@@ -9,20 +9,24 @@ import {
   donors,
   payments,
   products,
+  receipts,
   type DatabaseClient,
 } from '@sailent/database';
 import {
   acceptsDonations,
   hasEnded,
   donationType,
+  indianFinancialYearOf,
   normaliseEmail,
   summariseDonation,
   validateDonationComposition,
   type CampaignStatus,
   type DonationProductLine,
+  type TaxClaim,
 } from '@sailent/validation';
 
 import { DATABASE } from '../database/database.module.js';
+import { DonationTaxClaimsService } from './donation-tax-claims.service.js';
 import { RazorpayClient } from './razorpay.client.js';
 import {
   ConflictException,
@@ -48,6 +52,8 @@ export interface CreateDonationInput {
     anonymous?: boolean;
     message?: string;
   };
+  /** The 80G claim, when the donor chose to make one (owner, 2026-11-27). */
+  taxClaim?: TaxClaim;
   source?: string;
   ipCountry?: string;
 }
@@ -91,6 +97,7 @@ export class DonationsService {
   constructor(
     @Inject(DATABASE) private readonly database: DatabaseClient,
     private readonly razorpay: RazorpayClient,
+    private readonly taxClaims: DonationTaxClaimsService,
   ) {}
 
   async create(input: CreateDonationInput) {
@@ -113,6 +120,31 @@ export class DonationsService {
     // THE authority on the amount. The same function the donation page uses to
     // show a total, run again here over prices read from the database.
     const summary = summariseDonation(lines, customAmount);
+
+    /*
+      THE 80G CLAIM, when the donor made one (owner, 2026-11-27). Checked and
+      ENCRYPTED before the transaction opens: a claim the foundation cannot
+      accept, or a server with no encryption key, refuses the whole request
+      with nothing written — never a donation with the PAN quietly dropped.
+      Stored on the donation only; `upsertDonor` below never sees it.
+    */
+    let taxColumns: ReturnType<DonationTaxClaimsService['columnsFor']> | Record<string, never> = {};
+    if (input.taxClaim) {
+      if (!(await this.taxClaims.offers80G(indianFinancialYearOf(new Date())))) {
+        throw new ValidationException(
+          [
+            {
+              field: 'taxClaim',
+              code: 'not_offered',
+              message:
+                'We can’t accept an 80G claim right now. Turn off “I want to claim 80G tax relief” to continue.',
+            },
+          ],
+          'We can’t accept an 80G claim right now.',
+        );
+      }
+      taxColumns = this.taxClaims.columnsFor(input.taxClaim, 'checkout', input.donor.name);
+    }
 
     /**
      * The whole creation is one transaction.
@@ -145,6 +177,7 @@ export class DonationsService {
           donorMessage: input.donor.message ?? null,
           source: input.source ?? 'web',
           ipCountry: input.ipCountry ?? null,
+          ...taxColumns,
         })
         .returning();
 
@@ -268,14 +301,41 @@ export class DonationsService {
         campaignSlug: campaigns.slug,
         campaignTitle: campaigns.title,
         donorName: donors.firstName,
+        // For the 80G claim's state only; none of these is returned as is.
+        taxIdCaptured: donations.taxIdCaptured,
+        donationDate: donations.donationDate,
+        receiptFinancialYear: receipts.financialYear,
+        receiptHasPan: sql<boolean>`${receipts.donorPanMasked} IS NOT NULL`,
       })
       .from(donations)
       .leftJoin(campaigns, eq(campaigns.id, donations.campaignId))
       .leftJoin(donors, eq(donors.id, donations.donorId))
+      .leftJoin(receipts, eq(receipts.id, donations.receiptId))
       .where(eq(donations.reference, reference))
       .limit(1);
 
     if (!row) throw new NotFoundException('Donation');
+
+    const { taxIdCaptured, donationDate, receiptFinancialYear, receiptHasPan, ...donation } = row;
+    /*
+      The 80G claim's state, for a paid donation (owner, 2026-11-27): whether
+      this donation carries a PAN, and whether one can still be added from its
+      page. Facts about THIS donation only — the holder of a donation link
+      learns nothing about the donor's profile — and never the PAN itself.
+    */
+    const taxDetails =
+      row.status === 'successful'
+        ? await this.taxClaims.statusFor({
+            status: row.status,
+            taxIdCaptured,
+            receiptHasPan,
+            financialYear: DonationTaxClaimsService.financialYearOf({
+              receiptFinancialYear,
+              completedAt: row.completedAt,
+              donationDate,
+            }),
+          })
+        : null;
 
     const items = await this.database.db
       .select({
@@ -288,7 +348,7 @@ export class DonationsService {
       .from(donationItems)
       .where(eq(donationItems.donationId, row.id));
 
-    return { ...row, items };
+    return { ...donation, items, taxDetails };
   }
 
   // -------------------------------------------------------------------------

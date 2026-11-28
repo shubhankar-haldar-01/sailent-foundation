@@ -15,9 +15,7 @@ import {
   listMedia,
   type AdminEvent,
   type AdminMedia,
-  type AdminProgram,
   type EventTransitions,
-  type Paginated,
 } from '@/lib/admin/api';
 import { currentActor, can } from '@/lib/auth/session';
 
@@ -48,9 +46,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     throw error;
   }
 
-  const [transitions, programs, mediaOptions] = await Promise.all([
+  const [transitions, mediaOptions] = await Promise.all([
     adminFetch<EventTransitions>('admin/events/transitions'),
-    adminFetch<Paginated<AdminProgram>>('admin/programs', { query: { status: 'all', limit: 100 } }),
     can(actor, 'media.read')
       ? listMedia({ visibility: 'public', limit: 100 })
           .then((res) => res.items)
@@ -117,11 +114,11 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
           <CardHeader className="border-border border-b pb-4">
             <CardTitle className="text-base font-semibold">Event configuration & details</CardTitle>
             <p className="text-caption text-muted-foreground mt-1">
-              Title, date, start/end time, physical venue, and program linkage.
+              Title, date, start/end time and physical venue.
             </p>
           </CardHeader>
           <CardContent className="p-6">
-            <EventForm event={event} programs={programs.items} mediaOptions={mediaOptions} />
+            <EventForm event={event} mediaOptions={mediaOptions} />
           </CardContent>
         </Card>
 

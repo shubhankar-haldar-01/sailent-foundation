@@ -122,3 +122,10 @@ export function maskTaxId(plaintext: string | null | undefined): string | null {
 
 /** The associated-data label for the donor tax id column. */
 export const TAX_ID_CONTEXT = 'donors.tax_id_number';
+
+/**
+ * The associated-data label for a donation's own 80G PAN (0039). Different
+ * from the donor column's, so a value copied from one column to the other
+ * does not decrypt.
+ */
+export const DONATION_TAX_ID_CONTEXT = 'donations.tax_id_number';

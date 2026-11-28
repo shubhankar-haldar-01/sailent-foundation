@@ -107,7 +107,12 @@ async function uploadMediaFile(
 }
 
 export interface CoverImagePickerProps {
-  name?: string;
+  /**
+   * The hidden field that submits the chosen image's URL. `null` submits
+   * nothing: the caller records the choice itself through `onSelect` (the
+   * blog stores a media ID, not a URL).
+   */
+  name?: string | null;
   label?: string;
   hint?: string;
   value?: string | null;
@@ -155,7 +160,9 @@ export function CoverImagePicker({
     setAllOptions((prev) => {
       const existingIds = new Set(prev.map((o) => o.id));
       const newItems = options.filter((o) => !existingIds.has(o.id));
-      return [...newItems, ...prev];
+      // Unchanged when there is nothing new, so a fresh-but-equal `options`
+      // array does not re-render (and re-sync) the picker for nothing.
+      return newItems.length === 0 ? prev : [...newItems, ...prev];
     });
   }, [options]);
 
@@ -205,9 +212,29 @@ export function CoverImagePicker({
   const [selectedCover, setSelectedCover] = React.useState<AdminMedia | null>(initialSelected);
   const [modalSelected, setModalSelected] = React.useState<AdminMedia | null>(initialSelected);
 
-  // Keep selectedCover in sync if parent value prop changes
+  /*
+    FOLLOW THE PARENT'S VALUE ONLY WHEN THE VALUE CHANGES.
+
+    This used to re-run on every change to the option list too — and both
+    uploads add the new image to that list, so the moment an upload finished
+    the selection was put back to the value the form had loaded with: on a
+    product (or any form editing a saved cover) "Upload from device" stored the
+    file and then showed, and submitted, the old image or none. When only the
+    options change, the one thing worth doing is swapping the placeholder for
+    the library's own record of the same URL (its alt text and size).
+  */
+  const syncedValue = React.useRef(value);
   React.useEffect(() => {
     if (value === undefined) return;
+    if (value === syncedValue.current) {
+      setSelectedCover((current) =>
+        current?.id === 'current-cover' && current.url === value
+          ? (allOptions.find((item) => item.url === value) ?? current)
+          : current,
+      );
+      return;
+    }
+    syncedValue.current = value;
     if (!value) {
       setSelectedCover(null);
     } else {
@@ -372,20 +399,25 @@ export function CoverImagePicker({
 
   return (
     <div className="space-y-3">
-      <div>
-        <label className="text-body-sm text-foreground block font-medium">
-          {label}
-          {required ? (
-            <span className="text-destructive ml-0.5" aria-hidden="true">
-              *
-            </span>
+      {/* Left out when the caller titles the section itself (the product form's boxed heading). */}
+      {label || hint ? (
+        <div>
+          {label ? (
+            <label className="text-body-sm text-foreground block font-medium">
+              {label}
+              {required ? (
+                <span className="text-destructive ml-0.5" aria-hidden="true">
+                  *
+                </span>
+              ) : null}
+            </label>
           ) : null}
-        </label>
-        {hint ? <p className="text-caption text-muted-foreground mt-0.5">{hint}</p> : null}
-      </div>
+          {hint ? <p className="text-caption text-muted-foreground mt-0.5">{hint}</p> : null}
+        </div>
+      ) : null}
 
       {/* Hidden input to pass coverImage URL to form submission */}
-      <input type="hidden" name={name} value={selectedCover?.url ?? ''} />
+      {name ? <input type="hidden" name={name} value={selectedCover?.url ?? ''} /> : null}
       {required ? (
         <input
           tabIndex={-1}
@@ -420,7 +452,7 @@ export function CoverImagePicker({
 
       {/* Selected Cover Display */}
       {selectedCover && selectedCover.url ? (
-        <div className="border-border bg-surface shadow-xs flex flex-col items-start gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
+        <div className="border-border bg-surface shadow-xs flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={selectedCover.url}
@@ -428,12 +460,13 @@ export function CoverImagePicker({
             className="border-border aspect-[16/10] h-24 w-full shrink-0 rounded-lg border object-cover sm:w-36"
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-2">
+            {/* Wraps as a whole: the size never breaks away from its "px". */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge variant="neutral" className="text-xs">
                 {activeBadge}
               </Badge>
               {selectedCover.width && selectedCover.height ? (
-                <span className="text-caption text-muted-foreground">
+                <span className="text-caption text-muted-foreground whitespace-nowrap tabular-nums">
                   {selectedCover.width} × {selectedCover.height} px
                 </span>
               ) : null}
@@ -488,34 +521,43 @@ export function CoverImagePicker({
         </div>
       )}
 
-      {/* Action buttons: choose from library or upload from local device */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => openModal(false)}
-          className="gap-2 font-medium"
-        >
-          <Plus className="text-primary size-4" />
-          <span>Choose from media library</span>
-        </Button>
+      {/*
+        Action buttons: choose from the library or upload from this device.
+        ONE ROW OF TWO EQUAL BUTTONS wherever the picker has room (a container
+        query, because the picker sits in columns of very different widths —
+        the product form's is 428px at 1440px), stacked full width below that,
+        on a phone. Capped so they do not stretch across a wide form. The
+        labels are short enough to share that narrow column.
+      */}
+      <div className="@container pt-1">
+        <div className="@[22rem]:grid-cols-2 grid max-w-md grid-cols-1 gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => openModal(false)}
+            className="w-full gap-2 whitespace-nowrap font-medium"
+          >
+            <Plus className="text-primary size-4 shrink-0" aria-hidden="true" />
+            <span>Choose from library</span>
+          </Button>
 
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isUploading}
-          className="gap-2 font-medium"
-        >
-          {isUploading ? (
-            <Spinner className="text-primary size-4" />
-          ) : (
-            <Upload className="text-primary size-4" />
-          )}
-          <span>{isUploading ? 'Uploading photo…' : 'Upload photo from device'}</span>
-        </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="w-full gap-2 whitespace-nowrap font-medium"
+          >
+            {isUploading ? (
+              <Spinner className="text-primary size-4 shrink-0" />
+            ) : (
+              <Upload className="text-primary size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{isUploading ? 'Uploading…' : 'Upload from device'}</span>
+          </Button>
+        </div>
       </div>
 
       {uploadError ? <p className="text-destructive text-xs font-medium">{uploadError}</p> : null}

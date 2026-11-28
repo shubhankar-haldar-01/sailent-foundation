@@ -85,7 +85,7 @@ export function MyAccountNavSlot() {
   if (pathname === '/dashboard') return null;
 
   return (
-    <div className="mb-5 lg:hidden">
+    <div className="mb-5 lg:hidden print:hidden">
       <MyAccountNavCard />
     </div>
   );

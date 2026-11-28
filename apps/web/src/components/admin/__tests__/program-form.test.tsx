@@ -57,8 +57,8 @@ describe('ProgramForm', () => {
 
     // 6. Upload image (mandatory)
     expect(screen.getByText(/Upload image/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Choose from media library/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Upload photo from device/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Choose from library/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload from device/i })).toBeInTheDocument();
 
     // Verify hidden input exists for coverImage
     const hiddenCover = container.querySelector('input[type="hidden"][name="coverImage"]');

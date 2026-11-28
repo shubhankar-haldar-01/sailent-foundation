@@ -16,6 +16,9 @@ export interface ReceiptPdfOrganisation {
   phone: string | null;
   pan: string | null;
   section80G: string | null;
+  /** The 80G approval's validity, as assessment years ("2022-23"), when entered. */
+  section80GValidFromAY: string | null;
+  section80GValidUntilAY: string | null;
   section12A: string | null;
 }
 
@@ -55,8 +58,63 @@ export function organisationFromSettings(
     phone: text(contact.phone),
     pan: text(registration.pan),
     section80G: text(registration.section80G),
+    section80GValidFromAY: text(registration.section80GValidFromAY),
+    section80GValidUntilAY: text(registration.section80GValidUntilAY),
     section12A: text(registration.section12A),
   };
+}
+
+/**
+ * The organisation as it stood when a receipt was issued — the snapshot the
+ * capture stores on the receipt (migration 0038) — or null for a receipt from
+ * before snapshots, which is then drawn from the live settings as it always
+ * was. Read tolerantly: a field that is missing or not text is simply absent.
+ */
+export function organisationFromSnapshot(value: unknown): ReceiptPdfOrganisation | null {
+  const snapshot = record(value);
+  const name = text(snapshot.name);
+  if (!name) return null;
+  return {
+    name,
+    addressLine: text(snapshot.addressLine),
+    email: text(snapshot.email),
+    phone: text(snapshot.phone),
+    pan: text(snapshot.pan),
+    section80G: text(snapshot.section80G),
+    section80GValidFromAY: text(snapshot.section80GValidFromAY),
+    section80GValidUntilAY: text(snapshot.section80GValidUntilAY),
+    section12A: text(snapshot.section12A),
+  };
+}
+
+/**
+ * A PAN as a receipt prints it (owner, 2026-11-23): the first five letters and
+ * the last, `ABCDE1234F` → `ABCDE••••F`. An already-masked PAN is returned as
+ * it is; anything that is not a PAN gives null, so a stray value is never
+ * printed. No digit survives — which is what the database's own check on
+ * `receipts.donor_pan_masked` also insists on.
+ */
+export function maskPan(value: string | null | undefined): string | null {
+  const pan = (value ?? '').trim().toUpperCase();
+  if (/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return `${pan.slice(0, 5)}••••${pan.slice(9)}`;
+  if (/^[A-Z]{5}•{4}[A-Z]$/.test(pan)) return pan;
+  return null;
+}
+
+/** A donor's postal address as one line, the way the organisation's is written; or null. */
+export function donorAddressLine(address: {
+  line1?: string | null;
+  line2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+}): string | null {
+  const cityLine = [text(address.city), text(address.postalCode)].filter(Boolean).join(' ');
+  return (
+    [text(address.line1), text(address.line2), cityLine || null, text(address.state)]
+      .filter(Boolean)
+      .join(', ') || null
+  );
 }
 
 /**

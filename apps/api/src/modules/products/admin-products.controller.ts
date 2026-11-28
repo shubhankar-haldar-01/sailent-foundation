@@ -31,13 +31,18 @@ import {
   Sensitive,
 } from '../../common/decorators/permissions.decorator.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
-import { CampaignProductsService } from './campaign-products.service.js';
+import {
+  CampaignProductsService,
+  type AddCampaignProductInput,
+} from './campaign-products.service.js';
 import { ProductsService } from './products.service.js';
 import {
   AddCampaignProductDto,
+  AddCampaignProductsBatchDto,
   CreateProductDto,
   ProductStatusDto,
   addCampaignProductSchema,
+  addCampaignProductsBatchSchema,
   adjustProvidedSchema,
   campaignIdOnlyParam,
   campaignProductParams,
@@ -68,10 +73,13 @@ import { requestClientIp } from '../../common/security/internal-request.js';
  * TWO ROUTES ARE `@Sensitive()`, requiring a re-authentication within the last
  * five minutes:
  *
- *   • Archiving a catalogue product — it withdraws the product from every
- *     future campaign at once.
  *   • Correcting a provided quantity by hand — it edits a number that is
  *     supposed to be a consequence of money received.
+ *   • `DELETE products/:id`, which always refuses (409) and points at archiving.
+ *
+ * Archiving a catalogue product ("Delete" in the admin) was sensitive until
+ * 2026-11-23, when the owner made it a direct action: it is reversible, needs
+ * `product.archive`, and is audited as critical.
  *
  * Adding a product to a campaign is deliberately NOT sensitive. It is the
  * routine act of this phase, done many times a week, and a password prompt on
@@ -169,7 +177,7 @@ export class AdminProductsController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Activate or deactivate a catalogue product',
-    description: `Permitted transitions: ${JSON.stringify(PRODUCT_TRANSITIONS)}. Archiving goes through its own route because it requires re-authentication.`,
+    description: `Permitted transitions: ${JSON.stringify(PRODUCT_TRANSITIONS)}. Archiving goes through its own route because it needs \`product.archive\` rather than \`product.activate\`.`,
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: ProductStatusDto })
@@ -189,14 +197,19 @@ export class AdminProductsController {
     );
   }
 
+  /*
+    NOT @Sensitive, and no reason required (owner, 2026-11-23): "Delete" on the
+    product page acts at once, after the page's own confirmation dialog. It is
+    reversible (restore as inactive), needs `product.archive`, and is audited
+    as critical. The reason is still recorded when a caller sends one.
+  */
   @RequirePermission('product.archive')
-  @Sensitive()
   @Post('products/:id/archive')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Archive a catalogue product',
     description:
-      'Retires the product everywhere. Nothing is deleted: donations that cite it keep resolving, and campaigns that offered it keep their record. Refused while a live campaign still offers it — that is a decision to make campaign by campaign.',
+      'Retires the product everywhere. Nothing is deleted: donations that cite it keep resolving, and campaigns that offered it keep their record. Refused while a live campaign still offers it — that is a decision to make campaign by campaign. No re-authentication and no reason required; an optional reason is kept in the audit log.',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'A live campaign still offers this product' })
@@ -265,6 +278,38 @@ export class AdminProductsController {
     @Req() request: Request,
   ) {
     return this.campaignProducts.add(params.campaignId, body, actor, this.context(request));
+  }
+
+  /*
+    The same permission as adding one, and for the same reason NOT
+    @Sensitive: ticking three products and pressing one button is the routine
+    act done three times, not a riskier one.
+  */
+  @RequirePermission('campaign_product.add')
+  @Post('campaigns/:campaignId/products/batch')
+  @ApiOperation({
+    summary: 'Offer several catalogue products on this campaign at once',
+    description:
+      'Each item takes the same fields, and is held to the same rules, as adding one product. All or nothing, in one transaction: any refusal adds none of them. Refusals name the row by index (`items.2.targetQuantity`): 422 for an invalid item, a product named twice, or a product that does not exist or is not active; 409 for a product this campaign already offers (or that someone added while this ran). One audit entry per product, after the commit. Answers `{ items }`, the offers in request order.',
+  })
+  @ApiParam({ name: 'campaignId', format: 'uuid' })
+  @ApiBody({ type: AddCampaignProductsBatchDto })
+  @ApiResponse({ status: 201, description: 'All added' })
+  @ApiResponse({ status: 409, description: 'This campaign already offers one of them; none added' })
+  @ApiResponse({ status: 422, description: 'An item is not valid; none added' })
+  addCampaignProducts(
+    @Param(new ZodValidationPipe(campaignIdOnlyParam)) params: { campaignId: string },
+    @Body(new ZodValidationPipe(addCampaignProductsBatchSchema))
+    body: { items: AddCampaignProductInput[] },
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() request: Request,
+  ) {
+    return this.campaignProducts.addMany(
+      params.campaignId,
+      body.items,
+      actor,
+      this.context(request),
+    );
   }
 
   @RequirePermission('campaign_product.update')

@@ -130,7 +130,6 @@ export function CampaignShowcase({
                 <CampaignCard
                   campaign={campaign}
                   className="w-full"
-                  showStatus
                   {...(viewer
                     ? {
                         save: {

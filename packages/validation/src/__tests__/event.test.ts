@@ -6,6 +6,7 @@ import {
   EVENT_PUBLISH_TRANSITIONS,
   canTransitionEventLifecycle,
   canTransitionEventPublish,
+  gateWindow,
   holdsSeat,
   isPassAdmitted,
   parsePassCode,
@@ -232,5 +233,103 @@ describe('entry passes', () => {
     expect(isPassAdmitted(legacy, legacy.attendees[1]!)).toBe(true);
     const pending = { status: 'registered', attendees: [{ fullName: 'Asha' }] };
     expect(isPassAdmitted(pending, pending.attendees[0]!)).toBe(false);
+  });
+});
+
+/** The gate's admission window (owner, 2026-11-28). */
+describe('gateWindow', () => {
+  // An event at 10:00 am India time on 1 December 2026 (04:30 UTC), ending at 4:00 pm.
+  const event = {
+    status: 'published',
+    lifecycle: 'open',
+    startDate: '2026-12-01T04:30:00.000Z',
+    endDate: '2026-12-01T10:30:00.000Z',
+  };
+  const at = (iso: string) => new Date(iso);
+
+  it('opens two hours before the start, and not a minute earlier', () => {
+    // 07:59 and 08:00 am IST.
+    expect(gateWindow(event, at('2026-12-01T02:29:00.000Z')).open).toBe(false);
+    expect(gateWindow(event, at('2026-12-01T02:30:00.000Z')).open).toBe(true);
+  });
+
+  it('says when it opens: the time on the same day, the date and time before', () => {
+    const sameDay = gateWindow(event, at('2026-12-01T01:00:00.000Z')); // 6:30 am IST
+    expect(sameDay).toMatchObject({ open: false, reason: 'not_yet' });
+    expect(sameDay.open === false && sameDay.message).toMatch(
+      /^Scanning opens at 8:00 [ap]m IST, two hours before the start\.$/i,
+    );
+
+    const dayBefore = gateWindow(event, at('2026-11-30T06:00:00.000Z'));
+    expect(dayBefore.open === false && dayBefore.message).toMatch(
+      /^Scanning opens on 1 December at 8:00 [ap]m IST, two hours before the start\.$/i,
+    );
+  });
+
+  it('names the year when it is not this one: the same date a year away is not today', () => {
+    // 5 December 2026, 9:00 am IST — and an event on 5 December 2027 at 10:00 am.
+    const now = at('2026-12-05T03:30:00.000Z');
+    const nextYear = gateWindow(
+      { ...event, startDate: '2027-12-05T04:30:00.000Z', endDate: null },
+      now,
+    );
+    expect(nextYear.open === false && nextYear.message).toMatch(
+      /^Scanning opens on 5 December 2027 at 8:00 [ap]m IST, two hours before the start\.$/i,
+    );
+
+    const lastYear = gateWindow(
+      { ...event, startDate: '2025-12-01T04:30:00.000Z', endDate: null },
+      now,
+    );
+    expect(lastYear.open === false && lastYear.message).toBe(
+      'Scanning has closed: this event ended on 1 December 2025.',
+    );
+  });
+
+  it('stays open after the end time, until the end of that day in India', () => {
+    // 11:59 pm IST on 1 December: open; 00:00 on 2 December: closed.
+    expect(gateWindow(event, at('2026-12-01T18:29:00.000Z')).open).toBe(true);
+    const next = gateWindow(event, at('2026-12-01T18:30:00.000Z'));
+    expect(next).toMatchObject({ open: false, reason: 'over' });
+    expect(next.open === false && next.message).toBe(
+      'Scanning has closed: this event ended on 1 December.',
+    );
+  });
+
+  it('keeps a multi-day event open through its last day', () => {
+    const festival = { ...event, endDate: '2026-12-03T10:30:00.000Z' };
+    expect(gateWindow(festival, at('2026-12-02T12:00:00.000Z')).open).toBe(true);
+    expect(gateWindow(festival, at('2026-12-03T18:29:00.000Z')).open).toBe(true);
+    expect(gateWindow(festival, at('2026-12-03T18:30:00.000Z')).open).toBe(false);
+  });
+
+  it('uses the start date when there is no end date', () => {
+    const noEnd = { ...event, endDate: null };
+    expect(gateWindow(noEnd, at('2026-12-01T18:29:00.000Z')).open).toBe(true);
+    expect(gateWindow(noEnd, at('2026-12-01T18:30:00.000Z')).open).toBe(false);
+  });
+
+  it('never opens for a cancelled, completed or unpublished event', () => {
+    const during = at('2026-12-01T05:00:00.000Z');
+    expect(gateWindow({ ...event, lifecycle: 'cancelled' }, during)).toMatchObject({
+      open: false,
+      reason: 'cancelled',
+      message: 'This event has been cancelled. Entry denied.',
+    });
+    expect(gateWindow({ ...event, lifecycle: 'completed' }, during)).toMatchObject({
+      open: false,
+      reason: 'completed',
+    });
+    expect(gateWindow({ ...event, status: 'draft' }, during)).toMatchObject({
+      open: false,
+      reason: 'not_published',
+    });
+    expect(gateWindow({ ...event, status: 'archived' }, during)).toMatchObject({ open: false });
+  });
+
+  it('still opens for a full or closed event: booking has stopped, the gate has not', () => {
+    const during = at('2026-12-01T05:00:00.000Z');
+    expect(gateWindow({ ...event, lifecycle: 'full' }, during).open).toBe(true);
+    expect(gateWindow({ ...event, lifecycle: 'closed' }, during).open).toBe(true);
   });
 });

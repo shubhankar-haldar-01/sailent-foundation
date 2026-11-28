@@ -61,6 +61,12 @@ interface AdminDonorDetail {
   country?: string | null;
   internalNotes?: string | null;
 
+  /**
+   * An opaque fingerprint of the correctable fields (2026-11-28). The
+   * correction form sends it back, so a save over a newer change is refused.
+   */
+  editFingerprint: string;
+
   donations: {
     id: string;
     reference: string;

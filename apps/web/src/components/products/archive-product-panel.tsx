@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { Button, ConfirmationDialog, Input } from '@sailent/ui';
+import { Button, ConfirmationDialog } from '@sailent/ui';
 
 import { FormStatus } from '@/components/admin/form-shell';
 import { setProductStatus, type ActionState } from '@/lib/admin/actions';
@@ -25,6 +25,9 @@ import { setProductStatus, type ActionState } from '@/lib/admin/actions';
  * Blocking campaigns are listed HERE rather than surfaced as a 409 after the
  * click. The API refuses either way; being told in advance is the difference
  * between a control that explains itself and one that argues.
+ *
+ * DIRECT (owner, 2026-11-23): no reason field and no password re-entry —
+ * Delete opens the confirmation dialog, and confirming archives the product.
  * ══════════════════════════════════════════════════════════════════════════
  */
 export function ArchiveProductPanel({
@@ -85,39 +88,17 @@ export function ArchiveProductPanel({
       ) : (
         <>
           <FormStatus state={state} success="Status updated" />
-          <form ref={formRef} action={action} className="mt-3 space-y-3">
+          {/* No reason and no password re-entry (owner, 2026-11-23): Delete →
+              confirm → done. The audit log still records who and when. */}
+          <form ref={formRef} action={action} className="mt-3">
             <input type="hidden" name="id" value={productId} />
             <input type="hidden" name="status" value="archived" />
-
-            <div className="space-y-1.5">
-              <label htmlFor="archive-reason" className="text-body-sm font-medium">
-                Why is this being deleted?
-                <span className="text-destructive ml-0.5" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <Input
-                id="archive-reason"
-                name="reason"
-                required
-                minLength={3}
-                placeholder="No longer distributed after the 2026 programme review"
-              />
-              <p className="text-caption text-muted-foreground">
-                Recorded in the audit log. This is the note somebody reads in a year when they ask
-                why the product vanished.
-              </p>
-            </div>
-
             <Button
               type="button"
               size="sm"
               variant="destructive"
               disabled={pending}
-              onClick={() => {
-                if (formRef.current && !formRef.current.reportValidity()) return;
-                setConfirmOpen(true);
-              }}
+              onClick={() => setConfirmOpen(true)}
             >
               Delete
             </Button>

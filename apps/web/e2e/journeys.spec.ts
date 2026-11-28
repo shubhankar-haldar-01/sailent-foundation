@@ -307,19 +307,27 @@ test.describe('campaign listing', () => {
     await expect(menu).toContainText('Closed campaigns');
   });
 
-  test('every card says which state it is in, in every view', async ({ page }) => {
-    await page.goto('/campaigns?status=all');
-    await expect(grid(page).filter({ hasText: 'Status: Completed' })).toHaveCount(1);
-    await expect(grid(page).filter({ hasText: 'Status: Active' }).first()).toBeVisible();
-
-    // The default Active view badges its cards too, not only the mixed one.
+  /*
+    No status or programme badge on the cards (owner, 2026-11-27): a card says
+    whether a campaign is still taking donations through its one button.
+  */
+  test('every card says through its button whether it takes donations, with no badges', async ({
+    page,
+  }) => {
     await page.goto('/campaigns');
-    const cards = grid(page);
+    const cards = page.getByRole('list', { name: 'Campaigns', exact: true }).getByRole('listitem');
     await expect(cards.first()).toBeVisible();
-    await expect(cards.filter({ hasText: 'Status: Active' })).toHaveCount(await cards.count());
+    await expect(cards.filter({ hasText: /Status:/ })).toHaveCount(0);
 
     await page.goto('/campaigns?status=completed');
-    await expect(grid(page).filter({ hasText: 'Status: Completed' }).first()).toBeVisible();
+    const completed = page
+      .getByRole('list', { name: 'Campaigns', exact: true })
+      .getByRole('listitem');
+    await expect(completed.first()).toBeVisible();
+    await expect(completed.filter({ hasText: 'See what happened' })).toHaveCount(
+      await completed.count(),
+    );
+    await expect(completed.filter({ hasText: 'Donate now' })).toHaveCount(0);
   });
 
   test('the save heart is shown signed out, and leads to sign-in', async ({ page }) => {
@@ -834,13 +842,21 @@ test.describe('journey: homepage → blog', () => {
       .click();
     await page.waitForURL('**/blog/**');
 
-    // THE article: the related-posts cards under it are <article>s too, and
-    // are there only when another post is published (another spec's, mid-run).
+    // THE article — and the only one: the "Latest articles" under it are list
+    // rows, not <article>s (owner's layout, 2026-11-27; AGENTS.md §11 item 32).
     const article = page.locator('article', {
       has: page.getByRole('heading', { level: 1, name: E2E_POST.title }),
     });
     await expect(article).toBeVisible();
+    await expect(page.locator('article')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1, name: E2E_POST.title })).toBeVisible();
+
+    // The trail ends at the blog: both crumbs are links and neither is the
+    // current page, which is the title right under it.
+    const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(trail.getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(trail.getByRole('link', { name: 'Blog' })).toBeVisible();
+    await expect(trail.locator('[aria-current]')).toHaveCount(0);
 
     // The author must be a real person, never "Admin".
     await expect(page.getByText('End-to-end Staff').first()).toBeVisible();
@@ -1046,7 +1062,10 @@ test.describe('accessibility', () => {
     '/donate',
     '/faq',
     '/contact',
-    '/blog/why-we-publish-what-did-not-work',
+    // A REAL article (seeded by global-setup). The slug this used to audit was
+    // deleted with the mock posts, so the check had been running on the
+    // not-found page (found 2026-11-27).
+    `/blog/${E2E_POST.slug}`,
     '/events/volunteer-orientation-october',
   ];
 

@@ -96,7 +96,7 @@ export class AdminDonorsController {
   @ApiOperation({
     summary: 'One donor, with their giving history',
     description:
-      'PAN, address and internal notes require `donor.read_sensitive` and are omitted from the query entirely without it. `recomputed` re-derives the lifetime totals from the donations table, so a drift from the cached columns is visible rather than self-confirming.',
+      'PAN, address and internal notes require `donor.read_sensitive` and are omitted from the query entirely without it. `recomputed` re-derives the lifetime totals from the donations table, so a drift from the cached columns is visible rather than self-confirming. `editFingerprint` is a seal (not a copy) of the fields the correction form posts, the same whatever the permission: send it back as `expectedFingerprint`, and a save made after anyone else changed them is refused.',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 404, description: 'No such donor' })
@@ -115,6 +115,9 @@ export class AdminDonorsController {
    * `@Sensitive()`, so it also needs a re-authentication within the last five
    * minutes (decision A9). Correcting somebody else's record is not a routine
    * edit, and the reason is mandatory rather than optional.
+   *
+   * A save from a page opened before somebody else changed the record is
+   * refused (2026-11-28; `AdminDonorsService.update`).
    */
   @RequirePermission('donor.update')
   @Sensitive()
@@ -122,11 +125,15 @@ export class AdminDonorsController {
   @ApiOperation({
     summary: 'Correct a donor record',
     description:
-      'Name, email, address, tax id and internal notes. Lifetime totals, donor code and phone number are server-controlled and are rejected rather than ignored. A reason is required and goes into the audit row.',
+      'Name, email, address, tax id and internal notes. Lifetime totals, donor code and phone number are server-controlled and are rejected rather than ignored. A reason is required and goes into the audit row. Send `expectedFingerprint` (the `editFingerprint` the form was opened with): if a colleague, another tab or the donor has changed these fields since, nothing is saved. The answer carries the `editFingerprint` of what this save wrote. A 409 has one of two codes, so branch on `error.code`: STALE_EDIT means the record changed since the form was opened (reload it); CONFLICT means the PAN or email already belongs to another donor (a reload will not help), or another save of this donor is in progress (try again in a moment).',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: UpdateDonorDto })
   @ApiResponse({ status: 422, description: 'An unknown or server-controlled field was sent' })
+  @ApiResponse({
+    status: 409,
+    description: 'STALE_EDIT: saved by someone else since the form was opened; nothing was saved',
+  })
   update(
     @Param(new ZodValidationPipe(donorIdParam)) params: { id: string },
     @Body(new ZodValidationPipe(updateDonorSchema)) body: UpdateDonorInput,

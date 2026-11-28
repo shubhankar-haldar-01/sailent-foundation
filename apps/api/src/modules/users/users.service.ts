@@ -486,6 +486,17 @@ export class UsersService {
     }
 
     await this.database.db.transaction(async (tx) => {
+      /*
+        THE ACCOUNT ROW FIRST, THE SWEEP SECOND, ONE TRANSACTION (2026-11-28).
+
+        Sign-in and refresh hold this row while they create a session
+        (AuthService.startStaffSession, AuthService.refresh). Changing it
+        first makes them take turns with this: either they commit first and
+        the sweep below (a later statement, with a fresh snapshot) sees their
+        session and ends it, or they wait and then find the account no longer
+        active. Swap the two statements and a session started at this moment
+        can survive the suspension.
+      */
       await tx.update(users).set({ status, updatedAt: new Date() }).where(eq(users.id, id));
 
       if (status !== 'active') {

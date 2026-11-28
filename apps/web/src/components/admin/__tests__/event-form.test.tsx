@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EventForm } from '../event-form';
-import type { AdminEvent, AdminProgram } from '@/lib/admin/api';
+import type { AdminEvent } from '@/lib/admin/api';
 
 vi.mock('@/lib/admin/actions', () => ({
   createEvent: vi.fn(),
@@ -16,25 +16,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('EventForm', () => {
-  const samplePrograms: AdminProgram[] = [
-    {
-      id: 'e28d8b4e-2f15-4688-9d82-c2cb9bb88ef1',
-      title: 'Healthcare Support',
-      slug: 'healthcare-support',
-      shortDescription: 'Healthcare',
-      category: 'Healthcare',
-      categoryId: null,
-      status: 'published',
-      displayOrder: 1,
-      campaignCount: 0,
-      publishedAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ];
-
-  it('renders cleaned up fields: capacity renamed, organiser and campaign removed, URL input removed, image picker present', () => {
-    const { container } = render(<EventForm programs={samplePrograms} />);
+  it('renders cleaned up fields: capacity renamed, organiser, campaign and programme removed, URL input removed, image picker present', () => {
+    const { container } = render(<EventForm />);
 
     // 1. Title is present and required
     const titleInput = screen.getByLabelText(/Title/i);
@@ -55,8 +38,9 @@ describe('EventForm', () => {
     // 4. Campaign dropdown is removed
     expect(screen.queryByLabelText(/^Campaign$/i)).not.toBeInTheDocument();
 
-    // 5. Programme (Category) is kept as optional
-    expect(screen.getByLabelText(/Programme \(Category\)/i)).toBeInTheDocument();
+    // 5. Programme (Category) is removed (owner, 2026-11-27): no label, no field.
+    expect(screen.queryByText(/Programme/i)).not.toBeInTheDocument();
+    expect(container.querySelector('[name="programId"]')).not.toBeInTheDocument();
 
     // 6. Capacity renamed to "Total Seats / Capacity" and is required
     const capacityInput = screen.getByLabelText(/Total Seats \/ Capacity/i);
@@ -108,13 +92,17 @@ describe('EventForm', () => {
       status: 'published',
       publishedAt: '2026-11-01T00:00:00.000Z',
       registrationDeadline: '2026-11-19T18:29:59.000Z',
-      programId: samplePrograms[0]!.id,
+      // An event that already belongs to a programme.
+      programId: 'e28d8b4e-2f15-4688-9d82-c2cb9bb88ef1',
       campaignId: null,
       createdAt: '2026-11-01T00:00:00.000Z',
       updatedAt: '2026-11-01T00:00:00.000Z',
     };
 
-    const { container } = render(<EventForm event={sampleEvent} programs={samplePrograms} />);
+    const { container } = render(<EventForm event={sampleEvent} />);
+
+    // Its programme is neither shown nor submitted: saving leaves it as stored.
+    expect(container.querySelector('[name="programId"]')).not.toBeInTheDocument();
 
     // Preserved hidden fields for id and slug
     expect(container.querySelector('input[name="id"]')).toHaveValue(sampleEvent.id);

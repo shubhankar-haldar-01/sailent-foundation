@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProductsService } from './products.service.js';
@@ -20,14 +22,36 @@ import { ConflictException, ValidationException } from '../../common/exceptions.
 const actor = { id: 'user-1' } as never;
 const context = { ipAddress: '10.0.0.1', userAgent: 'test', requestId: 'req-1' };
 
+/** A statement as Postgres receives it, to tell the fake's raw queries apart. */
+const dialect = new PgDialect();
+const statementOf = (query: SQL) => dialect.sqlToQuery(query).sql.replace(/\s+/g, ' ').trim();
+
 function makeService() {
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const update = vi.fn(() => ({ set: () => ({ where: () => Promise.resolve() }) }));
   const insert = vi.fn();
   const select = vi.fn();
-  const database = { db: { update, insert, select } } as never;
+  /*
+    Raw statements inside the save's transaction (2026-11-28): the bounded lock
+    wait, the image's media row FOR SHARE (no image found unless a test says
+    so), and the product's own row, locked, as the catalogue holds it.
+  */
+  const lockedProduct = { image: null as string | null, status: 'active' };
+  const lockedMedia: Record<string, unknown>[] = [];
+  const executed: string[] = [];
+  const execute = vi.fn(async (query: SQL) => {
+    const statement = statementOf(query);
+    executed.push(statement);
+    if (/FROM media/.test(statement)) return { rows: lockedMedia };
+    if (/FROM products/.test(statement)) return { rows: [lockedProduct] };
+    return { rows: [] };
+  });
+  const db = { update, insert, select, execute } as Record<string, unknown>;
+  // The save runs its statements on the transaction; here that is the same fake.
+  db.transaction = vi.fn(async (run: (tx: unknown) => Promise<unknown>) => run(db));
+  const database = { db } as never;
   const service = new ProductsService(database, audit as never);
-  return { service, audit, update, insert, select };
+  return { service, audit, update, insert, select, execute, executed, lockedProduct, lockedMedia };
 }
 
 /** The audit entry for a given action, or undefined. */
@@ -119,11 +143,15 @@ describe('ProductsService.setStatus', () => {
     });
   });
 
-  it('requires a reason to archive', async () => {
+  // Owner, 2026-11-23: "Delete" on the product page needs no reason.
+  it('archives without a reason, still as a critical audit entry', async () => {
     withProduct();
-    await expect(
-      harness.service.setStatus('prod-1', 'archived', '   ', actor, context),
-    ).rejects.toThrow(ValidationException);
+    await harness.service.setStatus('prod-1', 'archived', undefined, actor, context);
+    expect(entry(harness.audit, 'product.archive')).toMatchObject({
+      severity: 'critical',
+      oldValues: { status: 'active' },
+      newValues: { status: 'archived' },
+    });
   });
 
   it('does not require a reason to deactivate', async () => {
@@ -185,6 +213,108 @@ describe('ProductsService.update', () => {
     await expect(harness.service.update('prod-1', { name: 'X' }, actor, context)).rejects.toThrow(
       /archived/i,
     );
+  });
+
+  /*
+    2026-11-28: an image is checked on its LOCKED media row inside the write,
+    in THE ORDER of media-locks.ts — bounded wait, image FOR SHARE, the
+    product's row, the check, the write. The real race runs against Postgres
+    in test/media-assignments.spec.ts; this pins the order and the judgement.
+  */
+  it('checks a changed image on its locked row, in order, before writing anything', async () => {
+    vi.spyOn(harness.service, 'getById').mockResolvedValue(baseProduct as never);
+
+    const error = await harness.service
+      .update('prod-1', { image: 'https://elsewhere.example/kit.jpg' }, actor, context)
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ValidationException);
+    expect((error as ValidationException).details?.[0]).toMatchObject({
+      field: 'image',
+      code: 'not_in_library',
+    });
+
+    expect(harness.update).not.toHaveBeenCalled();
+    expect(harness.executed).toHaveLength(3);
+    expect(harness.executed[0]).toMatch(/^SET LOCAL lock_timeout/);
+    expect(harness.executed[1]).toMatch(/FROM media .* FOR SHARE$/);
+    expect(harness.executed[2]).toMatch(/FROM products .* FOR NO KEY UPDATE$/);
+  });
+
+  it('accepts a public library image found under the lock', async () => {
+    vi.spyOn(harness.service, 'getById').mockResolvedValue(baseProduct as never);
+    harness.lockedMedia.push({
+      id: 'media-1',
+      url: 'https://media.example.test/media/2026/11/kit.webp',
+      storage_key: 'media/2026/11/kit.webp',
+      visibility: 'public',
+    });
+
+    await harness.service.update(
+      'prod-1',
+      { image: 'https://media.example.test/media/2026/11/kit.webp' },
+      actor,
+      context,
+    );
+    expect(harness.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('judges "unchanged" from the locked row, never from the read before the transaction', async () => {
+    // The read before the transaction saw the legacy value; by the time the
+    // row is locked another save has replaced it, so sending it is a CHANGE.
+    vi.spyOn(harness.service, 'getById').mockResolvedValue({
+      ...baseProduct,
+      image: '/images/product-legacy.webp',
+    } as never);
+    harness.lockedProduct.image = 'https://media.example.test/media/2026/11/other.webp';
+
+    await expect(
+      harness.service.update('prod-1', { image: '/images/product-legacy.webp' }, actor, context),
+    ).rejects.toThrow(ValidationException);
+    expect(harness.update).not.toHaveBeenCalled();
+
+    // And the value the locked row holds is untouched, so it is not checked.
+    harness.lockedProduct.image = '/images/product-legacy.webp';
+    await harness.service.update(
+      'prod-1',
+      { name: 'Kit', image: '/images/product-legacy.webp' },
+      actor,
+      context,
+    );
+    expect(harness.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses an archive that landed between the read and the lock', async () => {
+    vi.spyOn(harness.service, 'getById').mockResolvedValue(baseProduct as never);
+    harness.lockedProduct.status = 'archived';
+
+    await expect(harness.service.update('prod-1', { name: 'X' }, actor, context)).rejects.toThrow(
+      /archived/i,
+    );
+    expect(harness.update).not.toHaveBeenCalled();
+  });
+
+  it('answers "being changed" when the image stays locked past the bound', async () => {
+    vi.spyOn(harness.service, 'getById').mockResolvedValue(baseProduct as never);
+    harness.execute.mockImplementation(async (query: SQL) => {
+      if (/FROM media/.test(statementOf(query))) {
+        throw Object.assign(new Error('canceling statement due to lock timeout'), {
+          code: '55P03',
+        });
+      }
+      return { rows: [] };
+    });
+
+    const error = await harness.service
+      .update(
+        'prod-1',
+        { image: 'https://media.example.test/media/2026/11/kit.webp' },
+        actor,
+        context,
+      )
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).message).toMatch(/being changed/);
+    expect(harness.update).not.toHaveBeenCalled();
   });
 });
 

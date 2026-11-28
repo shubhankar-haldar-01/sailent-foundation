@@ -180,6 +180,61 @@ describe('Blog (integration)', () => {
       expect(slug).toMatch(/^post-[a-z0-9-]+-what-a-school-kit-costs$/);
     });
 
+    it('keeps the URL when the title changes and no slug is sent', async () => {
+      /*
+        The admin form has no URL field (owner, 2026-11-22) and sends no slug,
+        so this is what every save from it relies on: retitling a post —
+        published, here, where it matters — must not move its address.
+      */
+      const post = await published({ title: `Kept address ${STAMP}` });
+
+      const response = await request(server)
+        .patch(`${PREFIX}/admin/blog/${post.id}`)
+        .set(auth(staff))
+        .send({ title: `A different title ${STAMP}` })
+        .expect(200);
+
+      const after = (response.body as Envelope<{ slug: string; title: string }>).data!;
+      expect(after.title).toBe(`A different title ${STAMP}`);
+      expect(after.slug).toBe(post.slug);
+      await request(server).get(`${PREFIX}/blog/${post.slug}`).expect(200);
+    });
+
+    it('keeps tags and search fields that a save does not send', async () => {
+      /*
+        The admin form no longer has tags or the search fields (owner,
+        2026-11-22) and sends none of them; a post that already holds them must
+        keep them through every save.
+      */
+      const created = (
+        await draft({
+          tags: ['Kept tag'],
+          metaTitle: 'Kept SEO title',
+          metaDescription: 'Kept SEO description.',
+          canonicalUrl: 'https://example.org/first-published-here',
+        })
+      ).body as Envelope<{ id: string }>;
+
+      const response = await request(server)
+        .patch(`${PREFIX}/admin/blog/${created.data!.id}`)
+        .set(auth(staff))
+        .send({ title: `Retitled ${STAMP}`, excerpt: 'A new summary.', content: 'A new body.' })
+        .expect(200);
+
+      const after = (
+        response.body as Envelope<{
+          tags: { name: string }[];
+          metaTitle: string | null;
+          metaDescription: string | null;
+          canonicalUrl: string | null;
+        }>
+      ).data!;
+      expect(after.tags.map((tag) => tag.name)).toEqual(['Kept tag']);
+      expect(after.metaTitle).toBe('Kept SEO title');
+      expect(after.metaDescription).toBe('Kept SEO description.');
+      expect(after.canonicalUrl).toBe('https://example.org/first-published-here');
+    });
+
     it('ENFORCES slug uniqueness, in the database and not only in the service', async () => {
       const first = await draft({ slug: `unique-${STAMP}` });
       expect(first.status).toBe(201);

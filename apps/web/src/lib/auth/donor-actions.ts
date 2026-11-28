@@ -59,8 +59,9 @@ export async function requestSignInCode(
     return { error: 'Enter the email address you gave with your donation.' };
   }
 
+  let response: Response;
   try {
-    await fetch(`${API_BASE}/${API_PREFIX}/auth/donor/otp/request`, {
+    response = await fetch(`${API_BASE}/${API_PREFIX}/auth/donor/otp/request`, {
       method: 'POST',
       // The real client, so the API's limits apply per person (Phase 11).
       headers: { 'Content-Type': 'application/json', ...(await actionForwardingHeaders()) },
@@ -69,6 +70,27 @@ export async function requestSignInCode(
     });
   } catch {
     return { error: 'Could not reach the server. Try again in a moment.' };
+  }
+
+  /*
+    A REFUSAL IS SAID, NOT DRESSED AS SUCCESS (2026-11-23).
+
+    This used to ignore the answer and always report "a code is on its way".
+    When the API refused — its limit is three requests per 15 minutes per
+    client, and per address — the donor was told to watch their inbox for an
+    email that was never sent, with no way to know why.
+
+    Saying so reveals nothing about the address. Both limits count requests for
+    ANY address, known or not (the API stores a code either way), and a server
+    error does not depend on the address either: the API answers a known and
+    an unknown address with the same 200, which is still the only thing that
+    becomes "a code is on its way".
+  */
+  if (response.status === 429) {
+    return { error: 'Too many codes requested. Wait a few minutes, then try again.' };
+  }
+  if (!response.ok) {
+    return { error: 'We could not send a code just now. Try again in a moment.' };
   }
 
   // Note what is NOT returned: whether the address was known, and whether

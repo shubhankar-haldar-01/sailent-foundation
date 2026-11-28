@@ -1,15 +1,22 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { DATABASE } from '../src/modules/database/database.module.js';
 import { ServiceUnavailableException } from '../src/common/exceptions.js';
 import type { RazorpayPayment } from '../src/modules/donations/razorpay.client.js';
 import { PaymentReconciliationService } from '../src/modules/donations/payment-reconciliation.service.js';
 import { PasswordService } from '../src/modules/auth/password.service.js';
+import {
+  DONATION_TAX_ID_CONTEXT,
+  FieldEncryptionService,
+  TAX_ID_CONTEXT,
+} from '../src/common/security/field-encryption.service.js';
+import { DonationTaxClaimsService } from '../src/modules/donations/donation-tax-claims.service.js';
+import { RedisService } from '../src/modules/redis/redis.service.js';
 import { INTERNAL_AUTH_HEADER } from '@sailent/config';
 import {
   TEST_PASSWORD,
@@ -1946,6 +1953,147 @@ describe('Donations (integration)', () => {
         expect(text).not.toContain(hex('Email'));
       });
 
+      /**
+       * The Indian receipt standard (owner, 2026-11-23): the receipt freezes
+       * the organisation, the donor's address and MASKED PAN, and the mode of
+       * payment at issue — and the public copy shows none of the donor's.
+       */
+      describe('what the receipt freezes at issue', () => {
+        const STANDARD_DONOR = {
+          name: 'Receipt Standard',
+          email: 'receipt-standard@example.test',
+          phone: '9811100091',
+        };
+        const TAMPERED_DONOR = {
+          name: 'Receipt Tampered',
+          email: 'receipt-tampered@example.test',
+          phone: '9811100092',
+        };
+        const hexMasked = (value: string) =>
+          Buffer.from(value.replace(/•/g, '\x95'), 'latin1').toString('hex').toUpperCase();
+
+        const db = () =>
+          app.get<{
+            db: { execute(q: unknown): Promise<{ rows: Record<string, unknown>[] }> };
+          }>(DATABASE).db;
+
+        /** Starts a donation, gives its donor `profile`, then pays it. */
+        async function paidWith(donor: typeof STANDARD_DONOR, profile: ReturnType<typeof sql>) {
+          const { body } = await startDonation({
+            campaignSlug: 'school-kits-jharkhand',
+            items: [{ campaignProductId: bookId, quantity: 1 }],
+            donor,
+          });
+          await db().execute(sql`UPDATE donors SET ${profile} WHERE email = ${donor.email}`);
+          const orderId = body.data!.razorpayOrderId as string;
+          const donationId = body.data!.donationId as string;
+          const payment = razorpay.__paymentForOrder(orderId);
+          await request(server)
+            .post(`${PREFIX}/donations/${donationId}/verify-payment`)
+            .send({
+              razorpayOrderId: orderId,
+              razorpayPaymentId: payment.id,
+              razorpaySignature: checkoutSignature(orderId, payment.id),
+            })
+            .expect(200);
+          return { donationId, reference: body.data!.reference as string };
+        }
+
+        async function receiptRow(donationId: string) {
+          const { rows } = await db().execute(
+            sql`SELECT r.*, row_to_json(r)::text AS whole FROM receipts r WHERE donation_id = ${donationId}::uuid`,
+          );
+          return rows[0]!;
+        }
+
+        let standard: { donationId: string; reference: string };
+
+        beforeAll(async () => {
+          const pan = app.get(FieldEncryptionService).encrypt('ABCDE1234F', TAX_ID_CONTEXT);
+          standard = await paidWith(
+            STANDARD_DONOR,
+            sql`tax_id_type = 'pan', tax_id_number = ${pan},
+                address_line1 = '14 Lake Road', city = 'Pune', postal_code = '411001', state = 'Maharashtra'`,
+          );
+        });
+
+        it('stores the donor’s PAN masked — never in full — with the address and the mode of payment', async () => {
+          const row = await receiptRow(standard.donationId);
+
+          expect(row.donor_pan_masked).toBe('ABCDE••••F');
+          expect(row.donor_address).toBe('14 Lake Road, Pune 411001, Maharashtra');
+          expect(row.donor_phone_masked).toBe('•••••• 0091');
+          // The fake Razorpay pays by UPI.
+          expect(row.payment_mode).toBe('UPI');
+          expect(row.organisation_snapshot).toMatchObject({ name: expect.any(String) });
+          // The full PAN is nowhere on the receipt row.
+          expect(row.whole).not.toContain('ABCDE1234F');
+          expect(row.whole).not.toContain('1234');
+        });
+
+        it('refuses a full PAN on a receipt, in the database itself', async () => {
+          await expect(
+            db().execute(
+              sql`UPDATE receipts SET donor_pan_masked = 'ABCDE1234F' WHERE donation_id = ${standard.donationId}::uuid`,
+            ),
+          ).rejects.toThrow(/receipts_donor_pan_masked_no_digits/);
+        });
+
+        it('still captures — without a PAN — when the stored PAN cannot be read', async () => {
+          const tampered = await paidWith(
+            TAMPERED_DONOR,
+            sql`tax_id_type = 'pan', tax_id_number = 'enc:v1:AAAA:BBBB:CCCC'`,
+          );
+          const row = await receiptRow(tampered.donationId);
+
+          expect(row.receipt_number).toMatch(/^SFL-\d{4}-\d{6}$/);
+          expect(row.donor_pan_masked).toBeNull();
+        });
+
+        it('keeps the donor’s address and PAN off the public receipt and its PDF', async () => {
+          const json = await request(server).get(
+            `${PREFIX}/donations/${standard.reference}/receipt`,
+          );
+          const receipt = (json.body as Envelope<Record<string, unknown>>).data!;
+          expect(receipt.paymentMode).toBe('UPI');
+          for (const key of [
+            'donorAddress',
+            'donorPanMasked',
+            'donorPhoneMasked',
+            'organisationSnapshot',
+          ]) {
+            expect(receipt).not.toHaveProperty(key);
+          }
+          expect(JSON.stringify(json.body)).not.toContain('ABCDE');
+
+          const response = await request(server)
+            .get(`${PREFIX}/donations/${standard.reference}/receipt/pdf`)
+            .buffer(true)
+            .parse(binary);
+          const text = drawnText(response.body as Buffer);
+          expect(text).toContain(hex('UPI'));
+          expect(text).not.toContain(hexMasked('ABCDE••••F'));
+          expect(text).not.toContain(hex('14 Lake Road'));
+        });
+
+        it('draws a receipt from before the snapshots from the live settings, as before', async () => {
+          await db().execute(
+            sql`UPDATE receipts
+                   SET organisation_snapshot = NULL, donor_address = NULL, donor_phone_masked = NULL,
+                       donor_pan_masked = NULL, payment_mode = NULL
+                 WHERE donation_id = ${standard.donationId}::uuid`,
+          );
+
+          const response = await request(server)
+            .get(`${PREFIX}/donations/${standard.reference}/receipt/pdf`)
+            .buffer(true)
+            .parse(binary);
+
+          expect(response.status).toBe(200);
+          expect(drawnText(response.body as Buffer)).toContain(hex('Online · Razorpay'));
+        });
+      });
+
       it('answers 404, in the usual envelope, for a donation with no receipt', async () => {
         const { body } = await startDonation({
           campaignSlug: 'school-kits-jharkhand',
@@ -2015,6 +2163,77 @@ describe('Donations (integration)', () => {
       expect(b.sequence).toBe(a.sequence + 1);
     });
 
+    /**
+     * The same guarantee under simultaneous captures (2026-11-27): six
+     * donations paid at the same moment take six DIFFERENT numbers, and the
+     * receipt book skips none. Spec files run in parallel and may issue
+     * receipts in the same instant, so "skips none" is asserted as it is
+     * meant — every number from the lowest to the highest exists, whoever it
+     * was issued to — not as "these six are adjacent".
+     */
+    it('gives captures at the same moment distinct numbers, skipping none', async () => {
+      // Requests fired together need one listening socket: supertest binds an
+      // unbound server afresh per request, and racing binds reset connections.
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+
+      const started = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          startDonation({
+            campaignSlug: 'school-kits-jharkhand',
+            items: [{ campaignProductId: bookId, quantity: 1 }],
+            donor: DONOR,
+          }),
+        ),
+      );
+      const verified = await Promise.all(
+        started.map(({ body }) => {
+          const orderId = body.data!.razorpayOrderId as string;
+          const payment = razorpay.__paymentForOrder(orderId);
+          return request(server)
+            .post(`${PREFIX}/donations/${body.data!.donationId as string}/verify-payment`)
+            .send({
+              razorpayOrderId: orderId,
+              razorpayPaymentId: payment.id,
+              razorpaySignature: checkoutSignature(orderId, payment.id),
+            });
+        }),
+      );
+      expect(verified.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200]);
+
+      const numbers = verified.map(
+        (response) => (response.body as Envelope<{ receiptNumber: string }>).data!.receiptNumber,
+      );
+      expect(new Set(numbers).size).toBe(6);
+
+      const parsed = numbers.map((value) => {
+        const [, year, sequence] = /^SFL-(\d{4})-(\d{6})$/.exec(value)!;
+        return { year, sequence: Number(sequence) };
+      });
+      const year = parsed[0]!.year;
+      expect(parsed.every((entry) => entry.year === year)).toBe(true);
+
+      const sequences = parsed.map((entry) => entry.sequence);
+      const lowest = Math.min(...sequences);
+      const highest = Math.max(...sequences);
+      const range = Array.from(
+        { length: highest - lowest + 1 },
+        (_, index) => `SFL-${year}-${String(lowest + index).padStart(6, '0')}`,
+      );
+      const database = app.get<{
+        db: { execute(q: unknown): Promise<{ rows: Record<string, unknown>[] }> };
+      }>(DATABASE);
+      const issued = await database.db.execute(sql`
+        SELECT count(DISTINCT receipt_number)::int AS n
+          FROM receipts
+         WHERE receipt_number IN (${sql.join(
+           range.map((number) => sql`${number}`),
+           sql`, `,
+         )})
+      `);
+      expect(Number(issued.rows[0]!.n)).toBe(range.length);
+    });
+
     it('never issues the same number twice', async () => {
       const database = app.get<{
         db: { execute(q: unknown): Promise<{ rows: Record<string, string>[] }> };
@@ -2039,6 +2258,451 @@ describe('Donations (integration)', () => {
         SELECT donation_id FROM receipts GROUP BY donation_id HAVING count(*) > 1
       `);
       expect(result.rows).toEqual([]);
+    });
+  });
+
+  /**
+   * 80G claims (owner, 2026-11-27): a PAN and address given at checkout, or
+   * added after paying from the donation's page.
+   *
+   * `offers80G` is SPIED rather than written into Settings: spec files run in
+   * parallel against one database, and others assert what the registration
+   * settings hold.
+   */
+  describe('claiming 80G', () => {
+    const PAN = 'PQRST7391K';
+    const CLAIM = {
+      pan: 'pqrst7391k',
+      addressLine1: '7 Station Road',
+      city: 'Motihari',
+      state: 'Bihar',
+      postalCode: '845401',
+    };
+    const claimDonor = (key: string, phone: string) => ({
+      name: `Claim Donor ${key}`,
+      email: `claim-${key}@example.test`,
+      phone,
+    });
+
+    let offers: ReturnType<typeof vi.spyOn>;
+
+    const db = () =>
+      app.get<{
+        db: { execute(q: unknown): Promise<{ rows: Record<string, unknown>[] }> };
+      }>(DATABASE).db;
+    const encryption = () => app.get(FieldEncryptionService);
+
+    async function donationRow(donationId: string) {
+      const { rows } = await db().execute(
+        sql`SELECT d.*, row_to_json(d)::text AS whole FROM donations d WHERE id = ${donationId}::uuid`,
+      );
+      return rows[0]!;
+    }
+
+    async function donorRow(email: string) {
+      const { rows } = await db().execute(
+        sql`SELECT d.*, row_to_json(d)::text AS whole FROM donors d WHERE lower(email) = ${email.toLowerCase()}`,
+      );
+      return rows[0];
+    }
+
+    async function donationsFor(email: string) {
+      const { rows } = await db().execute(
+        sql`SELECT count(*)::int AS n FROM donations WHERE donor_id IN (SELECT id FROM donors WHERE lower(email) = ${email.toLowerCase()})`,
+      );
+      return Number(rows[0]!.n);
+    }
+
+    function bodyFor(donor: ReturnType<typeof claimDonor>, taxClaim?: Record<string, unknown>) {
+      return {
+        campaignSlug: 'school-kits-jharkhand',
+        items: [{ campaignProductId: bookId, quantity: 1 }],
+        donor,
+        ...(taxClaim ? { taxClaim } : {}),
+      };
+    }
+
+    /** Start and pay a donation; returns its id and reference. */
+    async function paid(
+      body: Record<string, unknown>,
+      beforePaying?: (id: string) => Promise<void>,
+    ) {
+      const { status, body: started } = await startDonation(body);
+      expect(status).toBe(201);
+      const orderId = started.data!.razorpayOrderId as string;
+      const donationId = started.data!.donationId as string;
+      await beforePaying?.(donationId);
+      const payment = razorpay.__paymentForOrder(orderId);
+      await request(server)
+        .post(`${PREFIX}/donations/${donationId}/verify-payment`)
+        .send({
+          razorpayOrderId: orderId,
+          razorpayPaymentId: payment.id,
+          razorpaySignature: checkoutSignature(orderId, payment.id),
+        })
+        .expect(200);
+      return { donationId, reference: started.data!.reference as string };
+    }
+
+    async function receiptFor(donationId: string) {
+      const { rows } = await db().execute(
+        sql`SELECT r.*, row_to_json(r)::text AS whole FROM receipts r WHERE donation_id = ${donationId}::uuid`,
+      );
+      return rows[0]!;
+    }
+
+    const addDetails = (reference: string, body: Record<string, unknown>) =>
+      request(server).post(`${PREFIX}/donations/${reference}/tax-details`).send(body);
+
+    const statusOf = async (reference: string) =>
+      (
+        (await request(server).get(`${PREFIX}/donations/${reference}`)).body as Envelope<{
+          taxDetails: { recorded: boolean; canAdd: boolean; deadline: string } | null;
+        }>
+      ).data!.taxDetails;
+
+    beforeAll(() => {
+      offers = vi.spyOn(app.get(DonationTaxClaimsService), 'offers80G').mockResolvedValue(true);
+    });
+
+    afterAll(() => {
+      offers.mockRestore();
+    });
+
+    describe('at checkout', () => {
+      it('stores the claim on the donation, encrypted under its own context — never on the donor', async () => {
+        const donor = claimDonor('checkout', '9811102001');
+        const { status, body } = await startDonation(bodyFor(donor, CLAIM));
+        expect(status).toBe(201);
+
+        // Never echoed back.
+        const echoed = JSON.stringify(body);
+        expect(echoed).not.toContain(PAN);
+        expect(echoed).not.toContain('Station Road');
+        expect(echoed).not.toContain('845401');
+
+        const row = await donationRow(body.data!.donationId as string);
+        expect(row.tax_id_captured).toBe(true);
+        expect(row.tax_details_source).toBe('checkout');
+        expect(row.tax_name).toBe(donor.name);
+        expect(row.tax_address_line1).toBe('7 Station Road');
+        expect(row.tax_state).toBe('Bihar');
+        expect(String(row.tax_id_number)).toMatch(/^enc:v1:/);
+        expect(row.whole).not.toContain(PAN);
+        expect(encryption().decrypt(String(row.tax_id_number), DONATION_TAX_ID_CONTEXT)).toBe(PAN);
+        // Bound to the donation column: it does not decrypt as a donor's PAN.
+        expect(() => encryption().decrypt(String(row.tax_id_number), TAX_ID_CONTEXT)).toThrow();
+
+        const profile = await donorRow(donor.email);
+        expect(profile!.tax_id_number).toBeNull();
+        expect(profile!.address_line1).toBeNull();
+      });
+
+      it('leaves an existing donor exactly as they were, and answers alike for a PAN another donor holds', async () => {
+        const owner = claimDonor('owner', '9811102002');
+        await startDonation(bodyFor(owner));
+        const profilePan = encryption().encrypt(PAN, TAX_ID_CONTEXT);
+        const hash = createHash('sha256').update(PAN).digest('hex');
+        await db().execute(
+          sql`UPDATE donors SET tax_id_type = 'pan', tax_id_number = ${profilePan}, tax_id_hash = ${hash}
+               WHERE lower(email) = ${owner.email}`,
+        );
+        const before = await donorRow(owner.email);
+
+        // Somebody else, claiming with the PAN on the owner's profile: no 409,
+        // so checkout cannot be used to ask whether a PAN is on file.
+        const other = await startDonation(bodyFor(claimDonor('other', '9811102003'), CLAIM));
+        expect(other.status).toBe(201);
+
+        // The owner's email, a different name, a claim: attached, not changed.
+        const attached = await startDonation(
+          bodyFor({ ...owner, name: 'Not The Owner' }, { ...CLAIM, addressLine1: '1 Elsewhere' }),
+        );
+        expect(attached.status).toBe(201);
+        expect((await donorRow(owner.email))!.whole).toBe(before!.whole);
+      });
+
+      it('keeps the PAN out of the idempotency record, and a key cannot be reused for another PAN', async () => {
+        const donor = claimDonor('idem', '9811102004');
+        const key = randomUUID();
+        const first = await request(server)
+          .post(`${PREFIX}/donations`)
+          .set('Idempotency-Key', key)
+          .send(bodyFor(donor, CLAIM));
+        expect(first.status).toBe(201);
+
+        const stored = await app
+          .get(RedisService)
+          .getClient()
+          .get(`idem:donation:v2:${createHash('sha256').update(key).digest('hex')}`);
+        expect(stored).toBeTruthy();
+        expect(stored).not.toContain(PAN);
+        expect(stored).not.toContain('Station Road');
+        // The fingerprint is keyed: not the plain SHA-256 of the body.
+        const plain = createHash('sha256')
+          .update(JSON.stringify(bodyFor(donor, { ...CLAIM, pan: PAN })))
+          .digest('hex');
+        expect(stored).not.toContain(plain);
+
+        const again = await request(server)
+          .post(`${PREFIX}/donations`)
+          .set('Idempotency-Key', key)
+          .send(bodyFor(donor, { ...CLAIM, pan: 'PQRST7392K' }));
+        expect(again.status).toBe(422);
+      });
+
+      it('refuses a claim the foundation cannot accept, creating nothing', async () => {
+        const donor = claimDonor('not-offered', '9811102005');
+        offers.mockResolvedValueOnce(false);
+        const { status, body } = await startDonation(bodyFor(donor, CLAIM));
+        expect(status).toBe(422);
+        expect(body.error?.details?.[0]).toMatchObject({ field: 'taxClaim', code: 'not_offered' });
+        expect(await donationsFor(donor.email)).toBe(0);
+      });
+
+      it.each([
+        ['pan', { pan: 'ABCDE12345' }, 'taxClaim.pan'],
+        ['PIN', { postalCode: '012345' }, 'taxClaim.postalCode'],
+        ['state', { state: 'Atlantis' }, 'taxClaim.state'],
+        ['address', { addressLine1: '' }, 'taxClaim.addressLine1'],
+      ])('refuses a malformed %s on its own field', async (_label, patch, field) => {
+        const { status, body } = await startDonation(
+          bodyFor(claimDonor('malformed', '9811102006'), { ...CLAIM, ...patch }),
+        );
+        expect(status).toBe(422);
+        expect(body.error?.details?.map((detail) => detail.field)).toContain(field);
+      });
+
+      it('refuses anything else riding along with the claim', async () => {
+        const { status } = await startDonation(
+          bodyFor(claimDonor('extra', '9811102007'), { ...CLAIM, aadhaar: '123412341234' }),
+        );
+        expect(status).toBe(422);
+      });
+
+      it('refuses the claim — and the donation — on a server with no encryption key', async () => {
+        const donor = claimDonor('no-key', '9811102008');
+        const noKey = vi.spyOn(encryption(), 'isConfigured', 'get').mockReturnValue(false);
+        try {
+          const { status } = await startDonation(bodyFor(donor, CLAIM));
+          expect(status).toBe(503);
+        } finally {
+          noKey.mockRestore();
+        }
+        expect(await donationsFor(donor.email)).toBe(0);
+      });
+    });
+
+    describe('on the receipt', () => {
+      it('prints the claim’s PAN and address, not the profile’s', async () => {
+        const donor = claimDonor('receipt', '9811102010');
+        await startDonation(bodyFor(donor));
+        const profilePan = encryption().encrypt('LMNOP2468Q', TAX_ID_CONTEXT);
+        await db().execute(
+          sql`UPDATE donors SET tax_id_type = 'pan', tax_id_number = ${profilePan},
+                 address_line1 = 'Old Address', city = 'Patna', postal_code = '800001', state = 'Bihar'
+               WHERE lower(email) = ${donor.email}`,
+        );
+
+        const { donationId } = await paid(bodyFor(donor, CLAIM));
+        const receipt = await receiptFor(donationId);
+        expect(receipt.donor_pan_masked).toBe('PQRST••••K');
+        expect(receipt.donor_address).toBe('7 Station Road, Motihari 845401, Bihar');
+        expect(receipt.whole).not.toContain(PAN);
+      });
+
+      it('captures without a PAN when the claim’s cannot be read — never the profile’s instead', async () => {
+        const donor = claimDonor('unreadable', '9811102011');
+        await startDonation(bodyFor(donor));
+        const profilePan = encryption().encrypt('LMNOP2468Q', TAX_ID_CONTEXT);
+        await db().execute(
+          sql`UPDATE donors SET tax_id_type = 'pan', tax_id_number = ${profilePan} WHERE lower(email) = ${donor.email}`,
+        );
+
+        const { donationId } = await paid(bodyFor(donor, CLAIM), (id) =>
+          db()
+            .execute(
+              sql`UPDATE donations SET tax_id_number = 'enc:v1:AAAA:BBBB:CCCC' WHERE id = ${id}::uuid`,
+            )
+            .then(() => undefined),
+        );
+        const receipt = await receiptFor(donationId);
+        expect(receipt.receipt_number).toMatch(/^SFL-\d{4}-\d{6}$/);
+        expect(receipt.donor_pan_masked).toBeNull();
+      });
+    });
+
+    describe('on the donation’s page', () => {
+      it('says whether a PAN is recorded or can be added, and nothing more', async () => {
+        const without = await paid(bodyFor(claimDonor('status-none', '9811102020')));
+        const status = await statusOf(without.reference);
+        expect(status).toMatchObject({ recorded: false, canAdd: true });
+        expect(Date.parse(status!.deadline)).toBeGreaterThan(Date.now());
+
+        const withClaim = await paid(bodyFor(claimDonor('status-claim', '9811102021'), CLAIM));
+        expect(await statusOf(withClaim.reference)).toMatchObject({
+          recorded: true,
+          canAdd: false,
+        });
+        const page = await request(server).get(`${PREFIX}/donations/${withClaim.reference}`);
+        expect(JSON.stringify(page.body)).not.toMatch(/PQRST|Station Road|845401|enc:v1/);
+
+        offers.mockResolvedValueOnce(false);
+        expect(await statusOf(without.reference)).toMatchObject({ canAdd: false });
+
+        const pending = await startDonation(bodyFor(claimDonor('status-pending', '9811102022')));
+        expect(await statusOf(pending.body.data!.reference as string)).toBeNull();
+      });
+
+      it('does not offer it when the receipt already printed the profile’s PAN', async () => {
+        const donor = claimDonor('status-profile', '9811102023');
+        await startDonation(bodyFor(donor));
+        const profilePan = encryption().encrypt('LMNOP2468Q', TAX_ID_CONTEXT);
+        await db().execute(
+          sql`UPDATE donors SET tax_id_type = 'pan', tax_id_number = ${profilePan} WHERE lower(email) = ${donor.email}`,
+        );
+        const { reference } = await paid(bodyFor(donor));
+        expect(await statusOf(reference)).toMatchObject({ recorded: false, canAdd: false });
+
+        const response = await addDetails(reference, { email: donor.email, claim: CLAIM });
+        expect(response.status).toBe(409);
+        expect((response.body as Envelope).error?.details?.[0]?.code).toBe('on_receipt');
+      });
+    });
+
+    describe('after paying', () => {
+      it('records it once, from the donation’s email, without touching the receipt or the donor', async () => {
+        const donor = claimDonor('after', '9811102030');
+        const { donationId, reference } = await paid(bodyFor(donor));
+        const receiptBefore = (await receiptFor(donationId)).whole;
+        const donorBefore = (await donorRow(donor.email))!.whole;
+
+        const response = await addDetails(reference, {
+          email: `  ${donor.email.toUpperCase()} `,
+          claim: CLAIM,
+        });
+        expect(response.status).toBe(200);
+        expect((response.body as Envelope<{ recorded: boolean }>).data).toEqual({
+          recorded: true,
+        });
+
+        const row = await donationRow(donationId);
+        expect(row.tax_details_source).toBe('after_payment');
+        expect(row.tax_id_captured).toBe(true);
+        expect(row.tax_name).toBe((await receiptFor(donationId)).donor_name);
+        expect(encryption().decrypt(String(row.tax_id_number), DONATION_TAX_ID_CONTEXT)).toBe(PAN);
+
+        // The receipt stays as issued; the account is not touched.
+        expect((await receiptFor(donationId)).whole).toBe(receiptBefore);
+        expect((await donorRow(donor.email))!.whole).toBe(donorBefore);
+
+        const { rows } = await db().execute(
+          sql`SELECT coalesce(new_values::text, '') AS v FROM audit_logs
+               WHERE entity_id = ${donationId}::uuid AND action = 'donation.tax_details_added'`,
+        );
+        expect(rows).toHaveLength(1);
+        expect(String(rows[0]!.v)).not.toMatch(/PQRST|Station Road|845401/);
+
+        const again = await addDetails(reference, { email: donor.email, claim: CLAIM });
+        expect(again.status).toBe(409);
+        expect((again.body as Envelope).error?.details?.[0]?.code).toBe('already_recorded');
+        expect(await statusOf(reference)).toMatchObject({ recorded: true, canAdd: false });
+      });
+
+      it('gives one success to two submissions racing', async () => {
+        const donor = claimDonor('race', '9811102031');
+        const { reference } = await paid(bodyFor(donor));
+        const results = await Promise.all([
+          addDetails(reference, { email: donor.email, claim: CLAIM }),
+          addDetails(reference, { email: donor.email, claim: { ...CLAIM, pan: 'PQRST7392K' } }),
+        ]);
+        expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+      });
+
+      it('refuses the wrong email, and locks the donation after five', async () => {
+        const donor = claimDonor('wrong-email', '9811102032');
+        const { donationId, reference } = await paid(bodyFor(donor));
+
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const wrong = await addDetails(reference, {
+            email: 'someone-else@example.test',
+            claim: CLAIM,
+          });
+          expect(wrong.status).toBe(422);
+          expect((wrong.body as Envelope).error?.details?.[0]?.field).toBe('email');
+        }
+        // Locked for the day, even with the right email.
+        const locked = await addDetails(reference, { email: donor.email, claim: CLAIM });
+        expect(locked.status).toBe(429);
+        expect((await donationRow(donationId)).tax_id_number).toBeNull();
+      });
+
+      it('refuses an unknown or malformed reference', async () => {
+        expect((await addDetails('DON-ZZZZZZZZ', { email: 'a@b.test', claim: CLAIM })).status).toBe(
+          404,
+        );
+        expect(
+          (await addDetails('not a reference', { email: 'a@b.test', claim: CLAIM })).status,
+        ).toBe(422);
+      });
+
+      it('refuses a donation that has not been paid', async () => {
+        const donor = claimDonor('unpaid', '9811102033');
+        const started = await startDonation(bodyFor(donor));
+        const response = await addDetails(started.body.data!.reference as string, {
+          email: donor.email,
+          claim: CLAIM,
+        });
+        expect(response.status).toBe(409);
+        expect((response.body as Envelope).error?.details?.[0]?.code).toBe('not_paid');
+      });
+
+      it('refuses once the Form 10BD deadline has passed', async () => {
+        const donor = claimDonor('closed', '9811102034');
+        const { donationId, reference } = await paid(bodyFor(donor));
+        await db().execute(
+          sql`UPDATE receipts SET financial_year = 2024 WHERE donation_id = ${donationId}::uuid`,
+        );
+        const response = await addDetails(reference, { email: donor.email, claim: CLAIM });
+        expect(response.status).toBe(409);
+        expect((response.body as Envelope).error?.details?.[0]?.code).toBe('closed');
+        expect(await statusOf(reference)).toMatchObject({ canAdd: false });
+      });
+
+      it('refuses when the foundation cannot accept a claim for that year', async () => {
+        const donor = claimDonor('lapsed', '9811102035');
+        const { reference } = await paid(bodyFor(donor));
+        offers.mockResolvedValueOnce(false);
+        const response = await addDetails(reference, { email: donor.email, claim: CLAIM });
+        expect(response.status).toBe(409);
+        expect((response.body as Envelope).error?.details?.[0]?.code).toBe('not_offered');
+      });
+
+      it('refuses malformed details on their own field', async () => {
+        const donor = claimDonor('after-malformed', '9811102036');
+        const { reference } = await paid(bodyFor(donor));
+        const response = await addDetails(reference, {
+          email: donor.email,
+          claim: { ...CLAIM, postalCode: '12345' },
+        });
+        expect(response.status).toBe(422);
+        expect((response.body as Envelope).error?.details?.map((detail) => detail.field)).toContain(
+          'claim.postalCode',
+        );
+      });
+
+      it('refuses on a server with no encryption key, writing nothing', async () => {
+        const donor = claimDonor('after-no-key', '9811102037');
+        const { donationId, reference } = await paid(bodyFor(donor));
+        const noKey = vi.spyOn(encryption(), 'isConfigured', 'get').mockReturnValue(false);
+        try {
+          const response = await addDetails(reference, { email: donor.email, claim: CLAIM });
+          expect(response.status).toBe(503);
+        } finally {
+          noKey.mockRestore();
+        }
+        expect((await donationRow(donationId)).tax_id_number).toBeNull();
+      });
     });
   });
 });

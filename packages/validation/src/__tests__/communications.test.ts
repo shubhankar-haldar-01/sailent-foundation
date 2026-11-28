@@ -124,6 +124,63 @@ describe('organisation settings', () => {
     ).toBe(true);
   });
 
+  describe('80G validity, in assessment years (owner, 2026-11-23)', () => {
+    const base = {
+      registrationNumber: null,
+      pan: null,
+      section12A: null,
+      section80G: 'AAATS1234AF20214',
+    };
+
+    it('accepts a validity written as on the approval order', () => {
+      const parsed = registrationDetailsSchema.safeParse({
+        ...base,
+        section80GValidFromAY: '2022-23',
+        section80GValidUntilAY: '2026-27',
+      });
+      expect(parsed.success).toBe(true);
+    });
+
+    it('accepts the turn of the century', () => {
+      expect(
+        registrationDetailsSchema.safeParse({
+          ...base,
+          section80GValidFromAY: '2099-00',
+          section80GValidUntilAY: '2099-00',
+        }).success,
+      ).toBe(true);
+    });
+
+    it.each([
+      ['a date', '2022-04-01'],
+      ['years that do not follow', '2022-24'],
+      ['a single year', '2022'],
+    ])('refuses %s', (_label, value) => {
+      const parsed = registrationDetailsSchema.safeParse({ ...base, section80GValidFromAY: value });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('refuses a validity that ends before it starts', () => {
+      const parsed = registrationDetailsSchema.safeParse({
+        ...base,
+        section80GValidFromAY: '2026-27',
+        section80GValidUntilAY: '2022-23',
+      });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues[0]?.path).toEqual(['section80GValidUntilAY']);
+    });
+
+    it('refuses a validity without the 80G number it belongs to', () => {
+      const parsed = registrationDetailsSchema.safeParse({
+        ...base,
+        section80G: null,
+        section80GValidUntilAY: '2026-27',
+      });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues[0]?.path).toEqual(['section80G']);
+    });
+  });
+
   it('derives a tel: link from a displayed number', () => {
     expect(phoneHref('+91 98765 43210')).toBe('+919876543210');
     expect(phoneHref('020 (2567) 1234')).toBe('02025671234');

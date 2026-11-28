@@ -145,12 +145,28 @@ describe('Database (integration)', () => {
         */
         'contact_messages',
         'newsletter_subscribers',
+        /*
+          Migration 0040 (2026-11-27): each paid event order with who it is
+          for, so Razorpay's confirmation can complete the booking — or flag
+          the payment for a staff refund — when the guest's browser does not.
+        */
+        'event_payment_orders',
       ];
 
       for (const table of expected) {
         expect(tables).toContain(table);
       }
       expect(tables.size).toBe(expected.length);
+    });
+
+    it('holds a registration number as long as Admin → Settings accepts (0038)', async () => {
+      // It was varchar(64) while settings accept 120, and a longer number made
+      // the receipt insert fail inside the payment-capture transaction.
+      const rows = await query(
+        sql`SELECT character_maximum_length AS length FROM information_schema.columns
+            WHERE table_name = 'receipts' AND column_name = 'registration_number'`,
+      );
+      expect(Number(rows[0]?.length)).toBe(120);
     });
 
     it('carries the session re-authentication column', async () => {
@@ -182,6 +198,13 @@ describe('Database (integration)', () => {
       ['donation_items_type_consistent', 'donation_items'],
       ['volunteers_id_requires_approval', 'volunteers'],
       ['success_stories_consent_before_publish', 'success_stories'],
+      // 0038: only a MASKED PAN on a receipt, and the organisation as an object.
+      ['receipts_donor_pan_masked_no_digits', 'receipts'],
+      ['receipts_organisation_snapshot_object', 'receipts'],
+      // 0039: a donation's own 80G claim — encrypted, complete, and flagged.
+      ['donations_tax_id_encrypted', 'donations'],
+      ['donations_tax_details_complete', 'donations'],
+      ['donations_tax_id_captured_matches', 'donations'],
     ])('declares %s on %s', async (name, table) => {
       const rows = await query(
         sql`SELECT 1 FROM pg_constraint c
@@ -189,6 +212,31 @@ describe('Database (integration)', () => {
             WHERE c.conname = ${name} AND t.relname = ${table}`,
       );
       expect(rows).toHaveLength(1);
+    });
+
+    it('refuses a plaintext, incomplete or unflagged 80G claim on a donation', async () => {
+      const someDonation = sql`(SELECT id FROM donations ORDER BY created_at LIMIT 1)`;
+      // A PAN in the clear, even with everything else present.
+      await expect(
+        query(
+          sql`UPDATE donations SET tax_id_type = 'pan', tax_id_number = 'PQRST7391K', tax_name = 'X',
+                 tax_address_line1 = '7 Station Road', tax_city = 'Motihari', tax_state = 'Bihar',
+                 tax_postal_code = '845401', tax_details_source = 'checkout', tax_details_at = now(),
+                 tax_id_captured = true
+               WHERE id = ${someDonation}`,
+        ),
+      ).rejects.toThrow(/donations_tax_id_encrypted/);
+      // Ciphertext with no address.
+      await expect(
+        query(
+          sql`UPDATE donations SET tax_id_type = 'pan', tax_id_number = 'enc:v1:a:b:c', tax_id_captured = true
+               WHERE id = ${someDonation}`,
+        ),
+      ).rejects.toThrow(/donations_tax_details_complete/);
+      // The flag without a PAN.
+      await expect(
+        query(sql`UPDATE donations SET tax_id_captured = true WHERE id = ${someDonation}`),
+      ).rejects.toThrow(/donations_tax_id_captured_matches/);
     });
 
     it('refuses a session belonging to both a donor and a staff user', async () => {

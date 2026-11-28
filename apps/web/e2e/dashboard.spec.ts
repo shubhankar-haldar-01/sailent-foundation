@@ -138,9 +138,19 @@ test.describe('signed out', () => {
    * API answers identically either way — otherwise this page becomes a way to
    * ask "has this person donated?".
    */
-  test('asking for a code reveals nothing about whether the address is known', async ({ page }) => {
+  test('asking for a code reveals nothing about whether the address is known', async ({
+    page,
+  }, testInfo) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email address').fill('nobody-signin-probe@example.test');
+    /*
+      An address nobody holds, NEW on every run and per project (2026-11-28).
+      One fixed address for all four projects met its own limit — three codes
+      per address per 15 minutes, kept in the database, which setup does not
+      clear — so the fourth project was always refused ("Too many codes
+      requested"). Each project already has its own client address.
+    */
+    const unknown = `nobody-signin-probe-${testInfo.project.name}-${Date.now().toString(36)}@example.test`;
+    await page.getByLabel('Email address').fill(unknown);
     await page.getByRole('button', { name: /send otp/i }).click();
 
     await expect(page.getByText(/if .* matches a donation/i)).toBeVisible();

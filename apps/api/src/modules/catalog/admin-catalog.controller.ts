@@ -40,6 +40,7 @@ import {
   CreateCategoryDto,
   CreateProgramDto,
   StatusChangeDto,
+  UpdateCampaignDto,
   UpdateCategoryDto,
   addGalleryItemSchema,
   campaignChildParams,
@@ -309,6 +310,13 @@ export class AdminCatalogController {
   @Get('campaigns/:id')
   @ApiOperation({ summary: 'One campaign with progress, programme and slug history' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'The campaign, and editFingerprint: the fingerprint of what its edit form shows (the ' +
+      'fields the form sends and the gallery, in order), which a save sends back as ' +
+      'expectedFingerprint',
+  })
   getCampaign(@Param(new ZodValidationPipe(uuidParam)) params: { id: string }) {
     return this.campaigns.getById(params.id);
   }
@@ -331,11 +339,30 @@ export class AdminCatalogController {
 
   @RequirePermission('campaign.update')
   @Patch('campaigns/:id')
-  @ApiOperation({ summary: 'Edit a campaign' })
+  @ApiOperation({
+    summary: 'Edit a campaign',
+    description:
+      'expectedFingerprint (optional) is the editFingerprint the edit form was opened with. ' +
+      'When sent, a save from a form opened before somebody else saved the campaign, or ' +
+      'changed its gallery through the gallery routes, is refused and nothing is written. A ' +
+      'publish, a pause or a donation does not count as a save. A save that waits more than ' +
+      'five seconds behind another save of the campaign is refused with 409 CONFLICT, to be ' +
+      'tried again.',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: UpdateCampaignDto })
+  @ApiResponse({
+    status: 200,
+    description: 'The campaign after the save, with the editFingerprint of what this save wrote',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'STALE_EDIT: saved by someone else since the form was opened; nothing was saved',
+  })
   @ApiResponse({
     status: 422,
-    description: 'Validation failed — e.g. a goal below the amount raised',
+    description:
+      'Validation failed — e.g. a goal below the amount raised, or a malformed expectedFingerprint',
   })
   updateCampaign(
     @Param(new ZodValidationPipe(uuidParam)) params: { id: string },

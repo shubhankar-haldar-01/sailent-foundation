@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { plainTextFrom, renderMarkdown, safeUrl } from '../markdown';
+import { SAMPLE_ARTICLE_MARKDOWN } from '../sample-article';
 
 /**
  * The renderer, and the reason it exists.
@@ -141,6 +142,47 @@ describe('blog markdown — rendering', () => {
     expect(renderMarkdown('')).toBeNull();
     expect(renderMarkdown(null)).toBeNull();
     expect(renderMarkdown('   ')).toBeNull();
+  });
+});
+
+/*
+  BARE ELEMENTS (2026-11-27). The look lives in `ARTICLE_PROSE` on the wrapper,
+  which the admin editor shares; a class here would style the page and not the
+  editor, and the two would drift apart.
+*/
+describe('blog markdown — bare elements, styled by the wrapper', () => {
+  it('opens an external link in the same tab, still with noopener', () => {
+    const link = dom('[out](https://example.org)').querySelector('a')!;
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.hasAttribute('target')).toBe(false);
+    // `href` stays the first attribute (the rendering test above reads it so).
+    expect(html('[out](https://example.org)')).toContain('<a href="https://example.org"');
+  });
+
+  it('puts neither rel nor target on internal and mailto links', () => {
+    for (const markdown of ['[in](/about)', '[mail](mailto:hello@example.org)']) {
+      const link = dom(markdown).querySelector('a')!;
+      expect(link.hasAttribute('rel')).toBe(false);
+      expect(link.hasAttribute('target')).toBe(false);
+    }
+  });
+
+  it('loads an inline image lazily and decodes it off the main thread', () => {
+    const image = dom('![A classroom](https://cdn.example.org/a.jpg)').querySelector('img')!;
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('decoding')).toBe('async');
+  });
+
+  it('renders the full sample article with no class on any element', () => {
+    const container = dom(SAMPLE_ARTICLE_MARKDOWN);
+    expect(container.querySelectorAll('*').length).toBeGreaterThan(20);
+    expect(container.querySelectorAll('[class]')).toHaveLength(0);
+  });
+
+  it('keeps its flat top-level set: h2, h3, h4, p, ul, ol and blockquote only', () => {
+    const container = dom(SAMPLE_ARTICLE_MARKDOWN);
+    const tags = new Set(Array.from(container.children, (child) => child.tagName.toLowerCase()));
+    expect([...tags].sort()).toEqual(['blockquote', 'h2', 'h3', 'h4', 'ol', 'p', 'ul']);
   });
 });
 

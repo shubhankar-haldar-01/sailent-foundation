@@ -26,6 +26,8 @@ interface DonationView {
     unitPrice: number;
     totalPrice: number;
   }[];
+  /** The 80G claim's state, for a paid donation (2026-11-27). */
+  taxDetails?: { recorded: boolean; canAdd: boolean; deadline: string } | null;
 }
 
 interface ReceiptView {
@@ -33,6 +35,8 @@ interface ReceiptView {
   issuedAt: string;
   donorName: string | null;
   programTitle: string | null;
+  /** "UPI", "Card", "Net banking", "Wallet", "Online"; absent before migration 0038. */
+  paymentMode?: string | null;
 }
 
 /** The waiting, failed and missing states keep the narrow column they had. */

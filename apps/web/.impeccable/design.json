@@ -1,0 +1,596 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T00:00:00Z",
+  "title": "Design System: Sailent Foundation",
+  "extensions": {
+    "colorMeta": {
+      "brand-green": {
+        "role": "primary",
+        "displayName": "Logo Green, Deepened",
+        "canonical": "oklch(0.511 0.149 143.8) /* --brand-600 */",
+        "tonalRamp": [
+          "#0B2C12",
+          "#0E4114",
+          "#155A19",
+          "#18661D",
+          "#1E7B24",
+          "#3C9E40",
+          "#5CC461",
+          "#99DB9B",
+          "#BDE9BD",
+          "#DDF4DD",
+          "#F0FAF0"
+        ]
+      },
+      "brand-green-hover": {
+        "role": "primary",
+        "displayName": "Brand Green Hover",
+        "canonical": "oklch(0.448 0.13 143.8) /* --brand-700 */",
+        "tonalRamp": [
+          "#0B2C12",
+          "#0E4114",
+          "#155A19",
+          "#18661D",
+          "#1E7B24",
+          "#3C9E40",
+          "#5CC461",
+          "#99DB9B",
+          "#BDE9BD",
+          "#DDF4DD",
+          "#F0FAF0"
+        ]
+      },
+      "brand-green-ink": {
+        "role": "primary",
+        "displayName": "Brand Green Ink",
+        "canonical": "oklch(0.411 0.119 143.8) /* --brand-800 */",
+        "tonalRamp": [
+          "#0B2C12",
+          "#0E4114",
+          "#155A19",
+          "#18661D",
+          "#1E7B24",
+          "#3C9E40",
+          "#5CC461",
+          "#99DB9B",
+          "#BDE9BD",
+          "#DDF4DD",
+          "#F0FAF0"
+        ]
+      },
+      "brand-green-tint": {
+        "role": "primary",
+        "displayName": "Green Tint",
+        "canonical": "oklch(0.975 0.018 145) /* --brand-50, --primary-soft, --accent */",
+        "tonalRamp": [
+          "#0B2C12",
+          "#0E4114",
+          "#155A19",
+          "#18661D",
+          "#1E7B24",
+          "#3C9E40",
+          "#5CC461",
+          "#99DB9B",
+          "#BDE9BD",
+          "#DDF4DD",
+          "#F0FAF0"
+        ]
+      },
+      "brand-green-dark-mode": {
+        "role": "primary",
+        "displayName": "Brand Green on Dark",
+        "canonical": "oklch(0.735 0.168 144.5) /* --brand-400 */",
+        "tonalRamp": [
+          "#0B2C12",
+          "#0E4114",
+          "#155A19",
+          "#18661D",
+          "#1E7B24",
+          "#3C9E40",
+          "#5CC461",
+          "#99DB9B",
+          "#BDE9BD",
+          "#DDF4DD",
+          "#F0FAF0"
+        ]
+      },
+      "donate-orange": {
+        "role": "secondary",
+        "displayName": "Donate Orange",
+        "canonical": "oklch(0.6721 0.1784 45.43) /* --action = --cta */",
+        "tonalRamp": [
+          "#B3450E",
+          "#B74500",
+          "#D45914",
+          "#EB6A1F",
+          "#FEA668",
+          "#FFC59B",
+          "#FFE0C9",
+          "#FFF0E4"
+        ]
+      },
+      "donate-orange-hover": {
+        "role": "secondary",
+        "displayName": "Donate Orange Hover",
+        "canonical": "oklch(0.6133 0.171 43.86) /* --action-hover */",
+        "tonalRamp": [
+          "#B3450E",
+          "#B74500",
+          "#D45914",
+          "#EB6A1F",
+          "#FEA668",
+          "#FFC59B",
+          "#FFE0C9",
+          "#FFF0E4"
+        ]
+      },
+      "donate-orange-active": {
+        "role": "secondary",
+        "displayName": "Donate Orange Pressed",
+        "canonical": "oklch(0.5337 0.155 41.74) /* --action-active */",
+        "tonalRamp": [
+          "#B3450E",
+          "#B74500",
+          "#D45914",
+          "#EB6A1F",
+          "#FEA668",
+          "#FFC59B",
+          "#FFE0C9",
+          "#FFF0E4"
+        ]
+      },
+      "orange-ink": {
+        "role": "secondary",
+        "displayName": "Orange Ink",
+        "canonical": "oklch(0.54 0.164 45.4) /* --cta-ink */",
+        "tonalRamp": [
+          "#B3450E",
+          "#B74500",
+          "#D45914",
+          "#EB6A1F",
+          "#FEA668",
+          "#FFC59B",
+          "#FFE0C9",
+          "#FFF0E4"
+        ]
+      },
+      "success-teal": {
+        "role": "tertiary",
+        "displayName": "Confirmation Teal",
+        "canonical": "oklch(0.511 0.086 186.4) /* --success */",
+        "tonalRamp": ["#0F766E", "#2DD4BF", "#E2F9F6"]
+      },
+      "success-teal-dark-mode": {
+        "role": "tertiary",
+        "displayName": "Confirmation Teal on Dark",
+        "canonical": "oklch(0.785 0.133 181.9) /* --success (dark) */",
+        "tonalRamp": ["#0F766E", "#2DD4BF", "#E2F9F6"]
+      },
+      "destructive-red": {
+        "role": "status",
+        "displayName": "Destructive Red",
+        "canonical": "oklch(0.48 0.19 27) /* --destructive */",
+        "tonalRamp": ["#B00C15"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.21 0.032 264.7) /* --neutral-900, --foreground */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.446 0.026 256.8) /* --neutral-600, --muted-foreground */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "page-ground": {
+        "role": "neutral",
+        "displayName": "Page Ground",
+        "canonical": "oklch(0.985 0.002 247.8) /* --neutral-50, --background */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "oklch(1 0 0) /* --neutral-0, --surface */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "muted-ground": {
+        "role": "neutral",
+        "displayName": "Muted Ground",
+        "canonical": "oklch(0.967 0.003 264.5) /* --neutral-100, --muted */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.928 0.006 264.5) /* --neutral-200, --border */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "oklch(0.872 0.009 258.3) /* --neutral-300, --border-strong */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "oklch(0.551 0.023 264.4) /* --neutral-500, --input */",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#1F2937",
+          "#374151",
+          "#4B5563",
+          "#6B7280",
+          "#9CA3AF",
+          "#D1D5DB",
+          "#E5E7EB",
+          "#F3F4F6",
+          "#F9FAFB"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-hero": {
+        "displayName": "Display Hero",
+        "purpose": "The home hero headline (--text-display-hero)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Rare display headings (--text-display)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles (--text-h1)."
+      },
+      "headline-section": {
+        "displayName": "Headline Section",
+        "purpose": "Section titles inside a page (--text-h2); homepage bands use --text-section."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and block titles (--text-h3)."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "Smaller card titles (--text-h4)."
+      },
+      "body-lg": {
+        "displayName": "Body Large",
+        "purpose": "Leads and article body, 680px measure (--text-body-lg)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text (--text-body)."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Secondary text, dense UI, admin base (--text-body-sm)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and controls, weight 500."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Meta and helper text (--text-caption)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px oklch(0.21 0.032 264.7 / 0.04), 0 4px 12px oklch(0.21 0.032 264.7 / 0.04)",
+        "purpose": "Faintest step; standard cards set no shadow at rest."
+      },
+      {
+        "name": "shadow-card-hover",
+        "value": "0 2px 4px oklch(0.21 0.032 264.7 / 0.05), 0 8px 20px oklch(0.21 0.032 264.7 / 0.08)",
+        "purpose": "A clickable card lifting 2px on hover."
+      },
+      {
+        "name": "shadow-elevated",
+        "value": "0 4px 14px oklch(0.21 0.032 264.7 / 0.05), 0 12px 32px oklch(0.21 0.032 264.7 / 0.08)",
+        "purpose": "Menus, dialogs, popovers, sticky bars; also the owner-chosen auth card (single surface)."
+      },
+      {
+        "name": "shadow-elevated-dark",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.45)",
+        "purpose": "Elevated in dark mode."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing for hover, accordion, progress and card lift."
+      },
+      {
+        "name": "duration-instant",
+        "value": "100ms",
+        "purpose": "Admin immediacy."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Hover, colour and border changes."
+      },
+      {
+        "name": "duration-base",
+        "value": "200ms",
+        "purpose": "Card lift and standard transitions."
+      },
+      {
+        "name": "duration-slow",
+        "value": "300ms",
+        "purpose": "Considered public transitions."
+      },
+      {
+        "name": "progress-fill",
+        "value": "500ms ease-out-soft",
+        "purpose": "Progress bars and the step connector fill."
+      },
+      {
+        "name": "button-press",
+        "value": "scale(0.98), instant",
+        "purpose": "Press feedback; off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "320px"
+      },
+      {
+        "name": "sm",
+        "value": "480px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Brand green fill for every main action except giving.",
+      "html": "<button class=\"ds-btn-primary\">Get OTP</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: var(--primary, #1E7B24); color: var(--primary-foreground, #fff); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms; } .ds-btn-primary:hover { background: var(--primary-hover, #18661D); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Action Button",
+      "kind": "button",
+      "refersTo": "button-action",
+      "description": "Orange fill, white label: Donate and one conversion button per page only.",
+      "html": "<button class=\"ds-btn-action\">Donate now</button>",
+      "css": ".ds-btn-action { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: var(--action, #EB6A1F); color: var(--action-foreground, #fff); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms; } .ds-btn-action:hover { background: var(--action-hover, #D45914); } .ds-btn-action:active { transform: scale(0.98); } .ds-btn-action:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Brand outline for second actions and filters.",
+      "html": "<button class=\"ds-btn-secondary\">View campaign</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--primary, #1E7B24); background: var(--surface, #fff); color: var(--primary, #1E7B24); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms; } .ds-btn-secondary:hover { background: var(--primary-soft, #F0FAF0); } .ds-btn-secondary:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Neutral outline for quiet actions: Login, Cancel, Back.",
+      "html": "<button class=\"ds-btn-outline\">Login / Sign up</button>",
+      "css": ".ds-btn-outline { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--border-strong, #D1D5DB); background: var(--surface, #fff); color: var(--foreground, #111827); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms; } .ds-btn-outline:hover { border-color: var(--input, #6B7280); } .ds-btn-outline:active { transform: scale(0.98); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px field, 8px corners, control border, visible label; brand focus, red error.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Email</span><input class=\"ds-input\" type=\"email\" placeholder=\"Enter your email address\"></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); } .ds-label { font-size: 0.9375rem; font-weight: 600; color: var(--foreground, #111827); } .ds-input { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--input, #6B7280); background: var(--surface, #fff); color: var(--foreground, #111827); font-size: 1rem; transition: border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms; } .ds-input:hover { border-color: var(--foreground, #111827); } .ds-input:focus-visible { outline: none; border-color: var(--ring, #1E7B24); box-shadow: 0 0 0 2px var(--ring, #1E7B24); } .ds-input[aria-invalid=true] { border-color: var(--destructive, #B00C15); }"
+    },
+    {
+      "name": "Amount Chip",
+      "kind": "chip",
+      "refersTo": "chip-amount-selected",
+      "description": "Selected is brand border, green tint and a check; tabular numbers.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">₹500</button><button class=\"ds-chip\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>₹1,000</button>",
+      "css": ".ds-chip { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; margin: 0 8px 0 0; border-radius: 8px; border: 1px solid var(--border-strong, #D1D5DB); background: var(--surface, #fff); color: var(--foreground, #111827); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 150ms; } .ds-chip:hover { border-color: var(--input, #6B7280); } .ds-chip[aria-pressed=true] { border-color: var(--primary, #1E7B24); background: var(--accent, #F0FAF0); color: var(--accent-foreground, #155A19); } .ds-chip:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White surface, 1px hairline, no shadow at rest; 16px corners for large cards.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">School kits for Class 5</h3><p class=\"ds-card-body\">₹900 provides a school kit for one child for a year.</p></article>",
+      "css": ".ds-card { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); max-width: 360px; padding: 24px; border-radius: 16px; border: 1px solid var(--border, #E5E7EB); background: var(--surface, #fff); } .ds-card-title { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; color: var(--foreground, #111827); } .ds-card-body { margin: 8px 0 0; font-size: 1rem; line-height: 1.65; color: var(--muted-foreground, #4B5563); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "White bar; active link in brand green with a 2px underline; quiet outline Login.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#\">Campaigns</a><a class=\"ds-nav-link\" href=\"#\">Programmes</a><a class=\"ds-nav-link\" href=\"#\">Team</a></nav>",
+      "css": ".ds-nav { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: flex; gap: 24px; padding: 0 16px; height: 64px; align-items: center; background: var(--surface, #fff); border-bottom: 1px solid var(--border, #E5E7EB); } .ds-nav-link { position: relative; padding: 8px 0; font-size: 0.9375rem; font-weight: 500; color: var(--foreground, #111827); text-decoration: none; transition: color 150ms; } .ds-nav-link:hover { color: var(--primary, #1E7B24); } .ds-nav-link[aria-current=page] { color: var(--primary, #1E7B24); box-shadow: inset 0 -2px 0 var(--primary, #1E7B24); } .ds-nav-link:focus-visible { outline: 2px solid var(--ring, #1E7B24); outline-offset: 2px; }"
+    },
+    {
+      "name": "Step Indicator",
+      "kind": "custom",
+      "refersTo": "step-dot-current",
+      "description": "Numbered 28px dots joined by a 2px line that fills as the visitor moves on (sign-in: Email, then OTP).",
+      "html": "<ol class=\"ds-steps\" aria-label=\"Sign-in steps\"><li class=\"ds-step\"><span class=\"ds-dot ds-dot-on\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-step-label\">Email</span></li><li class=\"ds-step ds-step-grow\" aria-current=\"step\"><span class=\"ds-bar\" aria-hidden=\"true\"><span class=\"ds-bar-fill\"></span></span><span class=\"ds-dot ds-dot-on\">2</span><span class=\"ds-step-label\">OTP</span></li></ol>",
+      "css": ".ds-steps { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); display: flex; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 0; max-width: 380px; } .ds-step { display: flex; align-items: center; gap: 8px; } .ds-step-grow { flex: 1; } .ds-bar { position: relative; flex: 1; height: 2px; margin-right: 4px; border-radius: 9999px; overflow: hidden; background: var(--border, #E5E7EB); } .ds-bar-fill { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 9999px; background: var(--primary, #1E7B24); transition: width 500ms cubic-bezier(0.22,1,0.36,1); } .ds-dot { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; border: 1.5px solid var(--border-strong, #D1D5DB); color: var(--muted-foreground, #4B5563); } .ds-dot-on { border: none; background: var(--primary, #1E7B24); color: var(--primary-foreground, #fff); } .ds-step-label { font-size: 0.875rem; font-weight: 600; color: var(--foreground, #111827); } @media (prefers-reduced-motion: reduce) { .ds-bar-fill { transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Documentary Page",
+    "overview": "The public site reads like a well-made magazine or a serious documentary photo essay rather than a product marketing page. Photographs of real work carry the emotional weight where a photograph belongs; the interface gets out of their way. Generous whitespace, a confident Inter type scale, plain grey neutrals and scarce colour: one brand green for everything that is \"primary\", and an orange kept for the act of giving. Where there is no photograph to show (the donor sign-in and sign-up pages, for example), the page does not fill the gap with illustration; type and one calm card do the work.\n\nTwo experiences share one system. The public site is generous (64–96px section rhythm, 8–16px corners, considered 200–300ms motion); the admin is dense and operational (16–24px rhythm, 6px corners, 100–150ms motion). Same family, same hue, same primitives: what changes is density, not identity.\n\nConfirmed rejections (docs/design-system.md §1): gradient heroes, glassmorphism, everything-rounded card grids, scroll-triggered fade-ins, floating 3D shapes, emoji as iconography, stock photography of hands and sunsets, counters that animate upward, manufactured urgency.",
+    "keyCharacteristics": [
+      "Inter only, headings at 600 with slight negative tracking, tabular numbers for every amount.",
+      "Brand green for every primary role; orange only on Donate and a page's one conversion action.",
+      "Border first: hairline surfaces, shadows reserved for things that float.",
+      "8px corners on every control; pills only for tags, badges and avatars.",
+      "Functional motion only, all of it off under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Two Jobs Rule",
+        "body": "Green is the brand and does every primary job; orange is the act of giving and appears only on Donate and one conversion button per page. If a second orange button appears on a screen, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Selected Is Not Success Rule",
+        "body": "Selected is brand border, green tint and a check; success is teal with its own icon. Never use the brand green to mean \"done well\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "Every colour in code is a token. Hard-coded hex is allowed only where CSS cannot reach (canvas, Razorpay's theme via `lib/brand-colours.ts`, third-party marks, the printed staff ID card).",
+        "section": "colors"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Every fixed string (headings, labels, buttons, navigation) is sentence case. Admin-entered titles show as written.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every amount, count, step number and table column uses tabular numbers.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Heading Rule",
+        "body": "No highlighted words inside headings and no decorative rules beside them. A two-tone phrase in ink and muted ink (the auth welcome line) is the furthest a heading goes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-What-Floats Rule",
+        "body": "A shadow at rest means the element is above the page. A card in the page flow gets a hairline, and lifts only when it is clickable and hovered.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Nesting Rule",
+        "body": "Never put a card inside a card.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use brand green (#1E7B24) for every primary role and keep orange (#EB6A1F) to Donate and one conversion button per page.",
+      "Do give every control 8px corners and keep pills for tags, badges, avatars and step dots.",
+      "Do set headings in Inter 600 with slight negative tracking, in sentence case, with tabular numbers for figures.",
+      "Do define surfaces with a 1px hairline first; add a shadow only for what floats or for a clickable card on hover.",
+      "Do pair every status colour with an icon and a word, and keep success teal, never brand green.",
+      "Do respect `prefers-reduced-motion` in every transition, and keep motion to confirming state changes.",
+      "Do keep touch targets at least 44×44px and a visible 2px brand focus ring at 2px offset."
+    ],
+    "donts": [
+      "Don't use orange for anything but giving, and never set #EB6A1F as text on white.",
+      "Don't load or use a second typeface; Manrope and the Caveat script accent are retired.",
+      "Don't use gradient heroes, glassmorphism, floating 3D shapes, emoji icons, stock photography, upward-counting numbers or scroll-triggered fade-ins.",
+      "Don't render a statistic the database cannot produce; a stat with no value renders nothing.",
+      "Don't put a card inside a card.",
+      "Don't bring the photograph, illustration or leaves back to the sign-in and sign-up pages (AGENTS.md §11 item 27)."
+    ]
+  }
+}

@@ -17,6 +17,7 @@ import {
   type DatabaseClient,
 } from '@sailent/database';
 import { SAILENT_LOGO_PNG, renderReceiptPdf } from '@sailent/documents';
+import { indianFinancialYearOf } from '@sailent/validation';
 
 import { PDFDocument } from 'pdf-lib';
 
@@ -459,6 +460,68 @@ describe('donation.confirmation', () => {
     expect(sent[0]!.html).not.toContain('Shipped wording.');
   });
 
+  /*
+    A retry from the admin send log carries the donation id only. The receipt
+    number was taken from the job and came out undefined; it is now read from
+    the donation's own receipt (2026-11-23).
+  */
+  it('sends a retried job that carries only the donation id, with the receipt’s own number', async () => {
+    const gift = await donation('successful');
+    const { sent } = resend();
+
+    const result = await processDonationConfirmation(job({ donationId: gift.id }), deps(), logger);
+
+    expect(result).toEqual({ sent: true });
+    expect(sent[0]!.html).toContain(gift.receiptNumber);
+    expect(sent[0]!.attachments.map((file) => file.filename)).toContain(
+      `Donation-receipt-${gift.receiptNumber}.pdf`,
+    );
+  });
+
+  it('sends nothing when no receipt has been issued for the donation', async () => {
+    const gift = await donation('successful');
+    await database.db.delete(receipts).where(eq(receipts.donationId, gift.id));
+    const { sent } = resend();
+
+    const result = await processDonationConfirmation(job({ donationId: gift.id }), deps(), logger);
+
+    expect(result).toEqual({ sent: false, reason: 'no_receipt' });
+    expect(sent).toHaveLength(0);
+  });
+
+  /*
+    A receipt issued since 0038 carries its own snapshot (owner, 2026-11-23):
+    the emailed copy prints the donor's address and MASKED PAN from it, and the
+    mode of payment it recorded — the worker never decrypts anything.
+  */
+  it('prints the receipt’s snapshot: the address, the masked PAN and the mode of payment', async () => {
+    const gift = await donation('successful');
+    await database.db
+      .update(receipts)
+      .set({
+        organisationSnapshot: { name: 'Sailent Foundation' },
+        donorAddress: '14 Lake Road, Pune 411001, Maharashtra',
+        donorPanMasked: 'ABCDE••••F',
+        paymentMode: 'UPI',
+      })
+      .where(eq(receipts.donationId, gift.id));
+    const { sent } = resend();
+
+    await processDonationConfirmation(
+      job({ donationId: gift.id, receiptNumber: gift.receiptNumber }),
+      deps(),
+      logger,
+    );
+
+    const email = sent[0]!;
+    const text = drawnText(Buffer.from(email.attachments[1]!.content, 'base64'));
+    expect(text).toContain(hex('ABCDE••••F'));
+    expect(text).toContain(hex('14 Lake Road, Pune 411001,'));
+    expect(text).toContain(hex('UPI · Razorpay'));
+    expect(email.html).toContain('UPI (Razorpay)');
+    expect(email.text).toContain('Payment method: UPI (Razorpay)');
+  });
+
   it('still sends every receipt detail when the PDF cannot be made', async () => {
     pdfMock.mockRejectedValueOnce(new Error('cannot draw'));
     const gift = await donation('successful');
@@ -478,5 +541,81 @@ describe('donation.confirmation', () => {
       expect(email.html).toContain(detail);
     }
     expect(email.text).toContain('not a tax-exemption certificate');
+  });
+
+  /*
+    "Claiming 80G? Add your PAN" (owner, 2026-11-27): offered only when a PAN
+    can actually be added — 80G on the receipt's frozen organisation for its
+    year, no PAN on the donation or its receipt, and the deadline open.
+  */
+  describe('the 80G note', () => {
+    const NOW = indianFinancialYearOf(new Date());
+    const OFFERED = { name: 'Sailent Foundation', section80G: '80G-WORKER-TEST' };
+
+    async function emailFor(
+      receipt: Partial<typeof receipts.$inferInsert>,
+      donationPatch: Partial<typeof donations.$inferInsert> = {},
+    ) {
+      const gift = await donation('successful');
+      await database.db
+        .update(receipts)
+        .set({ organisationSnapshot: OFFERED, financialYear: NOW, ...receipt })
+        .where(eq(receipts.donationId, gift.id));
+      if (Object.keys(donationPatch).length) {
+        await database.db.update(donations).set(donationPatch).where(eq(donations.id, gift.id));
+      }
+      const { sent } = resend();
+      await processDonationConfirmation(
+        job({ donationId: gift.id, receiptNumber: gift.receiptNumber }),
+        deps(),
+        logger,
+      );
+      return { email: sent[0]!, gift };
+    }
+
+    it('offers it while a PAN can be added, linking to the donation’s claim page', async () => {
+      const { email, gift } = await emailFor({});
+      expect(email.html).toContain('Claiming 80G?');
+      expect(email.html).toContain(`https://sailent.example/donation/${gift.reference}/claim-80g`);
+      expect(email.text).toContain('CLAIMING 80G?');
+      expect(email.text).toContain(`31 May ${NOW + 1}`);
+    });
+
+    it.each([
+      ['the receipt printed a PAN', { donorPanMasked: 'ABCDE••••F' }, {}],
+      ['the organisation has no 80G on the receipt', { organisationSnapshot: { name: 'X' } }, {}],
+      [
+        'the 80G validity does not cover the year',
+        {
+          organisationSnapshot: {
+            ...OFFERED,
+            section80GValidFromAY: '2010-11',
+            section80GValidUntilAY: '2014-15',
+          },
+        },
+        {},
+      ],
+      ['the Form 10BD deadline has passed', { financialYear: 1990 }, {}],
+      [
+        'the donation carries its own PAN',
+        {},
+        {
+          taxIdType: 'pan' as const,
+          taxIdNumber: 'enc:v1:a:b:c',
+          taxName: 'Asha Verma',
+          taxAddressLine1: '7 Station Road',
+          taxCity: 'Motihari',
+          taxState: 'Bihar',
+          taxPostalCode: '845401',
+          taxDetailsSource: 'checkout',
+          taxDetailsAt: new Date(),
+          taxIdCaptured: true,
+        },
+      ],
+    ])('leaves it out when %s', async (_label, receipt, donationPatch) => {
+      const { email } = await emailFor(receipt, donationPatch);
+      expect(email.html).not.toContain('Claiming 80G?');
+      expect(email.text).not.toContain('CLAIMING 80G?');
+    });
   });
 });

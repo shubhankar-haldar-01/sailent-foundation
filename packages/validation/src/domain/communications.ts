@@ -228,7 +228,32 @@ export const organizationSocialSchema = z
   .max(SOCIAL_NETWORKS.length);
 export type OrganizationSocial = z.output<typeof organizationSocialSchema>;
 
-/** `registration_details`. The last four fields arrived in Phase 13 and may be absent. */
+/**
+ * An assessment year as an 80G approval order states it (Form 10AC / 10AD):
+ * "2022-23" — two consecutive years. Owner, 2026-11-23: the receipt prints the
+ * validity exactly as the order words it, so it is stored the same way rather
+ * than converted to dates somebody would have to work out.
+ */
+const assessmentYearSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}$/, 'Write the assessment year as on the order, e.g. 2022-23')
+  .refine(
+    (value) => (Number(value.slice(0, 4)) + 1) % 100 === Number(value.slice(5)),
+    'The two years must follow each other, e.g. 2022-23',
+  )
+  .nullable()
+  .optional();
+
+/** The first year of an assessment year ("2022-23" → 2022), for ordering. */
+function assessmentYearStart(value: string): number {
+  return Number(value.slice(0, 4));
+}
+
+/**
+ * `registration_details`. The fields after `section80G` arrived in Phase 13 and
+ * the 80G validity on 2026-11-23; any of them may be absent from an older row.
+ */
 export const registrationDetailsSchema = z
   .object({
     registrationNumber: z.string().trim().max(120).nullable(),
@@ -239,6 +264,12 @@ export const registrationDetailsSchema = z
       .nullable(),
     section12A: z.string().trim().max(120).nullable(),
     section80G: z.string().trim().max(120).nullable(),
+    /**
+     * The 80G approval's validity, as assessment years ("2022-23"). Printed
+     * beside the 80G number on receipts issued after it is entered.
+     */
+    section80GValidFromAY: assessmentYearSchema,
+    section80GValidUntilAY: assessmentYearSchema,
     registeredAs: z.string().trim().max(120).nullable().optional(),
     trustDeedNumber: z.string().trim().max(120).nullable().optional(),
     /** ISO date (YYYY-MM-DD). */
@@ -249,7 +280,26 @@ export const registrationDetailsSchema = z
       .optional(),
     csr1: z.string().trim().max(120).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    const from = value.section80GValidFromAY;
+    const until = value.section80GValidUntilAY;
+    // A validity printed beside nothing would describe no registration.
+    if ((from || until) && !value.section80G) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['section80G'],
+        message: 'Enter the 80G registration number this validity belongs to',
+      });
+    }
+    if (from && until && assessmentYearStart(until) < assessmentYearStart(from)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['section80GValidUntilAY'],
+        message: 'The last assessment year cannot come before the first',
+      });
+    }
+  });
 export type RegistrationDetails = z.output<typeof registrationDetailsSchema>;
 
 /** The `tel:` form of a displayed phone number: digits and a leading +. */

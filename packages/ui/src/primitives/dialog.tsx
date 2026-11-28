@@ -38,11 +38,18 @@ export const DialogOverlay = React.forwardRef<
 
 export const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean }
->(function DialogContent({ className, children, showClose = true, ...props }, ref) {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    showClose?: boolean;
+    /** Classes for the dimmed layer behind the dialog. */
+    overlayClassName?: string;
+  }
+>(function DialogContent(
+  { className, children, showClose = true, overlayClassName, ...props },
+  ref,
+) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(

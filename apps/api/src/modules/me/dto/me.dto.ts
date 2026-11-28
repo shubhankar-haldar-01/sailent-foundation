@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
+import { panSchema } from '@sailent/validation';
+
 import { paginationQuerySchema } from '../../../common/dto/pagination.dto.js';
 
 /**
@@ -86,6 +88,24 @@ export const updateProfileSchema = baseProfileSchema.superRefine((value, ctx) =>
       code: z.ZodIssueCode.custom,
       path: ['taxIdType'],
       message: 'Say which kind of identification this is — PAN, Aadhaar, passport and so on.',
+    });
+  }
+  /*
+    A PAN must look like one (2026-11-23). The donor profile asks for it again
+    and receipts print it (masked), so a mistyped PAN would be printed and
+    reported in Form 10BD — where it fails for a reason nobody would find. The
+    admin correction route already checks it; this matches it. An empty string
+    still means "remove".
+  */
+  if (
+    value.taxIdType === 'pan' &&
+    value.taxIdNumber &&
+    !panSchema.safeParse(value.taxIdNumber).success
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['taxIdNumber'],
+      message: 'Enter a valid PAN, for example ABCDE1234F',
     });
   }
 });

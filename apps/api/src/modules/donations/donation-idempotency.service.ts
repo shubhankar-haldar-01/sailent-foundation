@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -16,7 +16,12 @@ export const IDEMPOTENCY_TTL_SECONDS = 30 * 60;
 const KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 interface Stored<T> {
-  /** SHA-256 of the request body the key was first used with. */
+  /**
+   * HMAC-SHA256 of the request body the key was first used with, keyed by the
+   * raw Idempotency-Key — which Redis never holds (only its SHA-256 names the
+   * record). Since 2026-11-27 a body may carry a PAN; an unkeyed hash of it
+   * would let anybody with a Redis dump test PANs against it offline.
+   */
   fingerprint: string;
   state: 'in_progress' | 'done';
   response?: T;
@@ -46,7 +51,9 @@ interface Stored<T> {
  * take a donation over a cache.
  *
  * The stored response is what the client was already sent (the order, the
- * amount, the donor's own name and contact), kept no longer than the TTL.
+ * amount, the donor's own name and contact), kept no longer than the TTL. It
+ * never contains an 80G claim's PAN or address, which the response does not
+ * echo; the body's fingerprint is keyed (see `Stored.fingerprint`).
  * ══════════════════════════════════════════════════════════════════════════
  */
 @Injectable()
@@ -75,8 +82,13 @@ export class DonationIdempotencyService {
       ]);
     }
 
-    const redisKey = `idem:donation:${sha256(key)}`;
-    const fingerprint = sha256(JSON.stringify(body ?? null));
+    // `v2` (2026-11-27): the fingerprint became keyed. A record from before is
+    // simply not found, so a retry spanning the change starts fresh rather
+    // than being refused as "a different donation".
+    const redisKey = `idem:donation:v2:${sha256(key)}`;
+    const fingerprint = createHmac('sha256', key)
+      .update(JSON.stringify(body ?? null), 'utf8')
+      .digest('hex');
     const client = this.redis.getClient();
 
     let claimed: string | null;

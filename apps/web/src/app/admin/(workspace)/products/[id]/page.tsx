@@ -18,7 +18,7 @@ import { AdminBackButton } from '@/components/admin/admin-back-button';
 import { ProductForm } from '@/components/products/product-form';
 import { ArchiveProductPanel } from '@/components/products/archive-product-panel';
 import type { CatalogueProductDetail } from '@/components/products/types';
-import { AdminApiError, adminFetch } from '@/lib/admin/api';
+import { AdminApiError, adminFetch, listMedia } from '@/lib/admin/api';
 import { can, currentActor } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
@@ -41,6 +41,15 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
   }
 
   const canEdit = can(actor, 'product.update');
+  /*
+    The picker's first page of library images. A convenience: the picker
+    fetches the rest itself, and an unavailable library must not stop the
+    product being edited.
+  */
+  const media =
+    canEdit && can(actor, 'media.read')
+      ? await listMedia({ visibility: 'public', limit: 100 }).catch(() => null)
+      : null;
 
   return (
     <div className="space-y-6">
@@ -58,7 +67,7 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,32rem)_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,32rem)_1fr] lg:items-start">
         {/* Left Column: Product Form */}
         <Card className="border-border">
           <CardHeader className="border-border border-b pb-4">
@@ -73,7 +82,7 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
           </CardHeader>
           <CardContent className="p-6">
             {canEdit ? (
-              <ProductForm product={product} />
+              <ProductForm product={product} mediaOptions={media?.items ?? []} />
             ) : (
               <p className="text-body-sm text-muted-foreground">
                 You hold permission to view this product catalogue item, but not modify it.

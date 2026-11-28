@@ -75,9 +75,25 @@ describe('Campaign card (simplified, AGENTS.md §11 item 2)', () => {
     expect(donate).not.toHaveClass('bg-action');
   });
 
-  it('shows one programme tag and no coloured icon discs', () => {
+  /*
+    No badges on the photograph (owner, 2026-11-27: "remove the status and
+    programme badge from the campaign cards"). A closed campaign still says so
+    through its button.
+  */
+  it('shows no programme tag, no status pill and no coloured icon discs', () => {
     const { container } = render(<CampaignCard campaign={campaign} />);
-    expect(screen.getAllByText(campaign.category!)).toHaveLength(1);
+    expect(screen.queryByText(campaign.category!)).toBeNull();
+    expect(screen.queryByText(/^Status:/)).toBeNull();
     expect(container.querySelector('[class*="bg-wash-"]')).toBeNull();
+  });
+
+  it('says a closed campaign is closed through its button, not a badge', () => {
+    render(<CampaignCard campaign={{ ...campaign, status: 'completed' }} />);
+    expect(screen.queryByRole('link', { name: /Donate now/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /See what happened/ })).toHaveAttribute(
+      'href',
+      `/campaigns/${campaign.slug}`,
+    );
+    expect(screen.queryByText(/^Status:/)).toBeNull();
   });
 });

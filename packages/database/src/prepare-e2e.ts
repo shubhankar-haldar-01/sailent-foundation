@@ -1,5 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { config as loadDotenv } from 'dotenv';
+import { sql } from 'drizzle-orm';
+
+import { createDatabaseClient } from './client.js';
 
 import { ROOT_ENV_PATH } from './lib/env-path.js';
 import {
@@ -104,4 +107,24 @@ console.log('[prepare-e2e] seeding…');
   trusting a caller.
 */
 run('db:seed', databaseUrl, ['--target=local']);
+
+/*
+  AN 80G NUMBER, SO CHECKOUT OFFERS "I WANT TO CLAIM 80G TAX RELIEF" (owner,
+  2026-11-27) and the suite can exercise it. Obviously not real, in the E2E
+  database ONLY — the seed leaves it null everywhere, because an invented
+  registration number on a real receipt is a legal problem. No validity years,
+  so it holds for any year. Set only while empty, so a run never overwrites
+  something a person entered there.
+*/
+const e2e = createDatabaseClient({ connectionString: databaseUrl, maxConnections: 1 });
+try {
+  await e2e.db.execute(sql`
+    UPDATE settings
+       SET value = jsonb_set(value, '{section80G}', '"E2E-80G-NOT-REAL"'), updated_at = now()
+     WHERE key = 'registration_details'
+       AND coalesce(value->>'section80G', '') = ''
+  `);
+} finally {
+  await e2e.close();
+}
 console.log('[prepare-e2e] ready. `pnpm test:e2e` will use this database.');

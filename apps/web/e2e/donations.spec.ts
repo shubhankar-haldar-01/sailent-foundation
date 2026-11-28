@@ -171,7 +171,7 @@ test.describe('donation flow', () => {
     await (await continueButton(page)).click();
 
     await expect(page.getByLabel(/Full name/i)).toBeVisible();
-    await expect(page.getByLabel(/^Email/i)).toBeVisible();
+    await expect(page.getByLabel(/^Email\s*\*?$/i)).toBeVisible();
     await expect(page.getByLabel(/Mobile number/i)).toBeVisible();
 
     // One kit (₹900) on top of the ₹500 the page opens with.
@@ -186,23 +186,45 @@ test.describe('donation flow', () => {
   });
 
   /**
-   * A PAN is deliberately absent from checkout (decision A7). It is collected
-   * later, from donors who choose to claim relief — asking for a sensitive
-   * identifier at the highest-abandonment step costs donations for a benefit
-   * most people will not use.
+   * A PAN only when the donor chooses to claim 80G (owner, 2026-11-27,
+   * replacing "no tax id at checkout"). Off by default, so most donors never
+   * see a PAN field; turned on, PAN and address are required and checked
+   * before anything is sent. The E2E database carries a fake 80G number
+   * (`prepare-e2e.ts`), which is what makes the option appear.
    */
-  test('does not ask for a tax id at checkout', async ({ page }) => {
+  test('asks for a PAN only when the donor chooses to claim 80G', async ({ page }) => {
     const add = await openBuilder(page);
     await add.click();
     await (await continueButton(page)).click();
 
-    await expect(page.getByLabel(/PAN/i)).toHaveCount(0);
-    // Form fields only: the campaign FAQ's answer panel is labelled by its
-    // question, "Do I get a tax benefit on my donation?" (2026-11-21), and is
-    // not a field asking for a tax id.
+    // Not asked until chosen. Form fields only: the campaign FAQ's answer
+    // panel is labelled by its question, "Do I get a tax benefit on my
+    // donation?" (2026-11-21), and is not a field.
     for (const role of ['textbox', 'combobox', 'spinbutton'] as const) {
       await expect(page.getByRole(role, { name: /tax|PAN/i })).toHaveCount(0);
     }
+    const claim = page.getByRole('checkbox', { name: /claim 80G tax relief/i });
+    await expect(claim).not.toBeChecked();
+
+    let posted = 0;
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().includes('/api/bff/donations')) posted += 1;
+    });
+
+    await claim.click();
+    const pan = page.getByRole('textbox', { name: /^PAN/ });
+    await expect(pan).toBeVisible();
+
+    await page.getByLabel(/Full name/i).fill('E2E Claim Donor');
+    await page.getByLabel(/^Email\s*\*?$/i).fill('e2e-claim@example.test');
+    await page.getByLabel(/Mobile number/i).fill('9876500077');
+    await pan.fill('ABCDE12345');
+    await page.getByRole('button', { name: /^Pay ₹/ }).click();
+
+    await expect(pan).toBeFocused();
+    await expect(page.getByText(/Enter a valid PAN/)).toBeVisible();
+    // Nothing left the browser while the PAN and address were wrong.
+    expect(posted).toBe(0);
   });
 
   test('never calls a receipt a tax certificate', async ({ page }) => {
@@ -214,8 +236,14 @@ test.describe('donation flow', () => {
     // Department after the annual Form 10BD filing — months later, by a
     // different party. Promising it at the moment of giving is a claim this
     // platform cannot honour.
-    await expect(page.getByText(/Form 10BE/i)).toBeVisible();
-    await expect(page.getByText(/80G certificate will be/i)).toHaveCount(0);
+    // Said by the 80G option's own line once it is ticked (the longer notes
+    // were removed on the owner's request, 2026-11-27); the E2E database
+    // offers 80G.
+    await page.getByRole('checkbox', { name: /claim 80G tax relief/i }).click();
+    await expect(
+      page.getByText('We report your PAN in our Form 10BD filing; you then receive Form 10BE.'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog').getByText(/certificate/i)).toHaveCount(0);
   });
 
   test('can go back from details without losing the basket', async ({ page }) => {
@@ -227,12 +255,54 @@ test.describe('donation flow', () => {
     await (await continueButton(page)).click();
     await expect(page.getByRole('button', { name: /^Pay ₹2,300/ })).toBeVisible();
 
-    await page.getByRole('button', { name: /Back to your donation/i }).click();
+    // The checkout is a dialog over the card (2026-11-27): "Change" closes it.
+    const dialog = page.getByRole('dialog', { name: 'Complete your donation' });
+    await expect(dialog).toContainText('₹2,300');
+    await dialog.getByRole('button', { name: 'Change' }).click();
+    await expect(dialog).toHaveCount(0);
 
     // The two kits and the amount are still chosen. Losing a basket on a back
     // press is how a donor gives up.
     await expect(await continueButton(page)).toBeEnabled();
     await expect(visibleAmount(page, '₹2,300')).toBeVisible();
+  });
+
+  /*
+    The checkout dialog (owner, 2026-11-27; AGENTS.md §11 item 30): Donate
+    opens it over the card with the cursor in the first field, Escape closes
+    it and gives focus back to the card's button, and reopening keeps what was
+    typed.
+  */
+  test('opens the checkout as a dialog that asks before closing, keeping what was typed', async ({
+    page,
+  }) => {
+    const add = await openBuilder(page);
+    await add.click();
+    const donate = await continueButton(page);
+    await donate.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Complete your donation' });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByLabel(/Full name/i)).toBeFocused();
+    await page.getByLabel(/Full name/i).fill('Dialog Donor');
+
+    // Escape asks first (owner, 2026-11-28), and staying is the default.
+    await page.keyboard.press('Escape');
+    const ask = page.getByRole('alertdialog', { name: 'Wait, your support can still help' });
+    await expect(ask).toBeVisible();
+    await expect(ask.getByRole('button', { name: 'Continue donation' })).toBeFocused();
+    await ask.getByRole('button', { name: 'Continue donation' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByLabel(/Full name/i)).toHaveValue('Dialog Donor');
+
+    // The ✕ asks too; leaving closes the checkout and returns to Donate.
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await ask.getByRole('button', { name: 'Leave checkout' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(donate).toBeFocused();
+
+    await donate.click();
+    await expect(page.getByLabel(/Full name/i)).toHaveValue('Dialog Donor');
   });
 });
 

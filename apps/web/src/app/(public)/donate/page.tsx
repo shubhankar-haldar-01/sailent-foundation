@@ -7,6 +7,7 @@ import { HowDonationsWork } from '@/components/sections/how-donations-work';
 import { DonateFlow } from '@/components/donations/donate-flow';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { getCampaigns } from '@/lib/content';
+import { getOrganisationRecords, offers80GNow } from '@/lib/content/organisation';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Donate',
@@ -16,7 +17,10 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function DonatePage() {
-  const active = await getCampaigns({ status: 'active' });
+  const [active, organisation] = await Promise.all([
+    getCampaigns({ status: 'active' }),
+    getOrganisationRecords(),
+  ]);
 
   return (
     <>
@@ -35,7 +39,7 @@ export default async function DonatePage() {
             ]}
           />
 
-          <DonateFlow campaigns={active} />
+          <DonateFlow campaigns={active} offers80G={offers80GNow(organisation)} />
         </PageShell>
       </Section>
 

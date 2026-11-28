@@ -100,6 +100,14 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
               'req.body.pan',
               'req.body.phone',
               'req.body.email',
+              // An 80G claim's PAN and address (2026-11-27): at checkout in
+              // `taxClaim`, after paying in `claim`; and the donor's contact.
+              'req.body.taxClaim',
+              'req.body.claim',
+              'req.body.donor.email',
+              'req.body.donor.phone',
+              '*.taxClaim',
+              '*.pan',
               '*.password',
               '*.passwordHash',
               '*.totpSecret',
@@ -152,6 +160,11 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
      *
      * THE LIMITS ARE UNCHANGED — here, and on every `@Throttle()` decorator.
      * What changed is that they now mean what they say.
+     *
+     * The gate screens (owner, 2026-11-28): on the five routes marked
+     * `@StaffGateThrottle()`, a verified staff token counts against its own
+     * session — one signed-in phone — at 600 a minute per route, instead of
+     * against the venue's Wi-Fi address. See ClientThrottlerGuard.
      * ════════════════════════════════════════════════════════════════════════
      */
     ThrottlerModule.forRootAsync({

@@ -40,6 +40,46 @@ const SORTABLE = {
 } as const;
 
 /**
+ * People admitted on an event: the SQL twin of `isPassAdmitted`
+ * (`@sailent/validation`, `domain/event.ts`), so the gate's counters and its
+ * per-pass verdicts can never disagree.
+ *
+ *   • a pass counts when it carries its own `checkedInAt`;
+ *   • a booking marked `attended` with NO pass stamped — attendance recorded
+ *     before passes carried their own time — counts every pass on it (one when
+ *     it has no pass list, as `passesOf` reads it);
+ *   • cancelled bookings count nothing (the gate refuses them).
+ *
+ * `eventId` is the event's id as SQL: `sql.raw('events.id')` inside the list's
+ * correlated subquery (Drizzle strips qualifiers from interpolated columns),
+ * a bound uuid for one event.
+ */
+function admittedPeopleSql(eventId: SQL): SQL {
+  return sql`
+    SELECT coalesce(sum(
+      CASE
+        WHEN stamped.n > 0 THEN stamped.n
+        WHEN er.status = 'attended' THEN greatest(jsonb_array_length(passes.list), 1)
+        ELSE 0
+      END
+    ), 0)::int
+    FROM event_registrations er
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN jsonb_typeof(er.attendees) = 'array' THEN er.attendees ELSE '[]'::jsonb END AS list
+    ) passes
+    CROSS JOIN LATERAL (
+      SELECT count(*)::int AS n
+        FROM jsonb_array_elements(passes.list) AS pass
+       WHERE coalesce(pass->>'checkedInAt', '') <> ''
+    ) stamped
+    WHERE er.event_id = ${eventId}
+      AND er.status IN ('registered', 'confirmed', 'attended', 'no_show')
+  `;
+}
+
+const ADMITTED_PEOPLE_SQL = admittedPeopleSql(sql.raw('events.id'));
+
+/**
  * Event administration.
  *
  * ══════════════════════════════════════════════════════════════════════════
@@ -148,6 +188,15 @@ export class EventsService {
             WHERE er.event_id = events.id
               AND er.status IN ('registered', 'confirmed', 'attended', 'no_show')
           )`,
+          /**
+           * PEOPLE ADMITTED, the gate's own count (2026-11-27). The same rule as
+           * `isPassAdmitted` (`@sailent/validation`): a pass with its own
+           * `checkedInAt` counts; a booking marked `attended` with no pass
+           * stamped (recorded before passes carried their own time) counts all
+           * its passes. People, like `seatsHeld`, so the two can be compared —
+           * not bookings, which hold up to four people each.
+           */
+          admitted: sql<number>`(${ADMITTED_PEOPLE_SQL})`,
         })
         .from(events)
         .leftJoin(programs, eq(programs.id, events.programId))
@@ -179,7 +228,7 @@ export class EventsService {
 
     if (!row) throw new NotFoundException('Event');
 
-    const [[counts], slugHistory] = await Promise.all([
+    const [[counts], [admitted], slugHistory] = await Promise.all([
       this.database.db
         .select({
           seatsHeld: sql<number>`coalesce(sum(${eventRegistrations.attendeeCount}) FILTER (
@@ -197,6 +246,12 @@ export class EventsService {
         })
         .from(eventRegistrations)
         .where(eq(eventRegistrations.eventId, id)),
+      // People admitted (bookings hold up to four): the gate's count.
+      this.database.db
+        .execute<{ admitted: number }>(
+          sql`SELECT (${admittedPeopleSql(sql`${id}::uuid`)}) AS admitted`,
+        )
+        .then((result) => result.rows ?? []),
       this.slugs.history('event', id),
     ]);
 
@@ -204,7 +259,10 @@ export class EventsService {
       ...row.event,
       programTitle: row.programTitle,
       campaignTitle: row.campaignTitle,
-      counts: counts ?? { seatsHeld: 0, registrations: 0, attended: 0, cancelled: 0 },
+      counts: {
+        ...(counts ?? { seatsHeld: 0, registrations: 0, attended: 0, cancelled: 0 }),
+        admitted: Number(admitted?.admitted ?? 0),
+      },
       slugHistory,
     };
   }

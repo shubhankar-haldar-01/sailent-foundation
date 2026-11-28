@@ -230,4 +230,73 @@ describe('DonationSuccess', () => {
       'tel:+919000000000',
     );
   });
+
+  it('names the mode of payment the receipt recorded, and says Online before it did', () => {
+    const { unmount } = render(
+      <DonationSuccess
+        donation={donation()}
+        receipt={{ ...receipt, paymentMode: 'UPI' }}
+        organisation={organisation()}
+      />,
+    );
+    expect(screen.getByText('UPI · Razorpay')).toBeVisible();
+    unmount();
+
+    render(
+      <DonationSuccess donation={donation()} receipt={receipt} organisation={organisation()} />,
+    );
+    expect(screen.getByText('Online · Razorpay')).toBeVisible();
+  });
+
+  /*
+    The 80G claim (owner, 2026-11-27): one line in the tax note — a link to
+    add a PAN while one can be, or that it is recorded. Never the PAN.
+  */
+  describe('the 80G line', () => {
+    const DEADLINE = '2027-05-31T18:29:59.999Z';
+
+    it('links to the claim page, with the last day, while a PAN can be added', () => {
+      render(
+        <DonationSuccess
+          donation={donation({ taxDetails: { recorded: false, canAdd: true, deadline: DEADLINE } })}
+          receipt={receipt}
+          organisation={organisation()}
+        />,
+      );
+      const link = screen.getByRole('link', { name: 'Claiming 80G? Add your PAN' });
+      expect(link).toHaveAttribute('href', '/donation/DON-TX7B7Z8D/claim-80g');
+      expect(link.parentElement).toHaveTextContent('by 31 May 2027');
+    });
+
+    it('says the PAN is recorded, without showing it', () => {
+      const { container } = render(
+        <DonationSuccess
+          donation={donation({ taxDetails: { recorded: true, canAdd: false, deadline: DEADLINE } })}
+          receipt={receipt}
+          organisation={organisation()}
+        />,
+      );
+      expect(
+        screen.getByText(
+          /Your PAN is recorded for our Form 10BD filing; your receipt stays as issued/,
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole('link', { name: /Add your PAN/ })).toBeNull();
+      expect(container.textContent).not.toMatch(/[A-Z]{5}[0-9]{4}[A-Z]|••••/);
+    });
+
+    it('says nothing when a PAN cannot be added', () => {
+      for (const taxDetails of [null, { recorded: false, canAdd: false, deadline: DEADLINE }]) {
+        const { unmount } = render(
+          <DonationSuccess
+            donation={donation({ taxDetails })}
+            receipt={receipt}
+            organisation={organisation()}
+          />,
+        );
+        expect(screen.queryByText(/Add your PAN|PAN is recorded/)).toBeNull();
+        unmount();
+      }
+    });
+  });
 });

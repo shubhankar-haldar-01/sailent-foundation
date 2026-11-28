@@ -114,10 +114,18 @@ export async function updateDonorProfile(
         city: text(form, 'city'),
         state: text(form, 'state'),
         postalCode: text(form, 'postalCode'),
-        // The two move together — a number with no type cannot go on a Form
-        // 10BD export, and the API says so.
-        taxIdType: text(form, 'taxIdNumber') ? (text(form, 'taxIdType') ?? 'pan') : undefined,
-        taxIdNumber: text(form, 'taxIdNumber'),
+        /*
+          The PAN, optional (owner, 2026-11-23). "Remove my PAN" sends an empty
+          number, which clears it; a blank field leaves it as it is. A number
+          and its type move together — one with no type cannot go on a Form
+          10BD export, and the API says so.
+        */
+        ...(form.get('removeTaxId') === 'on'
+          ? { taxIdNumber: '' }
+          : {
+              taxIdType: text(form, 'taxIdNumber') ? (text(form, 'taxIdType') ?? 'pan') : undefined,
+              taxIdNumber: text(form, 'taxIdNumber')?.toUpperCase(),
+            }),
       },
     });
   } catch (error) {

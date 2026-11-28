@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { API_ERROR_CODE } from '@sailent/types';
 import { SOCIAL_NETWORKS } from '@sailent/validation';
 
 import {
@@ -18,6 +19,20 @@ import {
   requestDocumentLink,
   staffHolds,
 } from './api';
+import {
+  formFingerprint,
+  formSettingsFingerprints,
+  isFingerprint,
+  OUT_OF_DATE_MESSAGE,
+  settingsFingerprintMap,
+  type SettingKey,
+  type SettingsFingerprints,
+} from './edit-fingerprint';
+import {
+  checkProductRow,
+  nothingAddedMessage,
+  rupeesToPaise as rowPricePaise,
+} from './product-batch';
 import { isStaffDepartment, RESPONSIBILITIES_MAX, ROLE_MAX } from '@/lib/team/roles';
 
 /**
@@ -46,11 +61,26 @@ export interface ActionState {
    * confirmation that anything was saved.
    */
   redirectTo?: string;
+  /**
+   * The save was refused because what the form was opened with is no longer
+   * what is stored: someone else saved since (`STALE_EDIT`), or the page is too
+   * old to say (`OUT_OF_DATE_MESSAGE`). Nothing was written, and the form keeps
+   * what was typed. `FormStatus` adds the "copy, then reload" line.
+   */
+  stale?: boolean;
+  /**
+   * What this save wrote, as the API fingerprinted it, so the next save from
+   * the same page is checked against it (`useFingerprintedForm`). Opaque: for
+   * Settings it is the JSON of the per-setting map.
+   */
+  fingerprint?: string;
 }
 
 /** Turn an API failure into something a form can render beside the right field. */
 function toState(error: unknown): ActionState {
   if (error instanceof AdminApiError) {
+    // Saved by someone else since the form was opened: nothing in a field to fix.
+    if (error.code === API_ERROR_CODE.STALE_EDIT) return { error: error.message, stale: true };
     const fieldErrors: Record<string, string> = {};
     for (const detail of error.details ?? []) {
       if (detail.field && detail.message) fieldErrors[detail.field] = detail.message;
@@ -58,6 +88,25 @@ function toState(error: unknown): ActionState {
     return { error: error.message, fieldErrors };
   }
   return { error: 'Something went wrong. Try again.' };
+}
+
+/**
+ * A save refused before the API is asked: the form carries no fingerprint of
+ * what it was opened with, or a garbled one, so it cannot show that it is
+ * current. A new object each time, so a repeated refusal is revealed again.
+ */
+function outOfDate(): ActionState {
+  return { error: OUT_OF_DATE_MESSAGE, stale: true };
+}
+
+/**
+ * A successful save, carrying the fingerprint of what it wrote (from this
+ * save's own response, never a re-read). Without a valid one the form keeps
+ * the fingerprint it holds, and its next save is refused rather than
+ * unchecked.
+ */
+function savedWith(fingerprint: string | null): ActionState {
+  return fingerprint ? { ok: true, fingerprint } : { ok: true };
 }
 
 /**
@@ -358,6 +407,11 @@ export async function createCampaign(_prev: ActionState, form: FormData): Promis
 }
 
 export async function updateCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  // First: what the edit form was opened with (owner, 2026-11-28). Without it
+  // the save cannot be checked, so it is not sent.
+  const expectedFingerprint = formFingerprint(form);
+  if (!expectedFingerprint) return outOfDate();
+
   const id = String(form.get('id'));
   const title = text(form, 'title');
   const programId = text(form, 'programId');
@@ -370,8 +424,9 @@ export async function updateCampaign(_prev: ActionState, form: FormData): Promis
     return { ok: false, fieldErrors, error: 'Please fill in all required fields.' };
   }
 
+  let saved: { editFingerprint?: unknown } | undefined;
   try {
-    await adminFetch(`admin/campaigns/${id}`, {
+    saved = await adminFetch<{ editFingerprint?: unknown }>(`admin/campaigns/${id}`, {
       method: 'PATCH',
       body: {
         title,
@@ -400,6 +455,7 @@ export async function updateCampaign(_prev: ActionState, form: FormData): Promis
         fundUtilization: form.has('fundUtilization') ? text(form, 'fundUtilization') : undefined,
         internalNotes: form.has('internalNotes') ? text(form, 'internalNotes') : undefined,
         ...featuredFields(form),
+        expectedFingerprint,
       },
     });
   } catch (error) {
@@ -410,7 +466,8 @@ export async function updateCampaign(_prev: ActionState, form: FormData): Promis
   // featured shows on the next visit rather than after the cache expires.
   revalidateCatalogue(text(form, 'slug'));
   revalidatePath(`/admin/campaigns/${id}/edit`);
-  return { ok: true };
+  const written = saved?.editFingerprint;
+  return savedWith(isFingerprint(written) ? written : null);
 }
 
 /**
@@ -477,6 +534,15 @@ function revalidateProducts(productId?: string) {
   if (productId) revalidatePath(`/admin/products/${productId}`);
 }
 
+/**
+ * The product image, from the form's picker: the chosen media-library URL, or
+ * `null` when it was removed. Sent only when the form has the field, so a form
+ * without the picker never clears an image it did not show.
+ */
+function productImage(form: FormData): { image?: string | null } {
+  return form.has('image') ? { image: text(form, 'image') ?? null } : {};
+}
+
 export async function createProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
   let created: { id: string };
   try {
@@ -490,6 +556,7 @@ export async function createProduct(_prev: ActionState, form: FormData): Promise
         // where money is a decimal (decision A2).
         defaultPrice: rupeesToPaise(form, 'defaultPrice'),
         unit: text(form, 'unit'),
+        ...productImage(form),
       },
     });
   } catch (error) {
@@ -511,6 +578,7 @@ export async function updateProduct(_prev: ActionState, form: FormData): Promise
         description: text(form, 'description'),
         defaultPrice: rupeesToPaise(form, 'defaultPrice'),
         unit: text(form, 'unit'),
+        ...productImage(form),
       },
     });
   } catch (error) {
@@ -527,19 +595,16 @@ export async function setProductStatus(_prev: ActionState, form: FormData): Prom
   const status = String(form.get('status'));
 
   try {
-    // Archiving has its own route because it requires a re-authentication that
-    // the generic status route does not. Sending `archived` to the wrong one
-    // would be refused, so the client picks correctly rather than discovering
-    // it in an error.
+    // Archiving ("Delete" on the product page) has its own route and its own
+    // permission, `product.archive`. Since 2026-11-23 (owner) it needs no
+    // reason and no re-authentication: the panel's confirmation dialog is the
+    // only step before it.
     const path =
       status === 'archived' ? `admin/products/${id}/archive` : `admin/products/${id}/status`;
 
     await adminFetch(path, {
       method: 'POST',
-      body:
-        status === 'archived'
-          ? { reason: text(form, 'reason') }
-          : { status, reason: text(form, 'reason') },
+      body: status === 'archived' ? {} : { status, reason: text(form, 'reason') },
     });
   } catch (error) {
     return toState(error);
@@ -599,6 +664,83 @@ export async function addCampaignProduct(_prev: ActionState, form: FormData): Pr
     });
   } catch (error) {
     return toState(error);
+  }
+
+  revalidateCatalogue();
+  revalidatePath(`/admin/campaigns/${campaignId}/edit`);
+  return { ok: true };
+}
+
+/**
+ * Offer SEVERAL existing catalogue products on a campaign, all or none (owner,
+ * 2026-11-28: "add the multiple select in add product in campaign").
+ *
+ * The form sends one row per ticked product, `items.<n>.productId`, `.price`
+ * (rupees), `.targetQuantity` and `.isMostNeeded`, plus `.name` for the
+ * messages only. Every row is checked as `addCampaignProduct` checks one; if
+ * any fails, nothing is sent and each failure is returned under its row's key
+ * (`items.<n>.targetQuantity`). The API's refusals arrive under the same keys
+ * (`campaigns/:id/products/batch`), and are named for their product here, so
+ * the banner's list says which product each line is about.
+ */
+export async function addCampaignProducts(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const campaignId = String(form.get('campaignId'));
+
+  const rows: { productId: string; name: string; price: string; targetQuantity: string }[] = [];
+  const mostNeeded: boolean[] = [];
+  for (let index = 0; form.has(`items.${index}.productId`); index += 1) {
+    const field = (name: string) => String(form.get(`items.${index}.${name}`) ?? '');
+    rows.push({
+      productId: field('productId'),
+      name: field('name') || 'this product',
+      price: field('price'),
+      targetQuantity: field('targetQuantity'),
+    });
+    mostNeeded.push(field('isMostNeeded') === 'on' || field('isMostNeeded') === 'true');
+  }
+
+  if (rows.length === 0) {
+    return { ok: false, error: 'Choose at least one product from the catalogue.' };
+  }
+
+  const fieldErrors: Record<string, string> = {};
+  let refused = 0;
+  rows.forEach((row, index) => {
+    const problems = checkProductRow(row.name, row.price, row.targetQuantity);
+    if (Object.keys(problems).length > 0) refused += 1;
+    for (const [key, message] of Object.entries(problems)) {
+      fieldErrors[`items.${index}.${key}`] = message;
+    }
+  });
+  if (refused > 0) {
+    return { ok: false, fieldErrors, error: nothingAddedMessage(refused) };
+  }
+
+  try {
+    await adminFetch(`admin/campaigns/${campaignId}/products/batch`, {
+      method: 'POST',
+      body: {
+        items: rows.map((row, index) => ({
+          productId: row.productId,
+          price: rowPricePaise(row.price),
+          targetQuantity: Number(row.targetQuantity.trim()),
+          isMostNeeded: mostNeeded[index] ?? false,
+        })),
+      },
+    });
+  } catch (error) {
+    const state = toState(error);
+    // The API names a row by position; the banner should name the product.
+    for (const [key, message] of Object.entries(state.fieldErrors ?? {})) {
+      const row = rows[Number(/^items\.(\d+)\./.exec(key)?.[1] ?? -1)];
+      if (row && !message.includes(`“${row.name}”`)) {
+        state.fieldErrors![key] = `“${row.name}”: ${message}`;
+      }
+    }
+    return state;
   }
 
   revalidateCatalogue();
@@ -764,8 +906,20 @@ export async function deleteFaq(_prev: ActionState, form: FormData): Promise<Act
  * Only the correctable fields are read from the form. The API rejects
  * server-controlled ones outright, but this is the first place that decides
  * what a field name means, and a form post is attacker-controlled.
+ *
+ * The save carries the fingerprint the form was opened with, so a correction
+ * made over a newer change (a colleague's, another tab's, or the donor's own)
+ * is refused instead of putting the older values back (owner, 2026-11-28).
+ *
+ * THE RESPONSE IS NEVER RETURNED. It is the donor record with the decrypted
+ * PAN, and an action's result is sent to the browser. Only its fingerprint
+ * is read from it.
  */
 export async function correctDonor(_prev: ActionState, form: FormData): Promise<ActionState> {
+  // First: what the form was opened with. Without it the save cannot be checked.
+  const expectedFingerprint = formFingerprint(form);
+  if (!expectedFingerprint) return outOfDate();
+
   const donorId = String(form.get('donorId'));
   const rawTaxId = text(form, 'taxIdNumber');
   const taxIdNumber = rawTaxId ? rawTaxId.toUpperCase() : undefined;
@@ -777,8 +931,10 @@ export async function correctDonor(_prev: ActionState, form: FormData): Promise<
     };
   }
 
+  // Typed as the one field read from it: nothing else of the record may leave this function.
+  let saved: { editFingerprint?: unknown } | undefined;
   try {
-    await adminFetch(`admin/donors/${donorId}`, {
+    saved = await adminFetch<{ editFingerprint?: unknown }>(`admin/donors/${donorId}`, {
       method: 'PATCH',
       body: {
         firstName: text(form, 'firstName'),
@@ -793,6 +949,7 @@ export async function correctDonor(_prev: ActionState, form: FormData): Promise<
         taxIdNumber,
         internalNotes: text(form, 'internalNotes'),
         reason: text(form, 'reason'),
+        expectedFingerprint,
       },
     });
   } catch (error) {
@@ -801,7 +958,8 @@ export async function correctDonor(_prev: ActionState, form: FormData): Promise<
 
   revalidatePath(`/admin/donors/${donorId}`);
   revalidatePath('/admin/donors');
-  return { ok: true };
+  const written = saved?.editFingerprint;
+  return savedWith(isFingerprint(written) ? written : null);
 }
 
 // ---------------------------------------------------------------------------
@@ -1115,7 +1273,9 @@ function eventBody(form: FormData, { partial }: { partial: boolean }) {
           .map((f) => f.trim())
           .filter(Boolean)
       : blank,
-    programId: text(form, 'programId') ?? blank,
+    // No `programId`: the event form has no programme field (owner, 2026-11-27).
+    // Leaving the key out keeps whatever an event already holds, because the API
+    // writes only the fields it is sent; `null` here would clear it on every save.
     campaignId: text(form, 'campaignId') ?? blank,
   };
 }
@@ -1226,6 +1386,8 @@ export interface VerifyPassResponse {
     | 'already_attended'
     | 'cancelled'
     | 'event_cancelled'
+    /** Outside the admission window, or a completed or unpublished event (owner, 2026-11-28). */
+    | 'gate_closed'
     | 'wrong_event'
     | 'multiple_matches'
     | 'not_found';
@@ -1301,7 +1463,14 @@ export async function checkInEventAttendeeAction(
       method: 'POST',
       body: { registrationId, passNumber },
     });
-    revalidatePath(`/admin/events/${eventId}/registrations`);
+    /*
+      NO revalidatePath here (2026-11-27). In Next 16 any revalidation inside an
+      action re-renders the page the action was called FROM — the gate desk —
+      so every admission re-read the event and the whole guest list (more API
+      calls against the venue's shared rate limit) and re-rendered the desk.
+      Nothing needed it: the registrations page is `force-dynamic`, and admin
+      data is never cached (`adminFetch`, `cache: 'no-store'`).
+    */
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'Check-in failed' };
@@ -1512,11 +1681,67 @@ export async function reactivateUser(_prev: ActionState, form: FormData): Promis
 }
 
 /**
+ * The settings the form writes: every one but `fcra_enabled`. The API refuses
+ * a save whose fingerprints do not name each setting it writes.
+ */
+const SETTINGS_FORM_KEYS = [
+  'organization_name',
+  'registration_details',
+  'organization_contact',
+  'organization_social',
+  'donation_minimum_paise',
+] as const satisfies readonly SettingKey[];
+
+/** The fingerprints of exactly the settings the form writes, or null if any is missing. */
+function settingsFormFingerprints(
+  map: SettingsFingerprints | null,
+): Record<(typeof SETTINGS_FORM_KEYS)[number], string> | null {
+  if (!map) return null;
+  const picked: Partial<Record<(typeof SETTINGS_FORM_KEYS)[number], string>> = {};
+  for (const key of SETTINGS_FORM_KEYS) {
+    const fingerprint = map[key];
+    if (!fingerprint) return null;
+    picked[key] = fingerprint;
+  }
+  return picked as Record<(typeof SETTINGS_FORM_KEYS)[number], string>;
+}
+
+/**
+ * The fingerprints the Settings page holds after a successful save, as the
+ * JSON its hidden field carries, or null to keep the ones it has.
+ *
+ * The save's own response names what it wrote. A setting it did not name
+ * keeps the fingerprint the save sent: the API checked every one of those
+ * inside this save, so it is still that setting's fingerprint. Without this,
+ * a response naming only the settings it rewrote would leave the page with
+ * none, and its next save would be refused as "saved by someone else" after
+ * the person's own save. A missing or garbled response still gives null, so
+ * the next save is refused rather than sent unchecked.
+ */
+function settingsSavedWith(
+  sent: Record<(typeof SETTINGS_FORM_KEYS)[number], string>,
+  response: unknown,
+): string | null {
+  const written = settingsFingerprintMap(response);
+  if (!written) return null;
+  const held: SettingsFingerprints = { ...written };
+  for (const key of SETTINGS_FORM_KEYS) held[key] ??= sent[key];
+  return JSON.stringify(held);
+}
+
+/**
  * Change site settings.
  *
- * `@Sensitive()` on the API, so a stale session gets `REAUTH_REQUIRED` and the
- * page shows the re-auth panel. Only the fields present in the form are sent,
- * so a partially-filled form does not blank the rest.
+ * Needs `settings.update` and NO password re-confirmation (owner, 2026-11-19,
+ * AGENTS.md §11 item 17); every change is audited. EVERY SECTION IS SENT ON
+ * EVERY SAVE: a field left blank is sent blank and clears what was stored.
+ *
+ * So the save also sends the fingerprints the page was opened with (hidden
+ * `settingsFingerprints`). A save from a page opened before someone else's
+ * save, by a colleague or in another tab, is refused (`STALE_EDIT`) instead of
+ * putting the older values back over the newer ones, and the form keeps what
+ * was typed (owner, 2026-11-28). Settings counts as one page: two people
+ * editing different sections still conflict, because both send all of them.
  *
  * `fcra_enabled` is deliberately NOT accepted here. Nothing in the application
  * reads it — the FCRA handling in the donation flow is hard-coded — so a
@@ -1525,6 +1750,10 @@ export async function reactivateUser(_prev: ActionState, form: FormData): Promis
  * validates it for completeness; the UI does not offer it.
  */
 export async function updateSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  // First: what the page was opened with, for every setting the form writes.
+  const expectedFingerprints = settingsFormFingerprints(formSettingsFingerprints(form));
+  if (!expectedFingerprints) return outOfDate();
+
   const text = (name: string) => String(form.get(name) ?? '').trim();
   const orNull = (value: string) => (value.length > 0 ? value : null);
 
@@ -1542,7 +1771,7 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
       };
     }
 
-    await adminFetch('admin/settings', {
+    const saved = await adminFetch<{ editFingerprints?: unknown }>('admin/settings', {
       method: 'PATCH',
       body: {
         organization_name: text('organization_name'),
@@ -1551,6 +1780,8 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
           pan: orNull(text('pan').toUpperCase()),
           section12A: orNull(text('section12A')),
           section80G: orNull(text('section80G')),
+          section80GValidFromAY: orNull(text('section80GValidFromAY')),
+          section80GValidUntilAY: orNull(text('section80GValidUntilAY')),
           registeredAs: orNull(text('registeredAs')),
           trustDeedNumber: orNull(text('trustDeedNumber')),
           registeredOn: orNull(text('registeredOn')),
@@ -1573,6 +1804,7 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
         organization_social: social,
         donation_minimum_paise: minimum,
         reason: text('reason') || undefined,
+        expectedFingerprints,
       },
     });
 
@@ -1581,7 +1813,8 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
     // The footer on every page, /contact, /about and the structured data.
     updateTag('settings');
     revalidatePath('/', 'layout');
-    return { ok: true };
+    // What this save wrote, for the next save from the same page.
+    return savedWith(settingsSavedWith(expectedFingerprints, saved?.editFingerprints));
   } catch (error) {
     const state = toState(error);
     if (!state.fieldErrors) return state;
@@ -1931,17 +2164,27 @@ function blogFields(form: FormData) {
     featuredMediaId: orNull('featuredMediaId'),
     categoryId: orNull('categoryId'),
     /*
-      A comma-separated field, split here rather than in the API. The API takes
-      a list of names because that is the honest shape of the data; the comma
-      is a detail of this one input control.
+      ONLY WHEN THE FORM HAS THE FIELD. The blog form no longer has tags or
+      the search fields (owner, 2026-11-22), and the API writes only what it
+      is sent — but `tags: []` REPLACES a post's tags and `metaTitle: null`
+      clears it. Sent regardless, every save would wipe what a post already
+      holds; left out, it is kept.
+
+      Tags are a comma-separated field, split here rather than in the API. The
+      API takes a list of names because that is the honest shape of the data;
+      the comma is a detail of the input control.
     */
-    tags: text('tags')
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean),
-    metaTitle: orNull('metaTitle'),
-    metaDescription: orNull('metaDescription'),
-    canonicalUrl: orNull('canonicalUrl'),
+    ...(form.has('tags')
+      ? {
+          tags: text('tags')
+            .split(',')
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        }
+      : {}),
+    ...(form.has('metaTitle') ? { metaTitle: orNull('metaTitle') } : {}),
+    ...(form.has('metaDescription') ? { metaDescription: orNull('metaDescription') } : {}),
+    ...(form.has('canonicalUrl') ? { canonicalUrl: orNull('canonicalUrl') } : {}),
   };
 }
 

@@ -337,7 +337,5 @@ export function articleMarkdown(doc: JSONContent | null | undefined): string {
     .join('\n\n');
 }
 
-/** Words in a Markdown article, for "512 words · 3 min read". */
-export function readingStats(words: number): { words: number; minutes: number } {
-  return { words, minutes: Math.max(1, Math.round(words / 200)) };
-}
+// `readingStats` moved to `lib/blog/reading-time.ts` (2026-11-27), where the
+// public page can use the same formula without importing Tiptap.

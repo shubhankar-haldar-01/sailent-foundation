@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AdminMedia } from '@/lib/admin/api';
 
@@ -85,7 +85,7 @@ function emptySourceImages(container: HTMLElement): HTMLImageElement[] {
 
 describe.each([
   [
-    'the shared MediaPicker (blog)',
+    'the shared MediaPicker (campaign cover and gallery)',
     (options: AdminMedia[]) =>
       render(<MediaPicker options={options} selectedId={null} onSelect={() => {}} />),
   ],
@@ -121,5 +121,113 @@ describe.each([
     renderPicker([DEMO_WITHOUT_URL, PRIVATE_WITHOUT_URL]);
     expect(screen.getByText(/no (usable )?(public )?images in the library yet/i)).toBeVisible();
     expect(screen.getByRole('link', { name: /upload one/i })).toBeVisible();
+  });
+});
+
+/**
+ * A public row whose URL leads nowhere.
+ *
+ * What the seeded demo rows really look like to the picker: the database holds
+ * no URL, but the API builds `/uploads/<key>` from the storage key for every
+ * public row (`media.service.ts` `present`), so the `item.url` filter above
+ * lets them through. Only a failed load shows the file is not there — in the
+ * blog editor this was one tile spelling out its alt text down the sidebar.
+ */
+const DEMO_WITH_DERIVED_URL: AdminMedia = {
+  ...base,
+  id: 'demo-2',
+  storageKey: 'demo/campaigns/greener-communities-bhopal/3.jpg',
+  url: '/uploads/demo/campaigns/greener-communities-bhopal/3.jpg',
+  altText: 'Demo photograph 3 from the greener-communities-bhopal campaign',
+  visibility: 'public',
+};
+
+describe('the shared MediaPicker, when an image file is missing', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('turns a failed image into a "Missing" tile that cannot be chosen', () => {
+    const onSelect = vi.fn();
+    render(
+      <MediaPicker
+        options={[DEMO_WITH_DERIVED_URL, USABLE]}
+        selectedId={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    fireEvent.error(screen.getByAltText(DEMO_WITH_DERIVED_URL.altText));
+
+    // The broken image (and its alt text) is gone; a placeholder stands in.
+    expect(screen.queryByAltText(DEMO_WITH_DERIVED_URL.altText)).toBeNull();
+    const tile = screen.getByRole('button', {
+      name: `Unavailable, file missing: ${DEMO_WITH_DERIVED_URL.altText}`,
+    });
+    expect(tile).toBeDisabled();
+    expect(tile).toHaveTextContent('Missing');
+
+    fireEvent.click(tile);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // The good image is untouched and still choosable.
+    const good = screen.getByRole('button', { name: new RegExp(`Use ${USABLE.altText}$`) });
+    expect(good).toBeEnabled();
+    fireEvent.click(good);
+    expect(onSelect).toHaveBeenCalledWith(USABLE);
+  });
+
+  it('catches an image that failed before the page hydrated', () => {
+    /*
+      Server-rendered images start loading before React attaches `onError`,
+      so a fast 404 is never reported as an event. jsdom never loads images;
+      this stands in for a browser that already finished and failed.
+    */
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(0);
+
+    render(<MediaPicker options={[DEMO_WITH_DERIVED_URL]} selectedId={null} onSelect={() => {}} />);
+
+    expect(screen.queryByAltText(DEMO_WITH_DERIVED_URL.altText)).toBeNull();
+    expect(
+      screen.getByRole('button', {
+        name: `Unavailable, file missing: ${DEMO_WITH_DERIVED_URL.altText}`,
+      }),
+    ).toBeDisabled();
+  });
+
+  it('does not mark an image missing while it is still loading', () => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(0);
+
+    render(<MediaPicker options={[USABLE]} selectedId={null} onSelect={() => {}} />);
+
+    expect(screen.getByAltText(USABLE.altText)).toBeInTheDocument();
+    expect(screen.queryByText('Missing')).toBeNull();
+  });
+
+  it('says so when the chosen image is missing, and still lets it be removed', () => {
+    const onSelect = vi.fn();
+    render(
+      <MediaPicker
+        options={[DEMO_WITH_DERIVED_URL, USABLE]}
+        selectedId={DEMO_WITH_DERIVED_URL.id}
+        onSelect={onSelect}
+      />,
+    );
+
+    // The preview and the tile are the same file; either failing marks both.
+    fireEvent.error(screen.getAllByAltText(DEMO_WITH_DERIVED_URL.altText)[0]!);
+
+    expect(screen.queryByAltText(DEMO_WITH_DERIVED_URL.altText)).toBeNull();
+    expect(screen.getByText(/this image’s file is missing/i)).toBeVisible();
+
+    const tile = screen.getByRole('button', {
+      name: `Selected, file missing: ${DEMO_WITH_DERIVED_URL.altText}`,
+    });
+    expect(tile).toBeEnabled();
+    fireEvent.click(tile);
+    expect(onSelect).toHaveBeenCalledWith(null);
+
+    fireEvent.click(screen.getByRole('button', { name: /remove the featured image/i }));
+    expect(onSelect).toHaveBeenLastCalledWith(null);
   });
 });

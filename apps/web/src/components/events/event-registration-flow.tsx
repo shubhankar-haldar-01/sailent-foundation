@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Alert, Button, Card, Input, Label, cn, Spinner } from '@sailent/ui';
+import { phoneSchema } from '@sailent/validation';
 
 import {
   createEventRegistrationOrder,
@@ -547,6 +548,30 @@ export function EventRegistrationFlow({
     setOtpSuccessMessage(null);
   };
 
+  /*
+    WHAT IS STILL NEEDED BEFORE "CONFIRM" CAN BE PRESSED (owner, 2026-11-27:
+    "make the confirm registration button disabled until all required input
+    boxes and the I agree on terms are done"). Derived from the form as it
+    stands — the same rules as `validate()` — and SAID under the button, so a
+    greyed-out button always explains itself. `validate()` still runs on
+    submit as the last check.
+  */
+  // Plain arithmetic, not a hook: this runs after the component's early returns.
+  const stillNeeded: string[] = [];
+  if (availableFunctions.length > 0 && !selectedFunction) stillNeeded.push('an activity');
+  const namesReady = Array.from(
+    { length: passCount },
+    (_, i) => (attendeeNames[i] || '').trim().length >= 2,
+  ).every(Boolean);
+  if (!namesReady) stillNeeded.push(passCount === 1 ? 'your full name' : 'every attendee’s name');
+  if (!isEmailVerified || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    stillNeeded.push('your email verified by OTP');
+  }
+  // The site's one mobile rule (`phoneSchema`): a saved "+91 98765 43210" counts.
+  if (!phoneSchema.safeParse(phone).success) stillNeeded.push('a 10-digit mobile number');
+  if (!consent) stillNeeded.push('agreeing to the Terms of use and Privacy policy');
+  const readyToConfirm = stillNeeded.length === 0;
+
   const validate = (): boolean => {
     const errors: typeof fieldErrors = {};
 
@@ -583,10 +608,9 @@ export function EventRegistrationFlow({
       errors.email = 'Please verify your email address with OTP before confirming.';
     }
 
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!cleanPhone) {
+    if (!phone.trim()) {
       errors.phone = 'Mobile number is required.';
-    } else if (cleanPhone.length !== 10) {
+    } else if (!phoneSchema.safeParse(phone).success) {
       errors.phone = 'Please enter a valid 10-digit mobile number.';
     }
 
@@ -613,6 +637,8 @@ export function EventRegistrationFlow({
     setServerState({});
 
     const primaryName = (attendeeNames[0] || '').trim();
+    // Sent as the plain ten digits, whatever prefix or spacing it was typed with.
+    const submittedPhone = phoneSchema.safeParse(phone).data ?? phone.trim();
     const payloadAttendees = attendeeNames.slice(0, passCount).map((name) => ({
       fullName: name.trim(),
     }));
@@ -623,7 +649,7 @@ export function EventRegistrationFlow({
         const orderResult = await createEventRegistrationOrder(eventId, {
           email,
           fullName: primaryName,
-          phone,
+          phone: submittedPhone,
           attendeeCount: passCount,
           functionName: selectedFunction || undefined,
           attendees: payloadAttendees,
@@ -648,7 +674,7 @@ export function EventRegistrationFlow({
           donor: {
             name: primaryName,
             email,
-            phone,
+            phone: submittedPhone,
           },
         });
 
@@ -672,7 +698,7 @@ export function EventRegistrationFlow({
         formData.append('slug', slug);
         formData.append('fullName', primaryName);
         formData.append('email', email);
-        formData.append('phone', phone);
+        formData.append('phone', submittedPhone);
         formData.append('consent', consent ? 'true' : 'false');
         formData.append('attendeeCount', passCount.toString());
         if (selectedFunction) {
@@ -696,7 +722,7 @@ export function EventRegistrationFlow({
         formData.append('slug', slug);
         formData.append('fullName', primaryName);
         formData.append('email', email);
-        formData.append('phone', phone);
+        formData.append('phone', submittedPhone);
         formData.append('consent', consent ? 'true' : 'false');
         formData.append('attendeeCount', passCount.toString());
         if (selectedFunction) {
@@ -1215,10 +1241,11 @@ export function EventRegistrationFlow({
         <div>
           <Button
             type="submit"
-            disabled={isSubmitting || !isEmailVerified}
+            disabled={isSubmitting || !readyToConfirm}
+            aria-describedby={readyToConfirm ? undefined : 'registration-still-needed'}
             className={cn(
               'h-12 w-full text-base font-bold shadow-sm transition-all',
-              isEmailVerified
+              readyToConfirm
                 ? 'bg-action text-action-foreground hover:bg-action-hover active:bg-action-active cursor-pointer'
                 : 'bg-muted text-muted-foreground hover:bg-muted cursor-not-allowed',
             )}
@@ -1240,13 +1267,27 @@ export function EventRegistrationFlow({
               </span>
             )}
           </Button>
-          {!isEmailVerified ? (
-            <p className="text-muted-foreground mt-2 text-center text-xs">
-              Please send OTP to your email and validate it to activate the registration button.
+          {/*
+            Why the button is not ready yet, item by item; it updates as each is
+            done (announced politely, only when the list itself changes).
+          */}
+          {!readyToConfirm ? (
+            <p
+              id="registration-still-needed"
+              aria-live="polite"
+              className="text-muted-foreground mt-2 text-center text-xs"
+            >
+              Still needed: {listOf(stillNeeded)}.
             </p>
           ) : null}
         </div>
       </form>
     </Card>
   );
+}
+
+/** "a, b and c" — the items still needed, as a sentence. */
+function listOf(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }

@@ -3,11 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Image as ImageIcon } from 'lucide-react';
 import { Alert, Button, Input, Label } from '@sailent/ui';
 
 import { ArticleEditor } from '@/components/admin/article-editor';
+import { CoverImagePicker } from '@/components/admin/cover-image-picker';
 import { Field, FormStatus, SubmitButton, TextArea } from '@/components/admin/form-shell';
-import { MediaPicker } from '@/components/admin/media-picker';
 import { useEditorGuard } from '@/lib/feedback/use-unsaved-changes-guard';
 import {
   createBlogPost,
@@ -52,9 +53,27 @@ export function BlogForm({
   const router = useRouter();
 
   const [title, setTitle] = React.useState(post?.title ?? '');
-  const [slug, setSlug] = React.useState(post?.slug ?? '');
-  const [slugTouched, setSlugTouched] = React.useState(Boolean(post));
-  const [featured, setFeatured] = React.useState<string | null>(post?.featuredMediaId ?? null);
+  /*
+    THE FEATURED IMAGE: the same upload section as products and campaigns
+    (owner, 2026-11-22) — the shared `CoverImagePicker`, choose from the
+    library or upload from the device. The post stores a MEDIA ID (a real
+    foreign key, which is what lets the library refuse to delete an image an
+    article uses), so the picker submits nothing itself (`name={null}`) and
+    this keeps the id for the hidden field, and the URL to show.
+  */
+  const [featured, setFeatured] = React.useState<{ id: string; url: string | null } | null>(
+    post?.featuredMediaId ? { id: post.featuredMediaId, url: post.featuredImageUrl } : null,
+  );
+  const chooseFeatured = (media: AdminMedia | null) => {
+    // The picker's stand-in for an image it has not loaded is not a choice.
+    if (media?.id === 'current-cover') return;
+    // Only a public image can be shown on the site; the API refuses the rest.
+    setFeatured(
+      media && media.visibility === 'public' && media.url ? { id: media.id, url: media.url } : null,
+    );
+    // A hidden field changing fires no change event for the guard to see.
+    guard.markDirty();
+  };
 
   React.useEffect(() => {
     if (state.redirectTo) router.push(state.redirectTo);
@@ -62,26 +81,18 @@ export function BlogForm({
   }, [state.ok, state.redirectTo, router]);
 
   /*
-    THE SLUG FOLLOWS THE TITLE ONLY UNTIL SOMEBODY EDITS IT.
+    NO URL, TAGS OR SEARCH FIELDS (owner, 2026-11-22: removed from the form).
 
-    A generated slug is a convenience while drafting. Once an editor has typed
-    one — or once the post exists at all — it is an address, and quietly
-    rewriting it as the title is polished is how a URL changes without anybody
-    deciding to change it.
+    The form sends no `slug`, so the API makes one from the title when the post
+    is created (`SlugService.allocate`, unique) and leaves it alone on every
+    later save — editing the title never moves a post's address. The address
+    is still shown in the admin list and behind "View live".
+
+    Nor does it send `tags`, `metaTitle`, `metaDescription` or `canonicalUrl`
+    (`blogFields` in `lib/admin/actions.ts` passes only the fields a form has),
+    so a save leaves whatever a post already holds untouched. The public page
+    falls back to the title, the summary and its own address.
   */
-  const derivedSlug = React.useMemo(
-    () =>
-      title
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 200),
-    [title],
-  );
-  const effectiveSlug = slugTouched ? slug : derivedSlug;
-
-  const isPublished = post?.status === 'published';
   const blockers = post?.publishBlockers ?? [];
 
   return (
@@ -89,7 +100,7 @@ export function BlogForm({
       {guard.dialog}
       {post ? <input type="hidden" name="id" value={post.id} /> : null}
       {post ? <input type="hidden" name="previousSlug" value={post.slug} /> : null}
-      <input type="hidden" name="featuredMediaId" value={featured ?? ''} />
+      <input type="hidden" name="featuredMediaId" value={featured?.id ?? ''} />
 
       {/*
         THE BLOCKERS STAND AT THE TOP whenever there are any, rather than
@@ -108,136 +119,81 @@ export function BlogForm({
 
       <FormStatus state={state} success="Post saved" />
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Field label="Title" name="title" required errors={state.fieldErrors}>
-            <Input
-              id="title"
-              name="title"
-              required
-              maxLength={200}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </Field>
-
-          <Field
-            label="URL"
-            name="slug"
-            hint={
-              isPublished
-                ? 'This post is live. Changing the URL redirects the old one permanently — it will not break.'
-                : 'Generated from the title until you edit it.'
-            }
-            errors={state.fieldErrors}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-body-sm text-muted-foreground shrink-0">/blog/</span>
-              <Input
-                id="slug"
-                name="slug"
-                maxLength={200}
-                value={effectiveSlug}
-                onChange={(event) => {
-                  setSlugTouched(true);
-                  setSlug(event.target.value);
-                }}
-              />
-            </div>
-          </Field>
-
-          <Field
-            label="Summary"
-            name="excerpt"
-            hint="Shown on the listing and used as the search-result description."
-            errors={state.fieldErrors}
-          >
-            <TextArea name="excerpt" rows={3} maxLength={500} defaultValue={post?.excerpt ?? ''} />
-          </Field>
-
-          <div className="space-y-1.5">
-            <Label id="article-label">Article</Label>
-            <ArticleEditor
-              name="content"
-              labelId="article-label"
-              describedBy={state.fieldErrors?.content ? 'content-error' : undefined}
-              initialMarkdown={post?.content ?? ''}
-              media={mediaOptions}
-              onDirty={guard.markDirty}
-            />
-            {state.fieldErrors?.content ? (
-              <p id="content-error" role="alert" className="text-destructive text-xs font-medium">
-                {state.fieldErrors.content}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <Field
-            label="Tags"
-            name="tags"
-            hint="Comma separated. Spelling and case are normalised, so one tag is stored once."
-            errors={state.fieldErrors}
-          >
-            <Input
-              id="tags"
-              name="tags"
-              defaultValue={(post?.tags ?? []).map((tag) => tag.name).join(', ')}
-            />
-          </Field>
-
-          <MediaPicker
-            options={mediaOptions}
-            selectedId={featured}
-            onSelect={(media) => setFeatured(media?.id ?? null)}
+      {/*
+        ONE COLUMN, the width of the published article. With tags and the
+        search fields gone the side column held only the featured image, about
+        200px wide at 1024px — too narrow for the upload section — so the image
+        sits in the flow, between the summary and the article. 46.625rem is the
+        public page's 680px of text plus the editor's 2×32px padding and 2×1px
+        border, so the editor breaks lines exactly where readers' lines break
+        (2026-11-27).
+      */}
+      <div className="max-w-[46.625rem] space-y-6">
+        <Field label="Title" name="title" required errors={state.fieldErrors}>
+          <Input
+            id="title"
+            name="title"
+            required
+            maxLength={200}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
           />
+        </Field>
 
-          <fieldset className="border-border space-y-4 rounded-lg border p-4">
-            <legend className="text-body-sm px-1 font-medium">Search appearance</legend>
+        <Field
+          label="Summary"
+          name="excerpt"
+          hint="One or two sentences. Shown under the title, on the blog listing and in search results."
+          errors={state.fieldErrors}
+        >
+          <TextArea name="excerpt" rows={3} maxLength={500} defaultValue={post?.excerpt ?? ''} />
+        </Field>
 
-            <Field
-              label="SEO title"
-              name="metaTitle"
-              hint="Defaults to the article title."
-              errors={state.fieldErrors}
+        <section
+          aria-labelledby="featured-image-heading"
+          className="border-border/80 bg-muted/20 space-y-4 rounded-xl border p-4"
+        >
+          <div className="border-border/60 border-b pb-3">
+            <h4
+              id="featured-image-heading"
+              className="text-foreground flex items-center gap-2 text-sm font-semibold"
             >
-              <Input
-                id="metaTitle"
-                name="metaTitle"
-                maxLength={240}
-                defaultValue={post?.metaTitle ?? ''}
-              />
-            </Field>
+              <ImageIcon className="text-primary size-4" aria-hidden="true" />
+              Featured image
+            </h4>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              Shown at the top of the article and on its card in the blog listing. Use a photograph
+              at least 1,600 pixels wide.
+            </p>
+          </div>
 
-            <Field
-              label="SEO description"
-              name="metaDescription"
-              hint="Defaults to the summary."
-              errors={state.fieldErrors}
-            >
-              <TextArea
-                name="metaDescription"
-                rows={3}
-                maxLength={400}
-                defaultValue={post?.metaDescription ?? ''}
-              />
-            </Field>
+          <CoverImagePicker
+            name={null}
+            label=""
+            hint=""
+            value={featured?.url ?? null}
+            options={mediaOptions}
+            error={state.fieldErrors?.featuredMediaId}
+            activeBadge="Active featured image"
+            onSelect={chooseFeatured}
+          />
+        </section>
 
-            <Field
-              label="Canonical URL"
-              name="canonicalUrl"
-              hint="Only if this article was first published somewhere else. Leave empty otherwise."
-              errors={state.fieldErrors}
-            >
-              <Input
-                id="canonicalUrl"
-                name="canonicalUrl"
-                type="url"
-                defaultValue={post?.canonicalUrl ?? ''}
-              />
-            </Field>
-          </fieldset>
+        <div className="space-y-1.5">
+          <Label id="article-label">Article</Label>
+          <ArticleEditor
+            name="content"
+            labelId="article-label"
+            describedBy={state.fieldErrors?.content ? 'content-error' : undefined}
+            initialMarkdown={post?.content ?? ''}
+            media={mediaOptions}
+            onDirty={guard.markDirty}
+          />
+          {state.fieldErrors?.content ? (
+            <p id="content-error" role="alert" className="text-destructive text-xs font-medium">
+              {state.fieldErrors.content}
+            </p>
+          ) : null}
         </div>
       </div>
 

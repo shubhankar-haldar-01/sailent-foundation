@@ -6,8 +6,10 @@ import { AdminDonationsService } from './admin-donations.service.js';
 import { DonationCaptureService } from './donation-capture.service.js';
 import { DonationsService } from './donations.service.js';
 import { DonationIdempotencyService } from './donation-idempotency.service.js';
+import { DonationTaxClaimsService } from './donation-tax-claims.service.js';
 import { InternalPaymentsController } from './internal-payments.controller.js';
 import { PaymentExceptionsService } from './payment-exceptions.service.js';
+import { PaymentOrderHandlers } from './payment-order-handlers.js';
 import { PaymentReconciliationService } from './payment-reconciliation.service.js';
 import { PaymentVerificationService } from './payment-verification.service.js';
 import { PublicDonationsController } from './public-donations.controller.js';
@@ -39,6 +41,11 @@ import { ReceiptsService } from './receipts.service.js';
  *
  * Nothing points back up. `ReceiptsService` in particular knows nothing about
  * payments, which is why its `issue` takes a transaction from its caller.
+ *
+ * Orders that are not donations (a paid event's booking, 2026-11-27) are
+ * handed to whoever registered with `PaymentOrderHandlers` — the events module
+ * does, on start — so the webhook can complete them without this module
+ * importing the events module that already imports it.
  * ══════════════════════════════════════════════════════════════════════════
  */
 @Module({
@@ -59,7 +66,15 @@ import { ReceiptsService } from './receipts.service.js';
     PaymentReconciliationService,
     PaymentExceptionsService,
     DonationIdempotencyService,
+    DonationTaxClaimsService,
+    PaymentOrderHandlers,
   ],
-  exports: [ReceiptsService, DonationCaptureService, PaymentExceptionsService, RazorpayClient],
+  exports: [
+    ReceiptsService,
+    DonationCaptureService,
+    PaymentExceptionsService,
+    RazorpayClient,
+    PaymentOrderHandlers,
+  ],
 })
 export class DonationsModule {}

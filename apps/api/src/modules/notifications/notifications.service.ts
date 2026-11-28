@@ -567,8 +567,17 @@ const RETRYABLE_JOBS: Record<
 > = {
   'donation.confirmation': {
     name: 'donation.confirmation',
+    // The receipt number too, when the log kept it. The worker also finds it
+    // from the donation itself, so an older log row without it still sends.
     payload: (data) =>
-      data && typeof data.donationId === 'string' ? { donationId: data.donationId } : null,
+      data && typeof data.donationId === 'string'
+        ? {
+            donationId: data.donationId,
+            ...(typeof data.receiptNumber === 'string'
+              ? { receiptNumber: data.receiptNumber }
+              : {}),
+          }
+        : null,
   },
   'event.registration.confirmed': {
     name: 'event.registration.confirmed',

@@ -212,6 +212,12 @@ The API tests mock the Razorpay client. A live test-mode payment has never been 
 - rotation is not automated: changing the key requires decrypting with the old key and re-encrypting with the new one, run by a human with approval;
 - **existing plaintext PANs in production** (written before Phase 12) keep working — they are read as-is and encrypted on their next save. Re-encrypting them in bulk is a human-prepared, human-run, owner-approved step; agents do not run it (`AGENTS.md` §8).
 
+**80G claims on donations (2026-11-27, migration `0039`). Human only:**
+- apply `0039` to production **before** deploying the code that writes it (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8). It only adds nullable columns and CHECKs; its last guard stops if any donation already has `tax_id_captured = true` without a PAN, which nothing has ever written;
+- `FIELD_ENCRYPTION_KEY` (above) also encrypts the PANs donors give at checkout and after paying; without it every claim is refused;
+- the checkout's "I want to claim 80G tax relief" appears only once the real **80G number** is in Admin → Settings, and only while its **validity (AY)** — if entered — covers the current year. Keep the validity current, or the option disappears when it lapses;
+- the after-payment route is limited to 5 requests per 15 minutes **per client**, which is per client only once `INTERNAL_API_SECRET` and `CLIENT_IP_HEADER` are set on the web server (§6a); without them every visitor shares one allowance.
+
 **Web server (production).** At startup the web validates its environment (`apps/web/src/instrumentation.ts`) and refuses to run unless:
 - `FEATURE_MOCK_DATA=false`;
 - `INTERNAL_API_SECRET` (same value as the API) and `CLIENT_IP_HEADER` are set (§6a);
@@ -223,6 +229,12 @@ Set **`APP_ENV=production`** when building and starting the web: it turns on HST
 **Worker and API (production):** `APP_PUBLIC_URL` must be the public `https://` address: the worker uses it for links in emails and the receipt's verification QR, the API for the QR on a receipt downloaded from the site.
 
 **Content-Security-Policy.** Scripts load only from the site and `checkout.razorpay.com`. If a new third-party script or embed is added (analytics, chat, video), its origin must be added to `apps/web/src/lib/security/content-security-policy.ts`, or the browser will block it.
+
+**Paid event orders (2026-11-27, migrations `0040` and `0041`). Human only:**
+- Apply `0040` **and** `0041` to production together, **before** deploying the code that writes `event_payment_orders` (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8). They add one empty table and enable RLS on it.
+- Without them, the new code fails at the first paid event order: a missing table is a 500.
+- After deploying, the worker's `payments.reconcile` also books (or flags) paid event orders older than 15 minutes; it needs the worker running with `INTERNAL_API_SECRET` (§6a).
+- Event payments that could not be booked appear under **Finance → Payment exceptions → "Event payments to refund"**. A person refunds each one, by its payment id, in the Razorpay dashboard.
 
 ## 6c. CMS and communications configuration (Phase 13, 2026-10-07)
 

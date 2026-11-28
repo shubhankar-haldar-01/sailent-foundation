@@ -84,7 +84,8 @@ export function CampaignDonationSummary({
   minimum: number;
   belowMinimum: boolean;
   canContinue: boolean;
-  onContinue: () => void;
+  /** Donate: receives the click, so the checkout knows which button opened it. */
+  onContinue: (event?: React.MouseEvent<HTMLButtonElement>) => void;
   onQuantityChange: (id: string, quantity: number) => void;
   onRemoveProduct: (id: string) => void;
   onClearAll: () => void;

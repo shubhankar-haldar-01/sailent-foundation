@@ -16,8 +16,10 @@ import {
   toast,
 } from '@sailent/ui';
 
+import { useFingerprintedForm } from '@/components/admin/use-fingerprinted-form';
 import { correctDonor } from '@/lib/admin/actions';
 import type { ActionState } from '@/lib/admin/actions';
+import { STALE_EDIT_HINT } from '@/lib/admin/edit-fingerprint';
 import { INDIAN_STATES, STATE_CITIES } from '@/lib/india-locations';
 import { useRevealResult } from '@/lib/ui/reveal-result';
 
@@ -39,6 +41,11 @@ import { useRevealResult } from '@/lib/ui/reveal-result';
  * WHAT IS ABSENT: lifetime totals, donation count, donor code and phone number.
  * They are server-controlled and the API rejects them outright. A form that
  * offered them and then failed would imply the restriction was arbitrary.
+ *
+ * A CORRECTION OVER A NEWER CHANGE IS REFUSED (owner, 2026-11-28): the form
+ * carries the fingerprint of the record it was opened with. If a colleague,
+ * another tab or the donor changed it since, the save is refused and the form
+ * keeps what was typed (`useFingerprintedForm`).
  */
 interface CorrectableDonor {
   firstName: string | null;
@@ -53,6 +60,8 @@ interface CorrectableDonor {
   postalCode?: string | null;
   internalNotes?: string | null;
   id: string;
+  /** The fingerprint of the record as the page shows it (opaque, from the API). */
+  editFingerprint: string;
 }
 
 function Submit({ disabled }: { disabled?: boolean }) {
@@ -90,6 +99,11 @@ function formatPanInput(raw: string): string {
 
 export function DonorCorrectionForm({ donor }: { donor: CorrectableDonor }) {
   const [state, action] = useActionState<ActionState, FormData>(correctDonor, {});
+  const { formRef, onSubmit, fingerprint } = useFingerprintedForm(
+    donor.editFingerprint,
+    state,
+    action,
+  );
   const resultRef = useRevealResult(state);
 
   useEffect(() => {
@@ -166,12 +180,20 @@ export function DonorCorrectionForm({ donor }: { donor: CorrectableDonor }) {
   };
 
   return (
-    <form action={action} className="space-y-4">
+    <form ref={formRef} action={action} onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="donorId" value={donor.id} />
+      <input type="hidden" name="expectedFingerprint" value={fingerprint} />
 
       {state.error ? (
         <Alert ref={resultRef} variant="destructive" role="alert">
-          {state.error}
+          {state.stale ? (
+            <>
+              <p className="font-semibold">{state.error}</p>
+              <p className="mt-1">{STALE_EDIT_HINT}</p>
+            </>
+          ) : (
+            state.error
+          )}
         </Alert>
       ) : null}
 

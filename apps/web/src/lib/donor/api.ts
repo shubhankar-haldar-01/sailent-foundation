@@ -155,6 +155,24 @@ export interface DonorDonationDetail extends DonorDonation {
   } | null;
 }
 
+/**
+ * The organisation as a receipt printed it: the receipt's own snapshot
+ * (migration 0038), or the live settings for a receipt issued before it.
+ * Only what was entered; never demo values.
+ */
+export interface ReceiptOrganisation {
+  name: string;
+  addressLine: string | null;
+  email: string | null;
+  phone: string | null;
+  pan: string | null;
+  section80G: string | null;
+  /** The 80G validity as assessment years ("2022-23"), when entered. */
+  section80GValidFromAY: string | null;
+  section80GValidUntilAY: string | null;
+  section12A: string | null;
+}
+
 export interface DonorReceipt {
   receiptNumber: string;
   financialYear: number;
@@ -163,11 +181,30 @@ export interface DonorReceipt {
   campaignTitle: string | null;
   programTitle: string | null;
   amount: number;
-  lineItems: { name: string; quantity: number; unitPrice: number; totalPrice: number }[];
+  /**
+   * The receipt's lines AS STORED when it was issued (`receipts.line_items`),
+   * which the API returns unchanged: a receipt is immutable, so this is the
+   * snapshot's own shape — `itemName`, not `name`. Declaring `name` here is
+   * what left every receipt's item labels blank until 2026-11-23.
+   */
+  lineItems: {
+    itemName: string;
+    itemType: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+  }[];
   paymentReference: string | null;
   eightyGEligible: string | null;
   registrationNumber: string | null;
   issuedAt: string;
+  organisation: ReceiptOrganisation;
+  /** The donor's address as frozen at issue; null on a receipt from before 0038. */
+  donorAddress: string | null;
+  /** The donor's PAN, MASKED (ABCDE••••F), as frozen at issue. */
+  donorPanMasked: string | null;
+  /** "UPI", "Card", "Net banking", "Wallet", "Online"; null before 0038. */
+  paymentMode: string | null;
   donationReference: string;
 }
 

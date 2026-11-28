@@ -9,6 +9,8 @@ import {
   type DatabaseClient,
 } from '@sailent/database';
 
+import { paymentModeLabel } from '@sailent/documents';
+
 import { DATABASE } from '../database/database.module.js';
 import { QueueService, QUEUE_NAMES, jobKey } from '../queue/queue.service.js';
 import { ReceiptsService } from './receipts.service.js';
@@ -192,6 +194,9 @@ export class DonationCaptureService {
       const receipt = await this.receipts.issue(tx, {
         donationId: donation.id,
         paymentReference: input.providerPayment.id,
+        // The mode of payment the receipt prints: the method only, from a
+        // closed map (owner, 2026-11-23). Never a bank, UPI id or card digits.
+        paymentMode: paymentModeLabel(this.mapMethod(input.providerPayment.method)),
       });
 
       await tx

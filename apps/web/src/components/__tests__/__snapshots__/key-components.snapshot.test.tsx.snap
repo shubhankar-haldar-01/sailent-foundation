@@ -435,28 +435,6 @@ exports[`Campaign figures > CampaignCard (open) 1`] = `
         </svg>
       </div>
     </div>
-    <span
-      class="bg-surface/95 text-foreground shadow-xs absolute bottom-2.5 left-2.5 inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium"
-    >
-      <svg
-        aria-hidden="true"
-        class="lucide lucide-book text-muted-foreground size-3"
-        fill="none"
-        height="24"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="24"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"
-        />
-      </svg>
-      Education
-    </span>
   </div>
   <div
     class="flex flex-1 flex-col px-1 pb-1 pt-2.5"
@@ -493,7 +471,7 @@ exports[`Campaign figures > CampaignCard (open) 1`] = `
           </dd>
         </div>
         <div
-          class="min-w-0"
+          class="min-w-0 text-center"
         >
           <dt
             class="text-muted-foreground text-xs leading-tight"
@@ -508,7 +486,7 @@ exports[`Campaign figures > CampaignCard (open) 1`] = `
           </dd>
         </div>
         <div
-          class="min-w-0"
+          class="min-w-0 text-right"
         >
           <dt
             class="text-muted-foreground text-xs leading-tight"

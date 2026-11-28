@@ -25,7 +25,7 @@ import {
   getPrograms,
   getStories,
 } from '@/lib/content';
-import { getOrganisationRecords } from '@/lib/content/organisation';
+import { getOrganisationRecords, offers80GNow } from '@/lib/content/organisation';
 
 export async function generateMetadata({
   params,
@@ -179,6 +179,7 @@ export default async function CampaignDetailPage({
 
       <DonationBuilder
         campaign={campaign}
+        offers80G={offers80GNow(organisation)}
         lead={lead}
         assurances={assurances}
         preselectSmallestAmount

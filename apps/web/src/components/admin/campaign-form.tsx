@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
+  Lock,
   Plus,
   Sparkles,
   Trash2,
@@ -33,6 +34,7 @@ import {
 } from '@sailent/ui';
 
 import { Field, FormStatus, SubmitButton, TextArea } from '@/components/admin/form-shell';
+import { useFingerprintedForm } from '@/components/admin/use-fingerprinted-form';
 import { getVideoEmbedUrl } from '@/components/campaigns/campaign-gallery';
 import type { CatalogueProduct } from '@/components/products/types';
 import { errorText } from '@/lib/feedback/error-messages';
@@ -366,13 +368,22 @@ async function uploadMediaFile(file: File): Promise<DirectUploadResult> {
   }
 }
 
+/** One gallery photograph as the form holds it. `url` is null for a private image. */
+interface GallerySelection {
+  id: string;
+  mediaId: string;
+  url: string | null;
+  altText: string;
+}
+
 function CampaignGalleryPicker({
   options,
-  initialItems = [],
+  initialItems,
   onPhotoUploaded,
 }: {
   options: AdminMedia[];
-  initialItems?: AdminGalleryItem[] | null;
+  /** The campaign's gallery as loaded, in its order. */
+  initialItems: AdminGalleryItem[];
   onPhotoUploaded?: (media: AdminMedia) => void;
 }) {
   const [allOptions, setAllOptions] = React.useState<AdminMedia[]>(options);
@@ -391,21 +402,20 @@ function CampaignGalleryPicker({
     [allOptions],
   );
 
-  const [selected, setSelected] = React.useState<
-    { id: string; mediaId: string; url: string; altText: string }[]
-  >(() => {
-    if (initialItems && initialItems.length > 0) {
-      return initialItems
-        .filter((item) => item.url)
-        .map((item) => ({
-          id: item.id,
-          mediaId: item.mediaId,
-          url: item.url!,
-          altText: item.altText,
-        }));
-    }
-    return [];
-  });
+  /*
+    EVERY item the campaign holds, in its order, a private image's too
+    (2026-11-28). The save posts this list whole and the API removes each
+    item it leaves out, so keeping only the items with a public URL silently
+    deleted the private ones on every save.
+  */
+  const [selected, setSelected] = React.useState<GallerySelection[]>(() =>
+    initialItems.map((item) => ({
+      id: item.id,
+      mediaId: item.mediaId,
+      url: item.url,
+      altText: item.altText,
+    })),
+  );
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
@@ -525,12 +535,20 @@ function CampaignGalleryPicker({
               className="border-border bg-surface shadow-xs group relative flex flex-col overflow-hidden rounded-lg border"
             >
               <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.url}
-                  alt={item.altText}
-                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                />
+                {item.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.url}
+                    alt={item.altText}
+                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                  />
+                ) : (
+                  // A private image has no public URL to show: a plain tile, never a broken image.
+                  <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center">
+                    <Lock className="size-5 opacity-60" aria-hidden="true" />
+                    <span className="text-caption font-medium">Private image</span>
+                  </div>
+                )}
                 <span className="text-caption backdrop-blur-xs absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 font-semibold text-white">
                   #{index + 1}
                 </span>
@@ -963,8 +981,16 @@ export function CampaignForm({
     videoUrl?: string | null;
     isFeatured: boolean;
     featuredOrder: number | null;
+    /** The fingerprint of the campaign as the page shows it (opaque, from the API). */
+    editFingerprint: string;
   };
   mediaOptions?: AdminMedia[];
+  /**
+   * The campaign's gallery, or null when the page did not load it (no
+   * `campaign_gallery.manage`). Null leaves the gallery out of the save
+   * altogether: the API replaces the gallery with the list posted, so an empty
+   * list would delete every item.
+   */
   initialGallery?: AdminGalleryItem[] | null;
   catalogue?: CatalogueProduct[];
 }) {
@@ -974,6 +1000,10 @@ export function CampaignForm({
   );
   // A long editor: leaving with unsaved edits asks first (docs/ui-feedback.md).
   const guard = useEditorGuard(state);
+  // The edit form only (owner, 2026-11-28): a save from a page opened before
+  // someone else's is refused, and what was typed stays. Hooks run
+  // unconditionally, so it is called here for the create form too, unused.
+  const edit = useFingerprintedForm(campaign?.editFingerprint ?? '', state, action);
   const [isFeatured, setIsFeatured] = React.useState(campaign?.isFeatured ?? false);
   const [extraMedia, setExtraMedia] = React.useState<AdminMedia[]>([]);
   const [stagedProducts, setStagedProducts] = React.useState<StagedCampaignProduct[]>([]);
@@ -1217,18 +1247,27 @@ export function CampaignForm({
             <CampaignVideoUploadField initialUrl={campaign?.videoUrl ?? ''} />
           </Field>
 
-          <Field
-            label="Campaign gallery photographs"
-            name="galleryImages"
-            errors={state.fieldErrors}
-            hint="Upload photos from your device or select existing photographs from your Media Library to show in the 'About This Campaign' carousel."
-          >
-            <CampaignGalleryPicker
-              options={combinedMediaOptions}
-              initialItems={initialGallery}
-              onPhotoUploaded={(newMedia) => setExtraMedia((prev) => [newMedia, ...prev])}
-            />
-          </Field>
+          {initialGallery ? (
+            <Field
+              label="Campaign gallery photographs"
+              name="galleryImages"
+              errors={state.fieldErrors}
+              hint="Upload photos from your device or select existing photographs from your Media Library to show in the 'About This Campaign' carousel."
+            >
+              <CampaignGalleryPicker
+                options={combinedMediaOptions}
+                initialItems={initialGallery}
+                onPhotoUploaded={(newMedia) => setExtraMedia((prev) => [newMedia, ...prev])}
+              />
+            </Field>
+          ) : (
+            // Not loaded, so not posted: the save leaves the gallery as it is.
+            <Field label="Campaign gallery photographs" name="galleryImages">
+              <p className="text-body-sm text-muted-foreground">
+                Your role can’t change the gallery, so saving this form leaves it as it is.
+              </p>
+            </Field>
+          )}
         </div>
 
         <Field
@@ -1264,8 +1303,15 @@ export function CampaignForm({
 
   if (campaign) {
     return (
-      <form action={action} onChange={guard.markDirty} className="max-w-2xl space-y-5">
+      <form
+        ref={edit.formRef}
+        action={action}
+        onSubmit={edit.onSubmit}
+        onChange={guard.markDirty}
+        className="max-w-2xl space-y-5"
+      >
         <input type="hidden" name="id" value={campaign.id} />
+        <input type="hidden" name="expectedFingerprint" value={edit.fingerprint} />
         <FormStatus state={state} success="Campaign saved" />
         {formFields}
         <SubmitButton pending={pending}>Save changes</SubmitButton>

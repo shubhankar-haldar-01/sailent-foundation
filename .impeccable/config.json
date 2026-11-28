@@ -11,6 +11,21 @@
         ],
         "createdAt": "2026-11-18T10:50:10.022Z",
         "reason": "agent judgement: the flagged elements are the QR camera viewfinder's corner brackets (pre-existing, not a card); a rounded two-sided border is the bracket shape itself"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter fallback",
+        "createdAt": "2026-11-27T14:19:14.918Z",
+        "reason": "apps/web/src/app/layout.tsx documents 'Inter Fallback' as Inter's metric-compatible fallback face, defined in globals.css because Turbopack no longer generates it; it is Inter's fallback, not a second typeface"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/web/src/lib/blog/__tests__/article-prose.test.ts"
+        ],
+        "createdAt": "2026-11-28T11:44:28.873Z",
+        "reason": "Regression test asserting the side-stripe quote style (border-l-4, border-primary) is ABSENT from article prose; not UI."
       }
     ]
   }

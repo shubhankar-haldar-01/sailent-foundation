@@ -20,12 +20,22 @@ import { AppConfig } from '../../config/app.config.js';
 import { AuditService } from '../audit/audit.service.js';
 import { QUEUE_NAMES, QueueService } from '../queue/queue.service.js';
 import { DATABASE } from '../database/database.module.js';
+import { RedisService } from '../redis/redis.service.js';
 import { sessionAvatarUrl } from '../me/avatar.js';
 import { referenceCode } from '../../common/utils/reference.js';
+import { BOUNDED_LOCK_WAIT, isLockTimeout } from '../../common/utils/lock-timeout.js';
+import { claimOtpAttempt } from '../../common/security/otp-attempts.js';
+import {
+  claimLoginAttempt,
+  completeLoginAttempt,
+  refundLoginAttempt,
+  type LoginAttemptClaim,
+} from '../../common/security/login-attempts.js';
 import {
   ConflictException,
   ForbiddenException,
   RateLimitException,
+  ServiceUnavailableException,
   UnauthenticatedException,
 } from '../../common/exceptions.js';
 import { PasswordService } from './password.service.js';
@@ -108,11 +118,41 @@ const TOTP_REQUIRED_ROLES = new Set(['ADMIN', 'FINANCE_MANAGER']);
 
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MINUTES = 15;
+/**
+ * How long a sign-in may wait for a lock that a try still being checked may
+ * lift (see `claimLoginAttempt`). It never waits on a real lockout.
+ */
+const SIGN_IN_CLAIM_WAIT_MS = 5_000;
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
 
 /** How long a re-authentication stays valid for sensitive operations (decision A9). */
 const REAUTH_WINDOW_MINUTES = 5;
+
+/**
+ * Wrong password re-entries one signed-in session may make before it is
+ * signed out, and the window they are counted in (2026-11-28).
+ */
+const MAX_REAUTH_FAILURES = 5;
+const REAUTH_FAILURE_WINDOW_SECONDS = 15 * 60;
+
+/**
+ * Gives back re-entries, floored at nothing. One script, so two releases at
+ * the same moment cannot both read the old value.
+ */
+const RELEASE_REAUTH_SCRIPT = `
+local left = redis.call('DECRBY', KEYS[1], ARGV[1])
+if left <= 0 then redis.call('DEL', KEYS[1]) end
+return left
+`;
+
+/** The re-entry counter of one signed-in session: its token family, which survives a refresh. */
+const reauthAttemptsKey = (family: string) => `reauth-fail:${family}`;
+
+type Tx = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];
+
+/** Said when a sign-in or refresh waited the full bound on a change to the same account. */
+const ACCOUNT_BUSY = 'This account is being updated. Try again in a moment.';
 
 @Injectable()
 export class AuthService {
@@ -126,6 +166,7 @@ export class AuthService {
     private readonly config: AppConfig,
     private readonly queue: QueueService,
     private readonly audit: AuditService,
+    private readonly redis: RedisService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -171,7 +212,30 @@ export class AuthService {
       throw new UnauthenticatedException('Those details do not match an account.');
     }
 
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
+    /*
+      CLAIM, THEN CHECK (2026-11-28).
+
+      A try is counted BEFORE the password is checked, in one statement that
+      sets the lock on the fifth (see `claimLoginAttempt`). The old order —
+      read the count, check the password, write the count back — let ten
+      guesses sent at once all be checked, and the lock never arrived.
+
+      A refused claim is answered without checking the password at all.
+    */
+    let claim: LoginAttemptClaim | null;
+    try {
+      claim = await claimLoginAttempt(this.database.db, user.id, {
+        max: MAX_FAILED_LOGINS,
+        lockoutMinutes: LOCKOUT_MINUTES,
+        waitMs: SIGN_IN_CLAIM_WAIT_MS,
+      });
+    } catch (error) {
+      // Nothing was counted: the claim's own transaction rolled back.
+      if (isLockTimeout(error)) throw new ServiceUnavailableException(ACCOUNT_BUSY);
+      throw error;
+    }
+
+    if (!claim) {
       await this.audit.record({
         action: 'auth.staff.login_failed',
         entityType: 'user',
@@ -184,26 +248,14 @@ export class AuthService {
       throw new RateLimitException('Too many failed attempts. Try again in a few minutes.');
     }
 
-    if (user.status !== 'active') {
-      // Status is checked AFTER the password, so an attacker cannot use the
-      // error to discover which accounts exist and are suspended.
-      const valid = await this.passwords.verify(user.passwordHash, input.password);
-      if (!valid) await this.recordFailedLogin(user.id, user.failedLoginCount, context);
-      await this.audit.record({
-        action: 'auth.staff.login_failed',
-        entityType: 'user',
-        entityId: user.id,
-        userId: user.id,
-        newValues: { reason: 'inactive' },
-        severity: 'warning',
-        ...context,
-      });
-      throw new ForbiddenException('This account is not active. Contact an administrator.');
-    }
+    // Against the hash the claim read: the session below is only created if
+    // the account still has that hash.
+    const valid = await this.passwords.verify(claim.passwordHash, input.password);
 
-    const valid = await this.passwords.verify(user.passwordHash, input.password);
     if (!valid) {
-      await this.recordFailedLogin(user.id, user.failedLoginCount, context);
+      // The try stays counted. If it was the one that reached the limit, the
+      // account is now locked.
+      if (claim.lockedByThisClaim) await this.recordLockout(user.id, claim.ordinal, context);
       await this.audit.record({
         action: 'auth.staff.login_failed',
         entityType: 'user',
@@ -214,6 +266,29 @@ export class AuthService {
         ...context,
       });
       throw new UnauthenticatedException('Those details do not match an account.');
+    }
+
+    /*
+      ONLY THE RIGHT PASSWORD LEARNS THAT AN ACCOUNT IS NOT ACTIVE (2026-11-28).
+
+      A suspended or not-yet-activated account used to answer "not active" to
+      any password, so a single request told a stranger that the address
+      belongs to staff. A wrong password now gets the same answer as an
+      unknown address (above); this is reached only with the right one. The
+      try is given back: it was not a guess.
+    */
+    if (claim.status !== 'active') {
+      await this.giveBackLoginAttempt(user.id, claim);
+      await this.audit.record({
+        action: 'auth.staff.login_failed',
+        entityType: 'user',
+        entityId: user.id,
+        userId: user.id,
+        newValues: { reason: 'inactive' },
+        severity: 'warning',
+        ...context,
+      });
+      throw new ForbiddenException('This account is not active. Contact an administrator.');
     }
 
     const permissions = await this.resolvePermissions(user.id);
@@ -227,41 +302,59 @@ export class AuthService {
     const needsTotp = roleKeys.some((key) => TOTP_REQUIRED_ROLES.has(key));
 
     if (needsTotp) {
+      // The password was right, so a refusal for a missing factor gives the
+      // try back.
       if (!user.totpEnabled || !user.totpSecret) {
+        await this.giveBackLoginAttempt(user.id, claim);
         throw new ForbiddenException(
           'Two-factor authentication must be enrolled before this account can sign in. Contact an administrator.',
         );
       }
 
       if (!input.totpCode) {
+        await this.giveBackLoginAttempt(user.id, claim);
         throw new UnauthenticatedException('Enter the 6-digit code from your authenticator app.');
       }
 
       if (!this.totp.verify(user.totpSecret, input.totpCode)) {
-        // A wrong second factor counts against the lockout too — otherwise the
-        // code space could be brute-forced once a password is known.
-        await this.recordFailedLogin(user.id, user.failedLoginCount, context);
+        // A wrong second factor keeps the try counted — otherwise the code
+        // space could be brute-forced once a password is known.
+        if (claim.lockedByThisClaim) await this.recordLockout(user.id, claim.ordinal, context);
         throw new UnauthenticatedException('That code is not correct.');
       }
     }
 
-    await this.database.db
-      .update(users)
-      .set({
-        lastLoginAt: new Date(),
-        lastLoginIp: input.ip ?? null,
-        failedLoginCount: 0,
-        lockedUntil: null,
-      })
-      .where(eq(users.id, user.id));
+    const outcome = await this.startStaffSession(user.id, claim, permissions, input);
 
-    const session = await this.issueSession({
-      subject: user.id,
-      audience: 'staff',
-      permissions,
-      ip: input.ip,
-      userAgent: input.userAgent,
-    });
+    if (outcome === 'inactive') {
+      // Suspended while the password was being checked.
+      await this.audit.record({
+        action: 'auth.staff.login_failed',
+        entityType: 'user',
+        entityId: user.id,
+        userId: user.id,
+        newValues: { reason: 'inactive' },
+        severity: 'warning',
+        ...context,
+      });
+      throw new ForbiddenException('This account is not active. Contact an administrator.');
+    }
+
+    if (outcome === 'password_changed') {
+      // Reset while the old password was being checked. The old password is
+      // now simply wrong, and the try stays counted like any wrong one.
+      if (claim.lockedByThisClaim) await this.recordLockout(user.id, claim.ordinal, context);
+      await this.audit.record({
+        action: 'auth.staff.login_failed',
+        entityType: 'user',
+        entityId: user.id,
+        userId: user.id,
+        newValues: { reason: 'password_changed' },
+        severity: 'warning',
+        ...context,
+      });
+      throw new UnauthenticatedException('Those details do not match an account.');
+    }
 
     await this.audit.record({
       action: 'auth.staff.login_succeeded',
@@ -271,36 +364,110 @@ export class AuthService {
       ...context,
     });
 
-    return session;
+    return outcome;
   }
 
-  private async recordFailedLogin(
+  /**
+   * Start a staff session, TAKING TURNS ON THE ACCOUNT (2026-11-28).
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * The account row is locked (FOR NO KEY UPDATE) while this transaction
+   * checks that the account is still active and still has the password hash
+   * that was just verified, gives the try back, and creates the session.
+   *
+   * Suspension and password reset change that same row FIRST, in the same
+   * transaction as their sweep of the sessions table, so they take turns with
+   * a sign-in. Either the sign-in goes first and commits its session before
+   * the sweep runs (a later statement, which then sees the session and ends
+   * it), or the change goes first and the sign-in, waiting on the row, finds
+   * the account changed and creates nothing. Without the lock, a suspension
+   * that committed during the ~100 ms password check left a live session
+   * behind, and a reset left one opened with the OLD password.
+   *
+   * FOR NO KEY UPDATE, not FOR SHARE: two sign-ins holding FOR SHARE would
+   * deadlock when each then updates the row. The session's foreign key takes
+   * only FOR KEY SHARE, which does not conflict with an UPDATE of the status
+   * or the password — which is why it never serialised anything on its own.
+   * ══════════════════════════════════════════════════════════════════════════
+   *
+   * The wait is bounded (`BOUNDED_LOCK_WAIT`). Past it the sign-in is refused
+   * with a 503, which can simply be tried again, and the try is given back.
+   */
+  private async startStaffSession(
     userId: string,
-    currentCount: number,
-    context: { ipAddress?: string; userAgent?: string } = {},
-  ): Promise<void> {
-    const next = currentCount + 1;
-    const lock = next >= MAX_FAILED_LOGINS;
+    claim: LoginAttemptClaim,
+    permissions: string[],
+    input: { ip?: string; userAgent?: string },
+  ): Promise<IssuedSession | 'inactive' | 'password_changed'> {
+    try {
+      return await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const [current] = await tx
+          .select({ status: users.status, passwordHash: users.passwordHash })
+          .from(users)
+          .where(eq(users.id, userId))
+          .for('no key update');
 
-    await this.database.db
-      .update(users)
-      .set({
-        failedLoginCount: next,
-        lockedUntil: lock ? new Date(Date.now() + LOCKOUT_MINUTES * 60_000) : null,
-      })
-      .where(eq(users.id, userId));
+        if (current?.status !== 'active') {
+          // The password was right: the try is given back.
+          await refundLoginAttempt(tx, userId, claim);
+          return 'inactive' as const;
+        }
+        // Compared here, never sent to the database as a parameter.
+        if (current.passwordHash !== claim.passwordHash) return 'password_changed' as const;
 
-    if (lock) {
-      await this.audit.record({
-        action: 'auth.staff.locked',
-        entityType: 'user',
-        entityId: userId,
-        userId,
-        newValues: { failedAttempts: next, lockedForMinutes: LOCKOUT_MINUTES },
-        severity: 'critical',
-        ...context,
+        await completeLoginAttempt(tx, userId, claim, input.ip ?? null);
+        return this.issueSession(
+          {
+            subject: userId,
+            audience: 'staff',
+            permissions,
+            ip: input.ip,
+            userAgent: input.userAgent,
+          },
+          tx,
+        );
       });
+    } catch (error) {
+      // Rolled back, so the try is still counted — and the password was right.
+      await this.giveBackLoginAttempt(userId, claim);
+      if (isLockTimeout(error)) throw new ServiceUnavailableException(ACCOUNT_BUSY);
+      throw error;
     }
+  }
+
+  /**
+   * Gives back the try of a right password that did not become a session,
+   * with the same bounded wait. Never throws: at worst the try stays counted.
+   */
+  private async giveBackLoginAttempt(userId: string, claim: LoginAttemptClaim): Promise<void> {
+    try {
+      await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        await refundLoginAttempt(tx, userId, claim);
+      });
+    } catch (error) {
+      this.logger.warn(
+        `A sign-in try could not be given back: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+    }
+  }
+
+  /** The audit entry for an account that this try has just locked. */
+  private async recordLockout(
+    userId: string,
+    failedAttempts: number,
+    context: { ipAddress?: string; userAgent?: string },
+  ): Promise<void> {
+    await this.audit.record({
+      action: 'auth.staff.locked',
+      entityType: 'user',
+      entityId: userId,
+      userId,
+      newValues: { failedAttempts, lockedForMinutes: LOCKOUT_MINUTES },
+      severity: 'critical',
+      ...context,
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -496,7 +663,12 @@ export class AuthService {
       throw new UnauthenticatedException('That code has expired. Request a new one.');
     }
 
-    if (record.attempts >= OTP_MAX_ATTEMPTS) {
+    // The guess is claimed atomically BEFORE it is compared, so parallel
+    // guesses cannot exceed the limit (`claimOtpAttempt`, 2026-11-27).
+    if (
+      record.attempts >= OTP_MAX_ATTEMPTS ||
+      !(await claimOtpAttempt(this.database.db, record.id, OTP_MAX_ATTEMPTS))
+    ) {
       await failed('too_many_attempts');
       throw new RateLimitException('Too many attempts on this code. Request a new one.');
     }
@@ -508,10 +680,7 @@ export class AuthService {
       timingSafeEqual(presented, Buffer.from(record.codeHash));
 
     if (!matches) {
-      await this.database.db
-        .update(otpCodes)
-        .set({ attempts: record.attempts + 1 })
-        .where(eq(otpCodes.id, record.id));
+      // Already counted by the claim above.
       await failed('wrong_code');
       throw new UnauthenticatedException('That code is not correct.');
     }
@@ -635,35 +804,39 @@ export class AuthService {
   // Sessions
   // -------------------------------------------------------------------------
 
-  private async issueSession(input: {
-    subject: string;
-    audience: TokenAudience;
-    permissions: string[];
-    /**
-     * A display name, returned with the session so the client need not ask.
-     *
-     * ══════════════════════════════════════════════════════════════════════
-     * IT IS HERE TO REMOVE AN API CALL FROM EVERY PAGE VIEW.
-     *
-     * The web header shows a signed-in donor's initials. It was fetching `/me`
-     * to get them — one authenticated round trip per page, on every public
-     * page, for two letters in a 40px circle. Returning the name with the
-     * session it already belongs to costs nothing and removes that entirely.
-     *
-     * It is a DISPLAY NAME and nothing more. No email, no phone, no id beyond
-     * the subject already here: a name is the least sensitive thing on the
-     * record, and it is going into a cookie that already holds both tokens.
-     * ══════════════════════════════════════════════════════════════════════
-     */
-    name?: string | null;
-    avatarUrl?: string | null;
-    ip?: string;
-    userAgent?: string;
-  }): Promise<IssuedSession> {
+  private async issueSession(
+    input: {
+      subject: string;
+      audience: TokenAudience;
+      permissions: string[];
+      /**
+       * A display name, returned with the session so the client need not ask.
+       *
+       * ══════════════════════════════════════════════════════════════════════
+       * IT IS HERE TO REMOVE AN API CALL FROM EVERY PAGE VIEW.
+       *
+       * The web header shows a signed-in donor's initials. It was fetching `/me`
+       * to get them — one authenticated round trip per page, on every public
+       * page, for two letters in a 40px circle. Returning the name with the
+       * session it already belongs to costs nothing and removes that entirely.
+       *
+       * It is a DISPLAY NAME and nothing more. No email, no phone, no id beyond
+       * the subject already here: a name is the least sensitive thing on the
+       * record, and it is going into a cookie that already holds both tokens.
+       * ══════════════════════════════════════════════════════════════════════
+       */
+      name?: string | null;
+      avatarUrl?: string | null;
+      ip?: string;
+      userAgent?: string;
+    },
+    /** A staff sign-in passes its transaction, which holds the account row (`startStaffSession`). */
+    executor: DatabaseClient['db'] | Tx = this.database.db,
+  ): Promise<IssuedSession> {
     const refresh = this.tokens.issueRefreshToken();
     const expiresAt = new Date(Date.now() + this.tokens.refreshTtlMs(input.audience));
 
-    const [session] = await this.database.db
+    const [session] = await executor
       .insert(sessions)
       .values({
         userId: input.audience === 'staff' ? input.subject : null,
@@ -772,37 +945,78 @@ export class AuthService {
      *
      * The claim and the new session are one transaction, so a failure in
      * between cannot leave the family with no live token.
+     *
+     * THE ACCOUNT COMES FIRST (2026-11-28). For a staff session, the first
+     * statement holds the account row (FOR SHARE) and requires it to be
+     * active. Suspension and password reset UPDATE that row before their sweep
+     * of the sessions table, so the two take turns: either this rotation
+     * commits first and the sweep (a later statement) sees the new session and
+     * ends it, or the change commits first and this finds the account inactive
+     * and ends the family. Before, a rotation in flight at that moment
+     * committed a successor the sweep could not see, and it could be renewed
+     * without end.
+     *
+     * FOR SHARE, because it conflicts with those UPDATEs; FOR KEY SHARE (all
+     * the sessions foreign key takes) does not. And FIRST, before the claim,
+     * so every path locks the account and then sessions, in that order: with
+     * the claim first, a rotation and a suspension could each hold the row
+     * the other waits for, and deadlock. Donor sessions have no account row.
      */
-    const next = await this.database.db.transaction(async (tx) => {
-      const claimed = await tx
-        .update(sessions)
-        .set({ revokedAt: new Date(), revokedReason: 'rotated' })
-        .where(and(eq(sessions.id, session.id), isNull(sessions.revokedAt)))
-        .returning({ id: sessions.id });
+    let next: { id: string } | 'inactive' | null;
+    try {
+      next = await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
 
-      if (claimed.length === 0) return null;
+        if (session.userId) {
+          const [account] = await tx
+            .select({ id: users.id })
+            .from(users)
+            .where(and(eq(users.id, session.userId), eq(users.status, 'active')))
+            .for('share');
+          if (!account) return 'inactive' as const;
+        }
 
-      const [inserted] = await tx
-        .insert(sessions)
-        .values({
-          userId: session.userId,
-          donorId: session.donorId,
-          audience: session.audience,
-          tokenFamily: session.tokenFamily,
-          tokenHash: rotated.hash,
-          expiresAt,
-          ipAddress: input.ip ?? null,
-          userAgent: input.userAgent ?? null,
-          // Carried across rotation. Refreshing a token is not itself a
-          // re-authentication, but neither does it undo one — the five-minute
-          // window still runs from the moment the password was actually re-entered.
-          reauthenticatedAt: session.reauthenticatedAt,
-        })
-        .returning({ id: sessions.id });
+        const claimed = await tx
+          .update(sessions)
+          .set({ revokedAt: new Date(), revokedReason: 'rotated' })
+          .where(and(eq(sessions.id, session.id), isNull(sessions.revokedAt)))
+          .returning({ id: sessions.id });
 
-      if (!inserted) throw new ConflictException('Could not refresh the session.');
-      return inserted;
-    });
+        if (claimed.length === 0) return null;
+
+        const [inserted] = await tx
+          .insert(sessions)
+          .values({
+            userId: session.userId,
+            donorId: session.donorId,
+            audience: session.audience,
+            tokenFamily: session.tokenFamily,
+            tokenHash: rotated.hash,
+            expiresAt,
+            ipAddress: input.ip ?? null,
+            userAgent: input.userAgent ?? null,
+            // Carried across rotation. Refreshing a token is not itself a
+            // re-authentication, but neither does it undo one — the five-minute
+            // window still runs from the moment the password was actually re-entered.
+            reauthenticatedAt: session.reauthenticatedAt,
+          })
+          .returning({ id: sessions.id });
+
+        if (!inserted) throw new ConflictException('Could not refresh the session.');
+        return inserted;
+      });
+    } catch (error) {
+      // 503, which the web client treats as "try again", not as "signed out".
+      if (isLockTimeout(error)) throw new ServiceUnavailableException(ACCOUNT_BUSY);
+      throw error;
+    }
+
+    // Suspended, deactivated or still only invited: this session ends here,
+    // with every other token in its family.
+    if (next === 'inactive') {
+      await this.revokeFamily(session.tokenFamily, 'account_inactive');
+      throw new UnauthenticatedException('That session is no longer valid.');
+    }
 
     // Somebody else claimed this token first: a replay.
     if (!next) throw await reuse();
@@ -853,11 +1067,32 @@ export class AuthService {
     });
   }
 
+  /**
+   * End every live session in a token family: sign-out, reuse detection, and
+   * an account found inactive at refresh.
+   *
+   * REPEATED UNTIL NOTHING IS LIVE (2026-11-28). One sweep cannot see a
+   * session that a rotation in flight is about to commit: the UPDATE waits on
+   * the old row the rotation holds, finds it already rotated, skips it, and
+   * never sees the successor, which belongs to a later snapshot. The next pass
+   * starts after that rotation committed, so it can. Escaping three passes
+   * would take three rotations in a row, each begun with a brand-new token in
+   * the milliseconds between two passes; the bound is a margin, not a guess.
+   */
   private async revokeFamily(family: string, reason: string): Promise<void> {
-    await this.database.db
-      .update(sessions)
-      .set({ revokedAt: new Date(), revokedReason: reason })
-      .where(and(eq(sessions.tokenFamily, family), isNull(sessions.revokedAt)));
+    for (let pass = 0; pass < 3; pass += 1) {
+      await this.database.db
+        .update(sessions)
+        .set({ revokedAt: new Date(), revokedReason: reason })
+        .where(and(eq(sessions.tokenFamily, family), isNull(sessions.revokedAt)));
+
+      const [live] = await this.database.db
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(and(eq(sessions.tokenFamily, family), isNull(sessions.revokedAt)))
+        .limit(1);
+      if (!live) return;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -876,6 +1111,25 @@ export class AuthService {
    * The password is re-verified against the SAME account as the session. A
    * stamp is written only on success, so a failed attempt never extends an
    * existing window.
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * ITS OWN LIMIT, PER SIGNED-IN SESSION (2026-11-28).
+   *
+   * Five wrong re-entries within fifteen minutes sign the session out. Each
+   * try is claimed before the password is checked (one Redis INCR), so ten
+   * sent at once still have only five checked, as at sign-in.
+   *
+   * It used to share the sign-in counter, with the same stale read-then-write.
+   * It deliberately does not follow the sign-in LOCK now: if it did, a
+   * stranger guessing at the sign-in page could stop a signed-in administrator
+   * from suspending an account or changing a role in an emergency. Nor does a
+   * right re-entry clear the sign-in count any more; the two are separate.
+   *
+   * Counted per token family, which survives a refresh, so refreshing does
+   * not reset it. If Redis is unreachable the re-entry is not counted (the
+   * route's five-a-minute limit per address still applies), as with the 80G
+   * attempt counter: a cache outage must not block every sensitive action.
+   * ══════════════════════════════════════════════════════════════════════════
    */
   async reauthenticate(input: {
     actor: AuthenticatedActor;
@@ -899,9 +1153,30 @@ export class AuthService {
       throw new UnauthenticatedException('That session is no longer valid.');
     }
 
+    const [session] = await this.database.db
+      .select({ family: sessions.tokenFamily })
+      .from(sessions)
+      .where(and(eq(sessions.id, input.actor.sessionId), isNull(sessions.revokedAt)))
+      .limit(1);
+    if (!session) throw new UnauthenticatedException('That session is no longer valid.');
+
+    const attempt = await this.claimReauthAttempt(session.family);
+    if (attempt !== null && attempt > MAX_REAUTH_FAILURES) {
+      // Refused without checking: five tries are already counted or in flight.
+      await this.audit.record({
+        action: 'auth.staff.reauth_failed',
+        entityType: 'user',
+        entityId: user.id,
+        userId: user.id,
+        newValues: { reason: 'too_many_attempts' },
+        severity: 'warning',
+        ...context,
+      });
+      throw new RateLimitException('Too many failed attempts. Try again in a few minutes.');
+    }
+
     const valid = await this.passwords.verify(user.passwordHash, input.password);
     if (!valid) {
-      await this.recordFailedLogin(user.id, user.failedLoginCount, context);
       await this.audit.record({
         action: 'auth.staff.reauth_failed',
         entityType: 'user',
@@ -910,6 +1185,7 @@ export class AuthService {
         severity: 'warning',
         ...context,
       });
+      await this.signOutAtReauthLimit(session.family, attempt, user.id, context);
       throw new UnauthenticatedException('That password is not correct.');
     }
 
@@ -918,24 +1194,23 @@ export class AuthService {
     const roleKeys = await this.resolveRoleKeys(user.id);
     if (roleKeys.some((key) => TOTP_REQUIRED_ROLES.has(key))) {
       if (!user.totpEnabled || !user.totpSecret || !input.totpCode) {
+        // The password was right: only this try is given back.
+        await this.releaseReauthAttempt(session.family, attempt === null ? null : 1);
         throw new UnauthenticatedException('Enter the 6-digit code from your authenticator app.');
       }
       if (!this.totp.verify(user.totpSecret, input.totpCode)) {
-        await this.recordFailedLogin(user.id, user.failedLoginCount, context);
+        await this.signOutAtReauthLimit(session.family, attempt, user.id, context);
         throw new UnauthenticatedException('That code is not correct.');
       }
     }
+
+    await this.releaseReauthAttempt(session.family, attempt);
 
     const now = new Date();
     await this.database.db
       .update(sessions)
       .set({ reauthenticatedAt: now })
       .where(eq(sessions.id, input.actor.sessionId));
-
-    await this.database.db
-      .update(users)
-      .set({ failedLoginCount: 0, lockedUntil: null })
-      .where(eq(users.id, user.id));
 
     await this.audit.record({
       action: 'auth.staff.reauth_succeeded',
@@ -946,6 +1221,75 @@ export class AuthService {
     });
 
     return { reauthenticatedAt: now, validForSeconds: REAUTH_WINDOW_MINUTES * 60 };
+  }
+
+  /**
+   * Claim one re-entry for a signed-in session, before it is checked: its
+   * number in the current window, or null when the counter is unreachable.
+   *
+   * SET NX gives a new window its expiry and INCR counts, in one MULTI, so a
+   * counter can never be left without an expiry.
+   */
+  private async claimReauthAttempt(family: string): Promise<number | null> {
+    const key = reauthAttemptsKey(family);
+    try {
+      const results = await this.redis
+        .getClient()
+        .multi()
+        .set(key, '0', 'EX', REAUTH_FAILURE_WINDOW_SECONDS, 'NX')
+        .incr(key)
+        .exec();
+      const [error, count] = results?.[1] ?? [null, null];
+      if (error || typeof count !== 'number') throw error ?? new Error('no count returned');
+      return count;
+    } catch (error) {
+      this.logger.warn(
+        `Re-authentication attempt counter unavailable: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Give back re-entries. A right re-entry passes its own number, which
+   * forgives every try up to and including it — as a sign-in does — while
+   * tries claimed after it stay counted. Null: nothing was claimed.
+   */
+  private async releaseReauthAttempt(family: string, by: number | null): Promise<void> {
+    if (by === null) return;
+    try {
+      await this.redis
+        .getClient()
+        .eval(RELEASE_REAUTH_SCRIPT, 1, reauthAttemptsKey(family), String(by));
+    } catch (error) {
+      this.logger.warn(
+        `Re-authentication attempt counter unavailable: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+    }
+  }
+
+  /** The fifth wrong re-entry signs the whole session out. */
+  private async signOutAtReauthLimit(
+    family: string,
+    attempt: number | null,
+    userId: string,
+    context: { ipAddress?: string; userAgent?: string },
+  ): Promise<void> {
+    if (attempt === null || attempt < MAX_REAUTH_FAILURES) return;
+
+    await this.revokeFamily(family, 'reauth_failed');
+    await this.audit.record({
+      action: 'auth.staff.reauth_locked',
+      entityType: 'user',
+      entityId: userId,
+      userId,
+      newValues: { failedAttempts: attempt, withinMinutes: REAUTH_FAILURE_WINDOW_SECONDS / 60 },
+      severity: 'critical',
+      ...context,
+    });
+    throw new UnauthenticatedException(
+      'That is not correct, and it was the fifth wrong try, so you have been signed out. Sign in again to continue.',
+    );
   }
 
   /** True when this session re-authenticated inside the sensitive-operation window. */
@@ -974,12 +1318,26 @@ export class AuthService {
         id: sessions.id,
         revokedAt: sessions.revokedAt,
         reauthenticatedAt: sessions.reauthenticatedAt,
+        accountStatus: users.status,
       })
       .from(sessions)
+      .leftJoin(users, eq(users.id, sessions.userId))
       .where(eq(sessions.id, claims.sid))
       .limit(1);
 
     if (!session || session.revokedAt) return null;
+
+    /*
+      A STAFF SESSION WORKS ONLY WHILE ITS ACCOUNT IS ACTIVE (2026-11-28).
+
+      Suspension and password reset end the account's sessions, and sign-in
+      and refresh take turns with them on the account row. This is the safety
+      net under both: a session that ever survived, or an account whose status
+      was changed directly in the database, stops working on its next request.
+      It costs a join on the lookup every request already makes. Donor
+      sessions have no account row and are not affected.
+    */
+    if (claims.aud === 'staff' && session.accountStatus !== 'active') return null;
 
     /*
       PERMISSIONS COME FROM THE DATABASE, NOT THE TOKEN.

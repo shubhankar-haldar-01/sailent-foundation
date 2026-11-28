@@ -378,6 +378,8 @@ Only `is_public = true` rows appear on `/team`. Hiding never deletes.
 
 Indexes: `slug` unique, `(status, starts_at)`, `program_id`.
 
+`program_id` is **kept, and no longer set from the admin** (owner, 2026-11-27): the event form has no programme field and its save never sends one, so an event keeps whatever programme it already has and a new event has none (`AGENTS.md` §11 item 33).
+
 ### `event_registrations`
 `event_id`, `donor_id` (nullable), `volunteer_id` (nullable), `full_name`, `email`, `phone` (SENSITIVE), `attendee_count`, `status` (`registered, waitlisted, confirmed, attended, no_show, cancelled`), `custom_fields` (jsonb), `registered_at`, `confirmed_at`, `attended_at`, `cancellation_reason`.
 

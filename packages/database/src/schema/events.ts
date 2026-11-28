@@ -154,6 +154,60 @@ export const eventRegistrations = pgTable(
   ],
 );
 
+/**
+ * A paid event's Razorpay order, with what the guest entered (migration 0040,
+ * owner 2026-11-27: "Book it, else flag for refund").
+ *
+ * The order is captured at once, so the server must be able to complete the
+ * booking from Razorpay's confirmation when the guest's browser never reports
+ * back — or flag the payment for a refund when the booking cannot be made.
+ * `status`: created → registered | needs_review | abandoned.
+ */
+export const eventPaymentOrders = pgTable(
+  'event_payment_orders',
+  {
+    id: primaryId(),
+    providerOrderId: varchar('provider_order_id', { length: 64 }).notNull(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'restrict' }),
+    /** The FK is in the migration (donors live in another schema file). */
+    donorId: uuid('donor_id'),
+    email: varchar('email', { length: 255 }).notNull(),
+    fullName: varchar('full_name', { length: 200 }).notNull(),
+    /** SENSITIVE. */
+    phone: varchar('phone', { length: 20 }),
+    attendeeCount: integer('attendee_count').notNull(),
+    attendees: jsonb('attendees').$type<{ fullName: string }[]>().notNull().default([]),
+    functionName: varchar('function_name', { length: 120 }),
+    amount: integer('amount').notNull(),
+    currency: varchar('currency', { length: 3 }).notNull().default('INR'),
+    /** When a guest's email was verified by OTP for this order. */
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    status: varchar('status', { length: 16 }).notNull().default('created'),
+    providerPaymentId: varchar('provider_payment_id', { length: 64 }),
+    registrationId: uuid('registration_id').references(() => eventRegistrations.id, {
+      onDelete: 'set null',
+    }),
+    reviewReason: text('review_reason'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('event_payment_orders_order_unique').on(table.providerOrderId),
+    uniqueIndex('event_payment_orders_payment_unique')
+      .on(table.providerPaymentId)
+      .where(sql`provider_payment_id IS NOT NULL`),
+    index('event_payment_orders_status_created_idx').on(table.status, table.createdAt),
+    check(
+      'event_payment_orders_status_check',
+      sql`status IN ('created', 'registered', 'needs_review', 'abandoned')`,
+    ),
+    check('event_payment_orders_attendee_count_check', sql`attendee_count BETWEEN 1 AND 4`),
+    check('event_payment_orders_amount_positive', sql`amount > 0`),
+  ],
+);
+
 export type SailentEvent = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
 export type EventRegistration = typeof eventRegistrations.$inferSelect;
+export type EventPaymentOrder = typeof eventPaymentOrders.$inferSelect;

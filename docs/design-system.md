@@ -68,6 +68,7 @@ Gradient heroes · glassmorphism · everything-rounded card grids · scroll-trig
 | `text-body-sm` | 14px | Secondary text, dense UI |
 | `text-caption` | 13px | Meta, helper text |
 | `text-overline` | 12px, 600, +0.08em, uppercase | Eyebrow labels, in the brand colour |
+| `text-2xs` | 12px / 1.35 | Small print on the gate screens (hub, desk, check-in scanner); defined 2026-11-28, before which it rendered at body size |
 
 ### Rules
 
@@ -75,7 +76,7 @@ Gradient heroes · glassmorphism · everything-rounded card grids · scroll-trig
 - **Sentence case** for all fixed copy — headings, labels, buttons, navigation. Titles and text entered in admin are shown as written.
 - **Tabular numbers** for every amount, count and table column (`tabular-nums`, or `[data-numeric]` / `[data-amount]`).
 - No highlighted words in headings, no decorative rules beside them.
-- Long-form reading: a 680px column (`prose-measure`) with 18px body text on a 1.75 line height.
+- Long-form reading: a 680px column (`prose-measure`) with 18px body text. Blog posts use a 1.65 line height (Body Large), set by `ARTICLE_PROSE` (`lib/blog/article-prose.ts`), which the admin editor shares (2026-11-27, `AGENTS.md` §11 item 32); story pages still use 1.75 (`stories/[slug]/page.tsx`), a follow-up for the owner.
 
 ## 3. Colour
 
@@ -145,7 +146,7 @@ Brand border, brand tint and a check when selected; a border change on hover; ta
 
 ### Cards and the campaign card
 
-See §4 for elevation. The campaign card (`apps/web/src/components/campaigns/campaign-card.tsx`, §11 item 2): the whole card is the link; one programme tag; Raised / Goal / Donors as a plain row; a brand progress bar; one quiet "Donate now" to `#give`; a neutral status pill.
+See §4 for elevation. The campaign card (`apps/web/src/components/campaigns/campaign-card.tsx`, §11 item 2): the whole card is the link; no badges on the photograph, only the save heart (owner, 2026-11-27); Raised / Goal / Donors as a plain row running edge to edge (Raised left, Goal centred, Donors right); a brand progress bar; one quiet "Donate now" to `#give`, and a closed campaign says so through its button.
 
 ### Badges
 

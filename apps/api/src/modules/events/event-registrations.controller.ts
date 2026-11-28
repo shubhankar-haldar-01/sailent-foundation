@@ -34,6 +34,7 @@ import {
   type VerifyEventOtpInput,
 } from './dto/events.dto.js';
 import { requestClientIp } from '../../common/security/internal-request.js';
+import { AuthService } from '../auth/auth.service.js';
 
 /**
  * Registering for an event, as the person attending.
@@ -45,7 +46,27 @@ import { requestClientIp } from '../../common/security/internal-request.js';
 @ApiBearerAuth()
 @Controller('events')
 export class EventRegistrationsController {
-  constructor(private readonly registrations: EventRegistrationsService) {}
+  constructor(
+    private readonly registrations: EventRegistrationsService,
+    private readonly auth: AuthService,
+  ) {}
+
+  /**
+   * A signed-in donor's session on a `@Public()` route, or null.
+   *
+   * `@Public()` skips the guard entirely, so `@CurrentActor()` is never set on
+   * these routes. The order route used to read it anyway, and every signed-in
+   * donor's order was made as a guest's — harmless while the order recorded
+   * nothing, wrong now that it records who the booking is for (2026-11-27).
+   * Resolved here exactly as the guard resolves it (the session must still be
+   * live); no token, an expired or revoked one, or a staff one is a guest.
+   */
+  private async optionalDonor(request: Request): Promise<AuthenticatedActor | null> {
+    const header = request.headers.authorization;
+    if (!header?.startsWith('Bearer ')) return null;
+    const token = header.slice(7).trim();
+    return token ? this.auth.resolveActor(token, 'donor') : null;
+  }
 
   private context(request: Request) {
     return {
@@ -128,15 +149,15 @@ export class EventRegistrationsController {
   @ApiBody({ type: CreateEventOrderDto, required: false })
   @ApiResponse({ status: 200, description: 'Order created with Razorpay details' })
   @ApiResponse({ status: 409, description: 'Event not paid, full, closed, or already registered' })
-  createOrder(
+  async createOrder(
     @Param(new ZodValidationPipe(eventIdParam)) params: { id: string },
     @Body(new ZodValidationPipe(createEventOrderSchema)) body: CreateEventOrderInput,
-    @CurrentActor() actor: AuthenticatedActor | undefined,
     @Req() request: Request,
   ) {
+    const donor = await this.optionalDonor(request);
     return this.registrations.createRegistrationOrder(
       params.id,
-      actor?.audience === 'donor' ? actor.id : null,
+      donor?.id ?? null,
       body,
       this.context(request),
     );

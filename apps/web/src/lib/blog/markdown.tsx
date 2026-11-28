@@ -29,6 +29,11 @@ import * as React from 'react';
  * paragraphs, bold, italic, links, ordered and unordered lists, blockquotes,
  * images and inline code. No tables, no raw HTML, no embeds. A page builder is
  * explicitly not what this is.
+ *
+ * NO CLASSES (2026-11-27). This emits bare elements; how they look lives in
+ * `ARTICLE_PROSE` (`lib/blog/article-prose.ts`) on the element that wraps the
+ * output — the same string the admin editor uses, so the two cannot drift.
+ * Layout (the photograph, figures, anchors) belongs to the page, never here.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
@@ -106,13 +111,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
         if (href) {
           nodes.push(
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={key}
-              src={href}
-              alt={linkText ?? ''}
-              loading="lazy"
-              className="my-6 w-full rounded-lg"
-            />,
+            <img key={key} src={href} alt={linkText ?? ''} loading="lazy" decoding="async" />,
           );
         }
       } else if (href) {
@@ -121,10 +120,10 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           <a
             key={key}
             href={href}
-            className="underline underline-offset-2"
-            // `noopener` on every external link: without it the opened page can
-            // reach back through `window.opener`.
-            {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            // SAME TAB (2026-11-27): a link that opens a new window without
+            // saying so disorients readers (WCAG G201), and Back still works.
+            // `noopener noreferrer` stays on external links all the same.
+            {...(external ? { rel: 'noopener noreferrer' } : {})}
           >
             {renderInline(linkText ?? '', key)}
           </a>,
@@ -139,11 +138,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     } else if (emA ?? emB) {
       nodes.push(<em key={key}>{renderInline((emA ?? emB)!, key)}</em>);
     } else if (code) {
-      nodes.push(
-        <code key={key} className="bg-muted rounded px-1.5 py-0.5 text-[0.9em]">
-          {code}
-        </code>,
-      );
+      nodes.push(<code key={key}>{code}</code>);
     } else {
       nodes.push(full);
     }
@@ -158,12 +153,6 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 // ---------------------------------------------------------------------------
 // Blocks
 // ---------------------------------------------------------------------------
-
-const HEADING_CLASS: Record<number, string> = {
-  1: 'text-h2 mt-10 mb-3 font-semibold',
-  2: 'text-h3 mt-10 mb-3 font-semibold',
-  3: 'text-h4 mt-8 mb-2 font-semibold',
-};
 
 /**
  * Render an article body.
@@ -186,11 +175,7 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
   const flushParagraph = () => {
     if (paragraph.length === 0) return;
     const text = paragraph.join(' ');
-    blocks.push(
-      <p key={`p${key}`} className="text-body-lg text-foreground/90 my-5 leading-[1.75]">
-        {renderInline(text, `p${key}`)}
-      </p>,
-    );
+    blocks.push(<p key={`p${key}`}>{renderInline(text, `p${key}`)}</p>);
     key += 1;
     paragraph = [];
   };
@@ -198,22 +183,11 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
   const flushList = () => {
     if (!list) return;
     const { ordered, items } = list;
-    const className = `text-body text-muted-foreground my-4 ml-6 space-y-2 ${
-      ordered ? 'list-decimal' : 'list-disc'
-    }`;
     const children = items.map((item, itemIndex) => (
       <li key={itemIndex}>{renderInline(item, `l${key}-${itemIndex}`)}</li>
     ));
     blocks.push(
-      ordered ? (
-        <ol key={`l${key}`} className={className}>
-          {children}
-        </ol>
-      ) : (
-        <ul key={`l${key}`} className={className}>
-          {children}
-        </ul>
-      ),
+      ordered ? <ol key={`l${key}`}>{children}</ol> : <ul key={`l${key}`}>{children}</ul>,
     );
     key += 1;
     list = null;
@@ -222,12 +196,7 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
   const flushQuote = () => {
     if (quote.length === 0) return;
     blocks.push(
-      <blockquote
-        key={`q${key}`}
-        className="border-primary text-body-lg text-foreground/80 my-6 border-l-4 py-1 pl-5 italic leading-[1.75]"
-      >
-        {renderInline(quote.join(' '), `q${key}`)}
-      </blockquote>,
+      <blockquote key={`q${key}`}>{renderInline(quote.join(' '), `q${key}`)}</blockquote>,
     );
     key += 1;
     quote = [];
@@ -257,11 +226,7 @@ export function renderMarkdown(source: string | null | undefined): React.ReactNo
         reader and a muddled signal for a crawler.
       */
       const Tag = (level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4') as 'h2' | 'h3' | 'h4';
-      blocks.push(
-        <Tag key={`h${key}`} className={HEADING_CLASS[level]}>
-          {renderInline(heading[2]!, `h${key}`)}
-        </Tag>,
-      );
+      blocks.push(<Tag key={`h${key}`}>{renderInline(heading[2]!, `h${key}`)}</Tag>);
       key += 1;
       continue;
     }

@@ -3,23 +3,14 @@
 import * as React from 'react';
 import Link from 'next/link';
 
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@sailent/ui';
+import { Button, Input, Label } from '@sailent/ui';
 
 import { Field, FormStatus, SubmitButton, TextArea } from '@/components/admin/form-shell';
 import { CoverImagePicker } from '@/components/admin/cover-image-picker';
 import { DateTimePicker } from '@/components/admin/date-time-picker';
 import { useEditorGuard } from '@/lib/feedback/use-unsaved-changes-guard';
 import { createEvent, updateEvent, type ActionState } from '@/lib/admin/actions';
-import type { AdminEvent, AdminMedia, AdminProgram } from '@/lib/admin/api';
+import type { AdminEvent, AdminMedia } from '@/lib/admin/api';
 
 /**
  * An instant, as a `datetime-local` value in India Standard Time.
@@ -64,14 +55,17 @@ function toLocalInput(value: string | null | undefined): string {
  * Publication and the open/closed/cancelled lifecycle are NOT here — they are
  * transitions with their own controls, because cancelling emails every
  * registrant and that must never be a side effect of saving a typo.
+ *
+ * NO PROGRAMME FIELD (owner, 2026-11-27: "remove this section from add event
+ * page"). The form no longer assigns an event to a programme, and saving does
+ * not send one, so an event that already has a programme keeps it (the API
+ * writes only the fields it is sent; `lib/admin/__tests__/event-fields.test.ts`).
  */
 export function EventForm({
   event,
-  programs,
   mediaOptions = [],
 }: {
   event?: AdminEvent;
-  programs: AdminProgram[];
   mediaOptions?: AdminMedia[];
 }) {
   const [state, action, pending] = React.useActionState<ActionState, FormData>(
@@ -101,7 +95,6 @@ export function EventForm({
   const [feeAmount, setFeeAmount] = React.useState<string>(
     event?.feeAmount ? String(Math.round(event.feeAmount / 100)) : '',
   );
-  const [programId, setProgramId] = React.useState(event?.programId || 'none');
   const [functionsText, setFunctionsText] = React.useState(
     event?.functions ? event.functions.join(', ') : '',
   );
@@ -362,30 +355,6 @@ export function EventForm({
           </Field>
         ) : null}
       </fieldset>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="programId">
-          Programme (Category){' '}
-          <span className="text-caption text-muted-foreground font-normal">(Optional)</span>
-        </Label>
-        <p className="text-caption text-muted-foreground">
-          Assigns the event to a focus area (e.g. Healthcare, Education). This sets the category
-          badge on the event card.
-        </p>
-        <Select name="programId" value={programId} onValueChange={setProgramId}>
-          <SelectTrigger id="programId" className="max-w-md">
-            <SelectValue placeholder="None" />
-          </SelectTrigger>
-          <SelectContent position="popper" side="bottom" align="start">
-            <SelectItem value="none">None (no category)</SelectItem>
-            {programs.map((program) => (
-              <SelectItem key={program.id} value={program.id}>
-                {program.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="functions">

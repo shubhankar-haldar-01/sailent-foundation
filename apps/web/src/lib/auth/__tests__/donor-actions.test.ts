@@ -74,6 +74,34 @@ describe('requestSignInCode', () => {
     const state = await requestSignInCode({}, form({ email: 'asha@example.com' }));
     expect(state.error).toMatch(/could not reach/i);
   });
+
+  /*
+    A refusal used to be reported as "a code is on its way" — the donor then
+    waited for an email that was never sent (found 2026-11-23, when test runs
+    had used up the localhost allowance of three requests per 15 minutes).
+  */
+  it('says so when the API refuses for too many requests, and does not move on', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(429, { success: false, error: { code: 'RATE_LIMITED', message: 'Too many' } }),
+    );
+    const state = await requestSignInCode({}, form({ email: 'asha@example.com' }));
+    expect(state.sent).toBeUndefined();
+    expect(state.error).toMatch(/too many codes requested/i);
+  });
+
+  it('says so when the API fails, and does not move on', async () => {
+    fetchMock.mockResolvedValueOnce(answer(500, { success: false }));
+    const state = await requestSignInCode({}, form({ email: 'asha@example.com' }));
+    expect(state.sent).toBeUndefined();
+    expect(state.error).toMatch(/could not send a code/i);
+  });
+
+  it('gives a known and an unknown address the same refusal', async () => {
+    fetchMock.mockResolvedValue(answer(429, { success: false }));
+    const known = await requestSignInCode({}, form({ email: 'donor@example.com' }));
+    const unknown = await requestSignInCode({}, form({ email: 'stranger@example.com' }));
+    expect(known).toEqual(unknown);
+  });
 });
 
 describe('verifySignInCode', () => {

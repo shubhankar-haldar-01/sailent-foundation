@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import { paginationQuerySchema } from '../../../common/dto/pagination.dto.js';
+import { editFingerprintSchema } from '../../../common/security/edit-fingerprint.service.js';
 
 /**
  * Request schemas for programme and campaign administration.
@@ -164,9 +165,21 @@ export const createCampaignSchema = z.object({
   metaDescription: z.string().max(400).nullish(),
 });
 
+/**
+ * An edit. `expectedFingerprint` (2026-11-28) is the `editFingerprint` the
+ * edit form was opened with, sent back unchanged so the save can be refused
+ * if the campaign was saved since. Optional, so scripts and older pages keep
+ * working; when sent it must be well formed, or nothing is written. It is a
+ * condition of the save, not something to save, so it alone is still
+ * "nothing to update".
+ */
 export const updateCampaignSchema = createCampaignSchema
   .partial()
-  .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
+  .extend({ expectedFingerprint: editFingerprintSchema.optional() })
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== 'expectedFingerprint'),
+    'Nothing to update',
+  );
 
 export const campaignStatusSchema = z.object({
   status: z.enum(['draft', 'published', 'active', 'paused', 'completed', 'archived']),
@@ -316,6 +329,29 @@ export class CreateCampaignDto {
   @ApiPropertyOptional({ example: 45000000, description: 'Paise. ₹4,50,000 is 45000000.' })
   fundraisingGoal?: number;
   @ApiPropertyOptional({ format: 'uuid' }) categoryId?: string;
+}
+
+/** Every field is optional on an edit; these are the ones worth showing. */
+export class UpdateCampaignDto {
+  @ApiPropertyOptional({ example: 'School kits for 500 children' }) title?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) programId?: string;
+  @ApiPropertyOptional({ example: 45000000, description: 'Paise. ₹4,50,000 is 45000000.' })
+  fundraisingGoal?: number;
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'The whole gallery, first to last, as media ids. Images left out are removed.',
+  })
+  galleryMediaIds?: string[];
+  @ApiPropertyOptional({
+    type: 'string',
+    pattern: '^[A-Za-z0-9_-]{43}$',
+    description:
+      'The editFingerprint the edit form was opened with (GET /admin/campaigns/:id), sent back ' +
+      'unchanged. When sent, a save from a form opened before somebody else saved the campaign ' +
+      'or changed its gallery is refused with 409 STALE_EDIT, and nothing is written. Left out, ' +
+      'the save is not compared.',
+  })
+  expectedFingerprint?: string;
 }
 
 export class StatusChangeDto {

@@ -108,11 +108,16 @@ export function CampaignProductCard({
               announces an operation in flight; this is a static figure, and
               the label reads as a sentence rather than as "45 percent" with no
               subject.
+
+              The track is the strong hairline grey, not `bg-muted` (owner,
+              2026-11-28: "make the progress bar of the product a little
+              visible"): on this card's warm off-white the muted grey all but
+              disappeared, so at 0% there seemed to be no bar at all.
             */}
             <div
               role="img"
               aria-label={`${formatNumber(provided)} of ${formatNumber(target)} funded`}
-              className="bg-muted mt-1.5 h-2 overflow-hidden rounded-full"
+              className="bg-border-strong mt-1.5 h-2 overflow-hidden rounded-full"
             >
               <span
                 aria-hidden="true"

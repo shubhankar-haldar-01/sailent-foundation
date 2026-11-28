@@ -9,13 +9,30 @@ import { Button, Input, cn, formatCurrency } from '@sailent/ui';
 import { ProductImage } from './product-image';
 import type { CatalogueProduct } from './types';
 
-export interface ProductSelectorProps {
+interface ProductSelectorBase {
   /** Already filtered server-side to what this campaign does NOT offer. */
   products: CatalogueProduct[];
-  selectedId: string | null;
-  onSelect: (product: CatalogueProduct | null) => void;
   className?: string;
 }
+
+/** One choice: a list of radios. Pressing the chosen one again clears it. */
+interface SingleProductSelectorProps extends ProductSelectorBase {
+  multiple?: false;
+  selectedId: string | null;
+  onSelect: (product: CatalogueProduct | null) => void;
+}
+
+/**
+ * Several choices (owner, 2026-11-28: "add the multiple select in add product
+ * in campaign"): a list of checkboxes, each pressed to tick or untick.
+ */
+interface MultipleProductSelectorProps extends ProductSelectorBase {
+  multiple: true;
+  selectedIds: readonly string[];
+  onToggle: (product: CatalogueProduct) => void;
+}
+
+export type ProductSelectorProps = SingleProductSelectorProps | MultipleProductSelectorProps;
 
 /**
  * Pick a product from the catalogue.
@@ -44,14 +61,17 @@ export interface ProductSelectorProps {
  * should feel instant feel broken. When the catalogue outgrows one page, this
  * gains a server search — and the empty state below is where that will show.
  */
-export function ProductSelector({
-  products,
-  selectedId,
-  onSelect,
-  className,
-}: ProductSelectorProps) {
+export function ProductSelector(props: ProductSelectorProps) {
+  const { products, className } = props;
   const [query, setQuery] = React.useState('');
   const searchId = React.useId();
+
+  const isSelected = (productId: string) =>
+    props.multiple ? props.selectedIds.includes(productId) : props.selectedId === productId;
+  const choose = (product: CatalogueProduct) => {
+    if (props.multiple) props.onToggle(product);
+    else props.onSelect(isSelected(product.id) ? null : product);
+  };
 
   const filtered = React.useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -115,38 +135,43 @@ export function ProductSelector({
           </Button>
         </div>
       ) : (
-        // A radiogroup, not a listbox: one choice, and every option visible and
-        // reachable by arrow key without a popup to open first.
+        // One choice is a radiogroup, not a listbox: every option visible and
+        // reachable without a popup to open first. Several choices are a plain
+        // list of checkboxes, each its own stop for Tab and toggled by Space.
+        // Selected looks the same either way: the brand tint and a check
+        // (DESIGN.md, "Selected Is Not Success"); only the mark's shape says
+        // which kind of choice it is, round for one and square for several.
         <ul
-          role="radiogroup"
+          role={props.multiple ? undefined : 'radiogroup'}
           aria-label="Catalogue products"
           className="border-border divide-border max-h-80 divide-y overflow-y-auto rounded-lg border"
         >
           {filtered.map((product) => {
-            const isSelected = product.id === selectedId;
+            const selected = isSelected(product.id);
             return (
               <li key={product.id}>
                 <button
                   type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => onSelect(isSelected ? null : product)}
+                  role={props.multiple ? 'checkbox' : 'radio'}
+                  aria-checked={selected}
+                  onClick={() => choose(product)}
                   className={cn(
                     'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors',
                     'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2',
-                    isSelected ? 'bg-primary-soft' : 'hover:bg-muted',
+                    selected ? 'bg-primary-soft' : 'hover:bg-muted',
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border',
-                      isSelected
+                      'mt-0.5 grid size-5 shrink-0 place-items-center border',
+                      props.multiple ? 'rounded-sm' : 'rounded-full',
+                      selected
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border-strong',
                     )}
                   >
-                    {isSelected ? <Check className="size-3" strokeWidth={3} /> : null}
+                    {selected ? <Check className="size-3" strokeWidth={3} /> : null}
                   </span>
 
                   <ProductImage

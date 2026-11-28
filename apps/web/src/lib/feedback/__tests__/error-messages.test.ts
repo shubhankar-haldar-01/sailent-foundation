@@ -36,6 +36,22 @@ describe('friendlyError', () => {
     expect(shown.retryable).toBe(true);
   });
 
+  it('says a save was refused because someone else saved first, in the API’s words', () => {
+    const sentence =
+      'This campaign has been saved since you opened it, by someone else or in another tab.';
+    expect(friendlyError(apiError('STALE_EDIT', 409, sentence))).toEqual({
+      title: 'Changed since you opened it',
+      description: sentence,
+      retryable: false,
+    });
+    // Without a sentence written for people, what to do next.
+    expect(friendlyError(apiError('STALE_EDIT', 409, 'TypeError: x is undefined'))).toEqual({
+      title: 'Changed since you opened it',
+      description: 'Reload to see the latest version, then make your changes again.',
+      retryable: false,
+    });
+  });
+
   it('turns technical text into a generic line even on a refusal', () => {
     const shown = friendlyError(
       apiError('CONFLICT', 409, 'TypeError: Cannot read properties of undefined'),

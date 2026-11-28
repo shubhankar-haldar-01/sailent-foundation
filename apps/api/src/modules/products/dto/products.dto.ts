@@ -109,6 +109,40 @@ export const addCampaignProductSchema = z.object({
   isMostNeeded: z.boolean().optional(),
 });
 
+/** How many products one batch may offer. A catalogue is tens of rows, not hundreds. */
+export const ADD_CAMPAIGN_PRODUCTS_MAX = 100;
+
+/**
+ * Several catalogue products offered at once (owner, 2026-11-28: "add the
+ * multiple select in add product in campaign").
+ *
+ * Each item is exactly the single add's body, so every rule that applies to
+ * one product applies to each of these. A product named twice is refused here,
+ * by the second row's index (`items.3.productId`), rather than left to the
+ * unique index to refuse as a conflict with itself.
+ */
+export const addCampaignProductsBatchSchema = z.object({
+  items: z
+    .array(addCampaignProductSchema)
+    .min(1, 'Choose at least one product')
+    .max(ADD_CAMPAIGN_PRODUCTS_MAX, `Add at most ${ADD_CAMPAIGN_PRODUCTS_MAX} products at a time`)
+    .superRefine((items, context) => {
+      const firstRow = new Map<string, number>();
+      items.forEach((item, index) => {
+        const first = firstRow.get(item.productId);
+        if (first === undefined) {
+          firstRow.set(item.productId, index);
+          return;
+        }
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [index, 'productId'],
+          message: `This product is already item ${first + 1} of this list.`,
+        });
+      });
+    }),
+});
+
 export const updateCampaignProductSchema = addCampaignProductSchema
   .omit({ productId: true })
   .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
@@ -160,6 +194,14 @@ export class AddCampaignProductDto {
   })
   price?: number;
   @ApiPropertyOptional({ example: 500 }) targetQuantity?: number;
+}
+
+export class AddCampaignProductsBatchDto {
+  @ApiProperty({
+    type: [AddCampaignProductDto],
+    description: `1 to ${ADD_CAMPAIGN_PRODUCTS_MAX} items, each a different product. All are added, or none.`,
+  })
+  items!: AddCampaignProductDto[];
 }
 
 export class ProductStatusDto {

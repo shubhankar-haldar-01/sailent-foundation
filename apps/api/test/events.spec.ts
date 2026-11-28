@@ -1,10 +1,11 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DATABASE } from '../src/modules/database/database.module.js';
+import { PaymentOrderHandlers } from '../src/modules/donations/payment-order-handlers.js';
 import { PasswordService } from '../src/modules/auth/password.service.js';
 import {
   TEST_PASSWORD,
@@ -44,6 +45,19 @@ interface DonorFixture {
 
 const STAMP = Date.now().toString(36);
 
+/** The fake Razorpay's webhook secret: deliveries are signed with it, as Razorpay signs them. */
+const WEBHOOK_SECRET = 'events_webhook_secret_for_tests';
+
+interface FakePayment {
+  id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  method: string;
+  international: boolean;
+}
+
 describe('Events (integration)', () => {
   let app: INestApplication;
   let server: Parameters<typeof request>[0];
@@ -54,6 +68,37 @@ describe('Events (integration)', () => {
   /** Events created by this suite, torn down at the end. */
   const createdEvents: string[] = [];
   const createdDonors: string[] = [];
+
+  /*
+    What the fake Razorpay knows was paid (2026-11-27): payments by id, and the
+    payments made on each order — so the webhook, the browser and
+    reconciliation all see the same payment, as they would with the real one.
+  */
+  const paidById = new Map<string, FakePayment>();
+  const paidOnOrder = new Map<string, FakePayment[]>();
+  let orderSeq = 0;
+  let paymentSeq = 0;
+
+  /** Pay `orderId`: what Razorpay would then report for it. */
+  function pay(orderId: string, amount: number, patch: Partial<FakePayment> = {}): FakePayment {
+    paymentSeq += 1;
+    const payment: FakePayment = {
+      id: `pay_EVTT${STAMP}${String(paymentSeq).padStart(4, '0')}`,
+      order_id: orderId,
+      amount,
+      currency: 'INR',
+      status: 'captured',
+      method: 'upi',
+      international: false,
+      ...patch,
+    };
+    paidById.set(payment.id, payment);
+    paidOnOrder.set(orderId, [...(paidOnOrder.get(orderId) ?? []), payment]);
+    return payment;
+  }
+
+  const webhookSignature = (body: string) =>
+    createHmac('sha256', WEBHOOK_SECRET).update(body).digest('hex');
 
   const db = () =>
     app.get<{ db: { execute(q: unknown): Promise<{ rows?: Record<string, unknown>[] }> } }>(
@@ -146,6 +191,15 @@ describe('Events (integration)', () => {
     return event;
   }
 
+  /**
+   * An open event the gate may admit to NOW: it starts within the hour. The
+   * gate opens two hours before the start and closes at the end of the day
+   * the event ends (owner, 2026-11-28; `gateWindow`), so the default event a
+   * week away would be refused at the gate.
+   */
+  const makeGateEvent = (overrides: Record<string, unknown> = {}) =>
+    makeOpenEvent({ startDate: iso(HOUR), endDate: iso(6 * HOUR), ...overrides });
+
   async function seatsHeld(eventId: string): Promise<number> {
     const result = await db().execute(sql`
       SELECT coalesce(sum(attendee_count), 0)::int AS seats
@@ -161,18 +215,33 @@ describe('Events (integration)', () => {
       isConfigured: true,
       publicKeyId: 'rzp_test_events',
       async createOrder(input: { amount: number; currency: string; receipt: string }) {
+        // A counter, not the clock: two orders in one millisecond would share
+        // an id, and order ids are unique (event_payment_orders, 2026-11-27).
+        orderSeq += 1;
         return {
-          id: `order_EVT_${Date.now()}`,
+          id: `order_EVT_${STAMP}_${orderSeq}`,
           amount: input.amount,
           currency: input.currency,
           status: 'created',
           receipt: input.receipt,
         };
       },
-      verifyCheckoutSignature() {
-        return true;
+      // Any signature but 'forged' passes: the tests that need a refusal say so.
+      verifyCheckoutSignature(input: { signature: string }) {
+        return input.signature !== 'forged';
+      },
+      verifyWebhookSignature(rawBody: Buffer | string, signature: string | undefined) {
+        if (!signature) return false;
+        return createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex') === signature;
+      },
+      async fetchOrderPayments(orderId: string) {
+        return paidOnOrder.get(orderId) ?? [];
       },
       async fetchPayment(paymentId: string) {
+        // A payment a test made with `pay()`; otherwise the fixed one the
+        // older tests were written against.
+        const paid = paidById.get(paymentId);
+        if (paid) return paid;
         return {
           id: paymentId,
           order_id: 'order_EVT_1',
@@ -208,6 +277,8 @@ describe('Events (integration)', () => {
     // `event_registrations.event_id` is ON DELETE RESTRICT, so the children go
     // first — the same ordering the admin UI has to respect.
     for (const id of createdEvents) {
+      // Paid orders first: their event is ON DELETE RESTRICT, like a booking's.
+      await db().execute(sql`DELETE FROM event_payment_orders WHERE event_id = ${id}::uuid`);
       await db().execute(sql`DELETE FROM event_registrations WHERE event_id = ${id}::uuid`);
       await db().execute(sql`DELETE FROM impact_updates WHERE event_id = ${id}::uuid`);
       await db().execute(sql`DELETE FROM events WHERE id = ${id}::uuid`);
@@ -233,10 +304,17 @@ describe('Events (integration)', () => {
     `;
 
     await db().execute(sql`
+      DELETE FROM event_payment_orders
+       WHERE event_id IN (SELECT id FROM events WHERE ${fixtureTitles})
+    `);
+    await db().execute(sql`
       DELETE FROM event_registrations
        WHERE event_id IN (SELECT id FROM events WHERE ${fixtureTitles})
     `);
     await db().execute(sql`DELETE FROM events WHERE ${fixtureTitles}`);
+    await db().execute(
+      sql`DELETE FROM payment_webhooks WHERE provider_event_id LIKE ${`evt_EVTT${STAMP}%`}`,
+    );
 
     await app.close();
   });
@@ -880,7 +958,7 @@ describe('Events (integration)', () => {
     }, 60_000);
 
     it('verifies a pass and admits attendee at gate via check-in', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const donor = await makeDonor('gatepass');
       const regRes = await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -1330,6 +1408,432 @@ describe('Events (integration)', () => {
   });
 
   // =========================================================================
+  /**
+   * PAID EVENTS: THE MONEY AND THE PLACE STAY TOGETHER (2026-11-27).
+   *
+   * An event order is captured the moment the guest pays. The place used to
+   * depend on the browser reporting back; now Razorpay's own confirmation —
+   * the webhook, or reconciliation when that is lost too — books it from the
+   * stored order, or, when no place can be given, flags the payment for a
+   * staff refund (owner: "Book it, else flag for refund"). Approached here
+   * from every side: alone, twice, at once, late, short, forged, and full.
+   */
+  describe('paid events: the money and the place stay together', () => {
+    const FEE = 50000;
+
+    beforeAll(async () => {
+      // Requests fired together need one listening socket (see the gate tests).
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+    });
+
+    interface GuestDetails {
+      email: string;
+      fullName: string;
+      phone: string;
+    }
+
+    /** A guest who has verified their email with the real OTP endpoint. */
+    async function verifiedGuest(eventId: string, label: string): Promise<GuestDetails> {
+      const email = `${label}-${randomUUID().slice(0, 6)}-${STAMP}@example.test`;
+      const code = '515151';
+      await db().execute(sql`
+        INSERT INTO otp_codes (identifier, purpose, code_hash, expires_at)
+        VALUES (${email}, 'event_registration',
+                ${createHash('sha256').update(code).digest('hex')},
+                now() + interval '10 minutes')
+      `);
+      await request(server)
+        .post(`${PREFIX}/events/${eventId}/otp/verify`)
+        .send({ email, code })
+        .expect(200);
+      return { email, fullName: 'Meera Guest', phone: '9876501234' };
+    }
+
+    async function guestOrder(eventId: string, guest: GuestDetails) {
+      const response = await request(server)
+        .post(`${PREFIX}/events/${eventId}/order`)
+        .send({ ...guest, attendeeCount: 1 });
+      expect(response.status).toBe(200);
+      return (response.body as Envelope<{ orderId: string; amount: number }>).data!;
+    }
+
+    /** What the guest's browser sends once Razorpay's checkout says "paid". */
+    const browserCompletes = (
+      eventId: string,
+      guest: GuestDetails,
+      orderId: string,
+      payment: FakePayment,
+      signature = 'sig_from_checkout',
+    ) =>
+      request(server)
+        .post(`${PREFIX}/events/${eventId}/public-register`)
+        .send({
+          ...guest,
+          attendeeCount: 1,
+          razorpayOrderId: orderId,
+          razorpayPaymentId: payment.id,
+          razorpaySignature: signature,
+        });
+
+    /** Razorpay's `payment.captured` webhook, signed as Razorpay signs it. */
+    const deliverCaptured = (
+      payment: FakePayment,
+      deliveryId = `evt_EVTT${STAMP}_${payment.id}`,
+    ) => {
+      const body = JSON.stringify({
+        event: 'payment.captured',
+        payload: { payment: { entity: payment } },
+      });
+      return request(server)
+        .post(`${PREFIX}/payments/razorpay/webhook`)
+        .set('x-razorpay-signature', webhookSignature(body))
+        .set('x-razorpay-event-id', deliveryId)
+        .set('Content-Type', 'application/json')
+        .send(body);
+    };
+
+    async function orderRow(orderId: string) {
+      const result = await db().execute(sql`
+        SELECT status, provider_payment_id, registration_id, review_reason, email_verified_at
+          FROM event_payment_orders
+         WHERE provider_order_id = ${orderId}
+      `);
+      return result.rows![0] as
+        | {
+            status: string;
+            provider_payment_id: string | null;
+            registration_id: string | null;
+            review_reason: string | null;
+            email_verified_at: unknown;
+          }
+        | undefined;
+    }
+
+    async function bookingsPaidBy(paymentId: string) {
+      const result = await db().execute(sql`
+        SELECT id, status, email, donor_id FROM event_registrations WHERE payment_id = ${paymentId}
+      `);
+      return result.rows as {
+        id: string;
+        status: string;
+        email: string;
+        donor_id: string | null;
+      }[];
+    }
+
+    async function webhookStatus(deliveryId: string) {
+      const result = await db().execute(sql`
+        SELECT processing_status FROM payment_webhooks WHERE provider_event_id = ${deliveryId}
+      `);
+      return result.rows![0]?.processing_status as string | undefined;
+    }
+
+    it('books the place from the webhook alone — once, however often it arrives', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'hook-only');
+      const order = await guestOrder(event.id, guest);
+      expect(await orderRow(order.orderId)).toMatchObject({ status: 'created' });
+      expect((await orderRow(order.orderId))!.email_verified_at).toBeTruthy();
+
+      // The guest paid and closed the tab: only Razorpay reports back.
+      const payment = pay(order.orderId, FEE);
+      expect((await deliverCaptured(payment)).status).toBe(200);
+
+      const booked = await bookingsPaidBy(payment.id);
+      expect(booked).toHaveLength(1);
+      expect(booked[0]).toMatchObject({ status: 'registered', email: guest.email });
+      expect(await orderRow(order.orderId)).toMatchObject({
+        status: 'registered',
+        provider_payment_id: payment.id,
+        registration_id: booked[0]!.id,
+      });
+      expect(await seatsHeld(event.id)).toBe(1);
+
+      // The same delivery again, and another event for the same payment.
+      expect((await deliverCaptured(payment)).status).toBe(200);
+      expect((await deliverCaptured(payment, `evt_EVTT${STAMP}_${payment.id}_b`)).status).toBe(200);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it("gives the browser that arrives after the webhook the webhook's booking, even for the last place", async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE, capacity: 1 });
+      const guest = await verifiedGuest(event.id, 'hook-first');
+      const order = await guestOrder(event.id, guest);
+      const payment = pay(order.orderId, FEE);
+      expect((await deliverCaptured(payment)).status).toBe(200);
+
+      // The event is full now — with this guest. They must hear "booked", not "full".
+      const browser = await browserCompletes(event.id, guest, order.orderId, payment);
+      expect(browser.status).toBe(201);
+      const [only] = await bookingsPaidBy(payment.id);
+      expect((browser.body as Envelope<{ id: string; passNumber: string }>).data).toMatchObject({
+        id: only!.id,
+        passNumber: expect.stringMatching(/^SF-EVT-[0-9A-F]{8}$/),
+      });
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('makes one booking when the browser and the webhook arrive at the same moment', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'both-at-once');
+      const order = await guestOrder(event.id, guest);
+      const payment = pay(order.orderId, FEE);
+
+      const [browser, hook] = await Promise.all([
+        browserCompletes(event.id, guest, order.orderId, payment),
+        deliverCaptured(payment),
+      ]);
+
+      expect(browser.status).toBe(201);
+      expect(hook.status).toBe(200);
+      const booked = await bookingsPaidBy(payment.id);
+      expect(booked).toHaveLength(1);
+      // Whichever won, the browser is told about the one booking that exists.
+      expect((browser.body as Envelope<{ id: string }>).data!.id).toBe(booked[0]!.id);
+      expect(await orderRow(order.orderId)).toMatchObject({ status: 'registered' });
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('adds nothing when the webhook arrives after the browser booked', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'browser-first');
+      const order = await guestOrder(event.id, guest);
+      const payment = pay(order.orderId, FEE);
+
+      expect((await browserCompletes(event.id, guest, order.orderId, payment)).status).toBe(201);
+      expect(await orderRow(order.orderId)).toMatchObject({
+        status: 'registered',
+        provider_payment_id: payment.id,
+      });
+      expect((await deliverCaptured(payment)).status).toBe(200);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it("does not hand the webhook's booking to a forged signature, or to someone else", async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'owner');
+      const order = await guestOrder(event.id, guest);
+      const payment = pay(order.orderId, FEE);
+      expect((await deliverCaptured(payment)).status).toBe(200);
+      const [booked] = await bookingsPaidBy(payment.id);
+
+      const forged = await browserCompletes(event.id, guest, order.orderId, payment, 'forged');
+      expect(forged.status).toBe(409);
+      expect(JSON.stringify(forged.body)).not.toContain(booked!.id);
+
+      // Another verified guest presenting the same payment, with a good signature.
+      const stranger = await verifiedGuest(event.id, 'stranger');
+      const stolen = await browserCompletes(event.id, stranger, order.orderId, payment);
+      expect(stolen.status).toBe(409);
+      expect(JSON.stringify(stolen.body)).not.toContain(booked!.id);
+
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('books nothing when the last place went while the guest paid, and lists the payment for a staff refund', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE, capacity: 1 });
+      // Both orders are made while the place is still free.
+      const late = await verifiedGuest(event.id, 'late');
+      const lateOrder = await guestOrder(event.id, late);
+      const first = await verifiedGuest(event.id, 'first');
+      const firstOrder = await guestOrder(event.id, first);
+
+      // Someone else pays and takes the last place first.
+      const firstPayment = pay(firstOrder.orderId, FEE);
+      expect(
+        (await browserCompletes(event.id, first, firstOrder.orderId, firstPayment)).status,
+      ).toBe(201);
+
+      const latePayment = pay(lateOrder.orderId, FEE);
+      const deliveryId = `evt_EVTT${STAMP}_${latePayment.id}`;
+      expect((await deliverCaptured(latePayment, deliveryId)).status).toBe(200);
+
+      expect(await bookingsPaidBy(latePayment.id)).toHaveLength(0);
+      const flagged = await orderRow(lateOrder.orderId);
+      expect(flagged).toMatchObject({
+        status: 'needs_review',
+        provider_payment_id: latePayment.id,
+        registration_id: null,
+      });
+      expect(flagged!.review_reason).toMatch(/full/i);
+      expect(await webhookStatus(deliveryId)).toBe('needs_review');
+      expect(await seatsHeld(event.id)).toBe(1);
+
+      // Staff see it under Payment exceptions — what they need to refund it,
+      // and not the guest's contact details.
+      const exceptions = await request(server)
+        .get(`${PREFIX}/admin/payments/exceptions`)
+        .set(auth(staffToken))
+        .expect(200);
+      const data = (
+        exceptions.body as Envelope<{
+          summary: { eventPaymentsToRefund: number };
+          eventPayments: {
+            providerOrderId: string;
+            providerPaymentId: string | null;
+            amount: number;
+            eventTitle: string | null;
+            reason: string | null;
+          }[];
+        }>
+      ).data!;
+      const row = data.eventPayments.find((entry) => entry.providerOrderId === lateOrder.orderId);
+      expect(row).toMatchObject({ providerPaymentId: latePayment.id, amount: FEE });
+      expect(row!.eventTitle).toMatch(/^Health camp /);
+      expect(row!.reason).toMatch(/full/i);
+      expect(data.summary.eventPaymentsToRefund).toBeGreaterThanOrEqual(1);
+      expect(JSON.stringify(row)).not.toContain(late.email);
+
+      // A redelivery does not book it either.
+      expect((await deliverCaptured(latePayment, `${deliveryId}_b`)).status).toBe(200);
+      expect(await bookingsPaidBy(latePayment.id)).toHaveLength(0);
+    }, 60_000);
+
+    it('refuses a payment that does not match its order, and flags it', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'short');
+      const order = await guestOrder(event.id, guest);
+      const short = pay(order.orderId, 100); // ₹1 against a ₹500 order
+
+      const deliveryId = `evt_EVTT${STAMP}_${short.id}`;
+      expect((await deliverCaptured(short, deliveryId)).status).toBe(200);
+      expect(await bookingsPaidBy(short.id)).toHaveLength(0);
+      const flagged = await orderRow(order.orderId);
+      expect(flagged).toMatchObject({ status: 'needs_review', provider_payment_id: short.id });
+      expect(flagged!.review_reason).toMatch(/does not match/i);
+      expect(await webhookStatus(deliveryId)).toBe('needs_review');
+      expect(await seatsHeld(event.id)).toBe(0);
+    }, 60_000);
+
+    it('books a paid order whose webhook never came, from reconciliation, once', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'recon');
+      const order = await guestOrder(event.id, guest);
+      const payment = pay(order.orderId, FEE);
+      // What the reconciliation job calls (PaymentReconciliationService.run).
+      const handlers = app.get(PaymentOrderHandlers);
+
+      // Fifteen minutes belong to the browser and the webhook.
+      await handlers.reconcileWaiting(new Date());
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(0);
+
+      await db().execute(sql`
+        UPDATE event_payment_orders SET created_at = now() - interval '20 minutes'
+         WHERE provider_order_id = ${order.orderId}
+      `);
+      const summary = await handlers.reconcileWaiting(new Date());
+      expect(summary.booked).toBeGreaterThanOrEqual(1);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await orderRow(order.orderId)).toMatchObject({ status: 'registered' });
+
+      // Reconciliation again, then the late webhook: still one.
+      await handlers.reconcileWaiting(new Date());
+      expect((await deliverCaptured(payment)).status).toBe(200);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('refuses a guest a paid order before their email is verified, and stores nothing', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const refused = await request(server)
+        .post(`${PREFIX}/events/${event.id}/order`)
+        .send({
+          email: `no-code-${randomUUID().slice(0, 6)}-${STAMP}@example.test`,
+          fullName: 'No Code',
+          phone: '9876501234',
+          attendeeCount: 1,
+        });
+      expect(refused.status).toBe(422);
+      expect((refused.body as { error?: { message?: string } }).error?.message).toMatch(/OTP/);
+
+      // A token that is not a live donor session is no way round it: a guest.
+      for (const token of ['not-a-real-token', staffToken]) {
+        const pretending = await request(server)
+          .post(`${PREFIX}/events/${event.id}/order`)
+          .set(auth(token))
+          .send({
+            email: `pretend-${randomUUID().slice(0, 6)}-${STAMP}@example.test`,
+            fullName: 'Not Signed In',
+            phone: '9876501234',
+            attendeeCount: 1,
+          });
+        expect(pretending.status).toBe(422);
+      }
+
+      const stored = await db().execute(sql`
+        SELECT count(*)::int AS n FROM event_payment_orders WHERE event_id = ${event.id}::uuid
+      `);
+      expect(Number(stored.rows![0]!.n)).toBe(0);
+    }, 60_000);
+
+    it('books a guest who took longer than fifteen minutes to pay, through their verified order only', async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const guest = await verifiedGuest(event.id, 'slow-payer');
+      const order = await guestOrder(event.id, guest);
+
+      // By the time they finish paying, the code was verified twenty minutes ago.
+      await db().execute(sql`
+        UPDATE otp_codes SET consumed_at = now() - interval '20 minutes'
+         WHERE identifier = ${guest.email} AND purpose = 'event_registration'
+      `);
+
+      // An order the server never made does not vouch for them.
+      const bogusOrder = `order_EVT_${STAMP}_not_ours`;
+      const unvouched = await browserCompletes(event.id, guest, bogusOrder, pay(bogusOrder, FEE));
+      expect(unvouched.status).toBe(422);
+
+      const payment = pay(order.orderId, FEE);
+      const browser = await browserCompletes(event.id, guest, order.orderId, payment);
+      expect(browser.status).toBe(201);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+    }, 60_000);
+
+    it("books a signed-in donor's paid order to their account from the webhook", async () => {
+      const event = await makeOpenEvent({ isPaid: true, feeAmount: FEE });
+      const donor = await makeDonor('hook-donor');
+      const ordered = await request(server)
+        .post(`${PREFIX}/events/${event.id}/order`)
+        .set(auth(donor.token))
+        .send({});
+      expect(ordered.status).toBe(200);
+      const orderId = (ordered.body as Envelope<{ orderId: string }>).data!.orderId;
+
+      const payment = pay(orderId, FEE);
+      expect((await deliverCaptured(payment)).status).toBe(200);
+      const [booked] = await bookingsPaidBy(payment.id);
+      expect(booked).toMatchObject({ donor_id: donor.donorId, email: donor.email.toLowerCase() });
+
+      const mine = await request(server)
+        .get(`${PREFIX}/events/${event.id}/registration`)
+        .set(auth(donor.token))
+        .expect(200);
+      expect((mine.body as Envelope<{ isPaid: boolean; paymentId: string }>).data).toMatchObject({
+        isPaid: true,
+        paymentId: payment.id,
+      });
+
+      // Their browser, arriving afterwards, is told it is booked.
+      const browser = await request(server)
+        .post(`${PREFIX}/events/${event.id}/register`)
+        .set(auth(donor.token))
+        .send({
+          attendeeCount: 1,
+          razorpayOrderId: orderId,
+          razorpayPaymentId: payment.id,
+          razorpaySignature: 'sig_from_checkout',
+        });
+      expect(browser.status).toBe(201);
+      expect((browser.body as Envelope<{ id: string }>).data!.id).toBe(booked!.id);
+      expect(await bookingsPaidBy(payment.id)).toHaveLength(1);
+    }, 60_000);
+  });
+
+  // =========================================================================
   describe('gate passes', () => {
     const verify = (eventId: string, code: string) =>
       request(server)
@@ -1349,7 +1853,7 @@ describe('Events (integration)', () => {
     }
 
     it('admits each person on a group booking by their own pass, once', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const donor = await makeDonor('gate-group');
       const booked = await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -1421,7 +1925,7 @@ describe('Events (integration)', () => {
     }, 60_000);
 
     it('treats wildcards as text, so they match nobody', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const donor = await makeDonor('gate-wild');
       await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -1437,7 +1941,7 @@ describe('Events (integration)', () => {
     }, 60_000);
 
     it('answers a name as a search, and lists the people instead of picking one', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const raman = await makeDonor('gate-kavya-r');
       const nair = await makeDonor('gate-kavya-n');
       await request(server)
@@ -1474,7 +1978,7 @@ describe('Events (integration)', () => {
     }, 60_000);
 
     it('admits a pass once when several gates scan it at the same moment', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const donor = await makeDonor('gate-race');
       const booked = await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -1501,7 +2005,7 @@ describe('Events (integration)', () => {
     }, 60_000);
 
     it('refuses every pass once the organisers cancel the event', async () => {
-      const event = await makeOpenEvent();
+      const event = await makeGateEvent();
       const donor = await makeDonor('gate-evcancel');
       const booked = await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -1562,5 +2066,501 @@ describe('Events (integration)', () => {
 
       return { event, registrationId: booked.body.data.id as string };
     }
+
+    /*
+      THE ADMISSION WINDOW (owner, 2026-11-28): from two hours before the
+      start until the end of the day the event ends, India time; published and
+      not completed (`gateWindow`). Outside it the lookup still shows whose
+      pass it is, says why nobody can be admitted, and check-in refuses — and
+      nothing is stamped.
+    */
+    describe('the admission window', () => {
+      async function bookedPass(eventId: string, label: string) {
+        const donor = await makeDonor(`${label}${randomUUID().slice(0, 4)}`);
+        const booked = await request(server)
+          .post(`${PREFIX}/events/${eventId}/register`)
+          .set(auth(donor.token))
+          .send({})
+          .expect(201);
+        const data = (booked.body as Envelope<{ id: string; passNumber: string }>).data!;
+        return { registrationId: data.id, passNumber: data.passNumber };
+      }
+
+      async function stamped(registrationId: string) {
+        const result = await db().execute(sql`
+          SELECT status, attendees FROM event_registrations WHERE id = ${registrationId}::uuid
+        `);
+        const row = result.rows![0] as {
+          status: string;
+          attendees: { checkedInAt?: string | null }[];
+        };
+        return {
+          status: row.status,
+          admitted: row.attendees.filter((pass) => pass.checkedInAt).length,
+        };
+      }
+
+      it('refuses before the gate opens, says when it opens, and still shows whose pass it is', async () => {
+        const event = await makeOpenEvent(); // a week away
+        const pass = await bookedPass(event.id, 'early');
+
+        const looked = await verify(event.id, pass.passNumber).expect(200);
+        expect(looked.body.data).toMatchObject({ valid: false, status: 'gate_closed' });
+        expect(looked.body.data.message).toMatch(
+          /^Scanning opens on .+ IST, two hours before the start\.$/i,
+        );
+        expect(looked.body.data.registration.id).toBe(pass.registrationId);
+
+        const admitted = await checkIn(event.id, pass.registrationId, pass.passNumber);
+        expect(admitted.status).toBe(409);
+        expect((admitted.body as Envelope).error?.message).toMatch(/^Scanning opens /);
+        expect(await stamped(pass.registrationId)).toEqual({ status: 'registered', admitted: 0 });
+      });
+
+      it('opens two hours before the start', async () => {
+        const event = await makeOpenEvent({
+          startDate: iso(2 * HOUR - 5 * 60_000),
+          endDate: iso(5 * HOUR),
+        });
+        const pass = await bookedPass(event.id, 'doors');
+
+        const looked = await verify(event.id, pass.passNumber).expect(200);
+        expect(looked.body.data).toMatchObject({ valid: true, status: 'valid' });
+        await checkIn(event.id, pass.registrationId, pass.passNumber).expect(200);
+        expect(await stamped(pass.registrationId)).toEqual({ status: 'attended', admitted: 1 });
+      });
+
+      it('refuses once the day the event ended is over', async () => {
+        const event = await makeGateEvent();
+        const pass = await bookedPass(event.id, 'late');
+        await db().execute(sql`
+          UPDATE events
+             SET start_date = now() - interval '3 days',
+                 end_date   = now() - interval '3 days' + interval '4 hours',
+                 registration_deadline = NULL
+           WHERE id = ${event.id}::uuid
+        `);
+
+        const looked = await verify(event.id, pass.passNumber).expect(200);
+        expect(looked.body.data).toMatchObject({ valid: false, status: 'gate_closed' });
+        expect(looked.body.data.message).toMatch(/^Scanning has closed: this event ended on /);
+        expect((await checkIn(event.id, pass.registrationId, pass.passNumber)).status).toBe(409);
+        expect(await stamped(pass.registrationId)).toEqual({ status: 'registered', admitted: 0 });
+      });
+
+      it('still says, after the event, that someone was admitted and when', async () => {
+        const event = await makeGateEvent();
+        const pass = await bookedPass(event.id, 'came');
+        await checkIn(event.id, pass.registrationId, pass.passNumber).expect(200);
+        await db().execute(sql`
+          UPDATE events
+             SET start_date = now() - interval '3 days',
+                 end_date   = now() - interval '3 days' + interval '4 hours',
+                 registration_deadline = NULL
+           WHERE id = ${event.id}::uuid
+        `);
+
+        const looked = await verify(event.id, pass.passNumber).expect(200);
+        expect(looked.body.data).toMatchObject({ valid: false, status: 'gate_closed' });
+        expect(looked.body.data.message).toMatch(
+          /^Scanning has closed: this event ended on .+\. .+ was admitted at \d{1,2}:\d{2} [ap]m IST\.$/i,
+        );
+      });
+
+      it('refuses for a completed or an unpublished event, even on the day', async () => {
+        const event = await makeGateEvent();
+        const pass = await bookedPass(event.id, 'done');
+
+        await db().execute(sql`
+          UPDATE events SET registration_status = 'completed' WHERE id = ${event.id}::uuid
+        `);
+        expect((await verify(event.id, pass.passNumber)).body.data).toMatchObject({
+          valid: false,
+          status: 'gate_closed',
+          message: 'This event has been marked completed, so the gate has closed.',
+        });
+        expect((await checkIn(event.id, pass.registrationId, pass.passNumber)).status).toBe(409);
+
+        await db().execute(sql`
+          UPDATE events SET registration_status = 'open', status = 'draft' WHERE id = ${event.id}::uuid
+        `);
+        expect((await verify(event.id, pass.passNumber)).body.data).toMatchObject({
+          valid: false,
+          status: 'gate_closed',
+        });
+        expect((await checkIn(event.id, pass.registrationId, pass.passNumber)).status).toBe(409);
+        expect(await stamped(pass.registrationId)).toEqual({ status: 'registered', admitted: 0 });
+      });
+    });
+  });
+
+  /*
+    ══════════════════════════════════════════════════════════════════════════
+    THE GATE UNDER SIMULTANEOUS ACTIONS (owner, 2026-11-27: "suppose pass A is
+    scanned by two staff at the same time … test all this kind of situation").
+
+    Races Promise.all can start are started that way, against the real
+    Postgres. Races whose ORDER decides the outcome are forced: the test holds
+    the booking's row lock in its own transaction, lets the other request queue
+    behind it, then commits — so the result is the same on every run, and the
+    old code (which did not lock) fails these tests.
+    ══════════════════════════════════════════════════════════════════════════
+  */
+  describe('the gate under simultaneous actions', () => {
+    beforeAll(async () => {
+      // Ten requests at once need ONE listening socket. supertest binds an
+      // unbound server afresh for each request, and ten binds racing each other
+      // reset connections before the app ever sees them.
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+    });
+
+    const scan = (token: string, eventId: string, registrationId: string, passNumber?: string) =>
+      request(server)
+        .post(`${PREFIX}/admin/events/${eventId}/check-in`)
+        .set(auth(token))
+        .send({ registrationId, passNumber });
+
+    interface Tx {
+      execute(query: unknown): Promise<{ rows?: Record<string, unknown>[] }>;
+    }
+    const pool = () =>
+      app.get<{ db: { transaction<T>(run: (tx: Tx) => Promise<T>): Promise<T> } }>(DATABASE).db;
+
+    /**
+     * Hold a booking's row lock until `release()`. `beforeCommit` runs inside
+     * the holding transaction — what "the other gate" does while the request
+     * under test waits — and commits with it.
+     */
+    function holdBooking(registrationId: string, beforeCommit: (tx: Tx) => Promise<void>) {
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let markLocked!: () => void;
+      const locked = new Promise<void>((resolve) => (markLocked = resolve));
+      const done = pool().transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT id FROM event_registrations WHERE id = ${registrationId}::uuid FOR UPDATE`,
+        );
+        markLocked();
+        await released;
+        await beforeCommit(tx);
+      });
+      return { locked, release, done };
+    }
+
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    interface StoredPass {
+      passNumber: string;
+      checkedInAt?: string | null;
+    }
+
+    async function booking(registrationId: string) {
+      const result = await db().execute(sql`
+        SELECT status, attendees FROM event_registrations WHERE id = ${registrationId}::uuid
+      `);
+      return result.rows![0] as { status: string; attendees: StoredPass[] };
+    }
+
+    async function admissionsLogged(registrationId: string, passNumber: string) {
+      const result = await db().execute(sql`
+        SELECT count(*)::int AS n
+          FROM audit_logs
+         WHERE action = 'event.attendance'
+           AND new_values->>'registrationId' = ${registrationId}
+           AND new_values->>'passNumber' = ${passNumber}
+      `);
+      return Number(result.rows![0]!.n);
+    }
+
+    async function bookOne(eventId: string, label: string, attendeeCount = 1) {
+      const donor = await makeDonor(`${label}${randomUUID().slice(0, 4)}`);
+      const booked = await request(server)
+        .post(`${PREFIX}/events/${eventId}/register`)
+        .set(auth(donor.token))
+        .send(
+          attendeeCount === 1
+            ? {}
+            : {
+                attendeeCount,
+                attendees: Array.from({ length: attendeeCount }, (_, index) => ({
+                  fullName: `Person ${index + 1}`,
+                })),
+              },
+        )
+        .expect(201);
+      return {
+        donor,
+        id: booked.body.data.id as string,
+        passNumber: booked.body.data.passNumber as string,
+        passes: (booked.body.data.attendees as StoredPass[]).map((pass) => pass.passNumber),
+      };
+    }
+
+    it('admits a pass once when two staff scan it at the same moment', async () => {
+      const event = await makeGateEvent();
+      const { id, passNumber } = await bookOne(event.id, 'race-two');
+
+      const [a, b] = await Promise.all([
+        scan(staffToken, event.id, id, passNumber),
+        scan(otherStaffToken, event.id, id, passNumber),
+      ]);
+
+      expect([a.status, b.status]).toEqual([200, 200]);
+      const fresh = [a, b].filter((response) => response.body.data.alreadyAttended === false);
+      expect(fresh).toHaveLength(1);
+      const second = [a, b].find((response) => response.body.data.alreadyAttended === true)!;
+      expect(second.body.data.message).toMatch(/already admitted at .+ IST/);
+
+      const stored = await booking(id);
+      expect(stored.attendees.filter((pass) => pass.checkedInAt)).toHaveLength(1);
+      expect(await admissionsLogged(id, passNumber)).toBe(1);
+    }, 60_000);
+
+    it('admits it once when five gates scan it at once', async () => {
+      const event = await makeGateEvent();
+      const { id, passNumber } = await bookOne(event.id, 'race-five');
+
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, (_, index) =>
+          scan(index % 2 === 0 ? staffToken : otherStaffToken, event.id, id, passNumber),
+        ),
+      );
+
+      expect(responses.every((response) => response.status === 200)).toBe(true);
+      expect(
+        responses.filter((response) => response.body.data.alreadyAttended === false),
+      ).toHaveLength(1);
+      expect(await admissionsLogged(id, passNumber)).toBe(1);
+    }, 60_000);
+
+    it('admits both people on one booking when their passes are scanned at the same moment', async () => {
+      const event = await makeGateEvent();
+      const { id, passes } = await bookOne(event.id, 'race-pair', 2);
+
+      const [first, second] = await Promise.all([
+        scan(staffToken, event.id, id, passes[0]),
+        scan(otherStaffToken, event.id, id, passes[1]),
+      ]);
+
+      expect(first.body.data.alreadyAttended).toBe(false);
+      expect(second.body.data.alreadyAttended).toBe(false);
+      // Neither stamp overwrote the other.
+      const stored = await booking(id);
+      expect(stored.attendees.every((pass) => Boolean(pass.checkedInAt))).toBe(true);
+      expect(Math.max(first.body.data.admittedCount, second.body.data.admittedCount)).toBe(2);
+    }, 60_000);
+
+    it('never lets a cancel undo an admission made while it waited', async () => {
+      const event = await makeGateEvent();
+      const { donor, id } = await bookOne(event.id, 'race-cancel');
+
+      // The gate admits the person while the donor's cancel is in flight.
+      const gate = holdBooking(id, async (tx) => {
+        await tx.execute(sql`
+          UPDATE event_registrations
+             SET status = 'attended',
+                 attended_at = now(),
+                 attendees = jsonb_set(attendees, '{0,checkedInAt}', to_jsonb(now()::text)),
+                 updated_at = now()
+           WHERE id = ${id}::uuid
+        `);
+      });
+      await gate.locked;
+
+      const cancelling = request(server)
+        .delete(`${PREFIX}/events/${event.id}/registration`)
+        .set(auth(donor.token))
+        .send({ reason: 'Plans changed' })
+        .then((response) => response);
+      await pause(400);
+      gate.release();
+      await gate.done;
+
+      const response = await cancelling;
+      expect(response.status).toBe(409);
+      expect((await booking(id)).status).toBe('attended');
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('keeps the gate’s admission time when the attendance sheet marks the booking at the same moment', async () => {
+      const event = await makeOpenEvent();
+      const { id } = await bookOne(event.id, 'race-sheet');
+      // The sheet records attendance only once an event has started.
+      await db().execute(sql`
+        UPDATE events
+           SET start_date = now() - interval '2 hours',
+               end_date   = now() + interval '2 hours',
+               registration_deadline = NULL
+         WHERE id = ${event.id}::uuid
+      `);
+
+      const gateTime = '2026-11-27T04:35:00.000Z';
+      const gate = holdBooking(id, async (tx) => {
+        await tx.execute(sql`
+          UPDATE event_registrations
+             SET status = 'attended',
+                 attended_at = ${gateTime}::timestamptz,
+                 attendees = jsonb_set(attendees, '{0,checkedInAt}', to_jsonb(${gateTime}::text)),
+                 updated_at = now()
+           WHERE id = ${id}::uuid
+        `);
+      });
+      await gate.locked;
+
+      const marking = request(server)
+        .post(`${PREFIX}/admin/events/${event.id}/attendance`)
+        .set(auth(otherStaffToken))
+        .send({ entries: [{ registrationId: id, status: 'attended' }] })
+        .then((response) => response);
+      await pause(400);
+      gate.release();
+      await gate.done;
+
+      expect((await marking).status).toBe(200);
+      expect((await booking(id)).attendees[0]!.checkedInAt).toBe(gateTime);
+    }, 60_000);
+
+    it('refuses a pass at another event, a cancelled booking and a cancelled event', async () => {
+      const event = await makeGateEvent();
+      // Inside its own admission window too, so the refusal below is about the
+      // booking belonging elsewhere — not about that event's gate being shut.
+      const elsewhere = await makeGateEvent();
+      const kept = await bookOne(event.id, 'refuse-other');
+
+      // A booking for one event cannot be admitted at another.
+      expect((await scan(staffToken, elsewhere.id, kept.id, kept.passNumber)).status).toBe(404);
+
+      // A cancelled booking is refused.
+      const cancelled = await bookOne(event.id, 'refuse-cancelled');
+      await request(server)
+        .delete(`${PREFIX}/events/${event.id}/registration`)
+        .set(auth(cancelled.donor.token))
+        .send({ reason: 'Cannot come' })
+        .expect(200);
+      expect((await scan(staffToken, event.id, cancelled.id, cancelled.passNumber)).status).toBe(
+        409,
+      );
+
+      // A forged pass number finds nobody.
+      const forged = await request(server)
+        .post(`${PREFIX}/admin/events/${event.id}/verify-pass`)
+        .set(auth(staffToken))
+        .send({ code: 'SF-EVT-DEADBEEF' })
+        .expect(200);
+      expect(forged.body.data.status).toBe('not_found');
+
+      // Nobody is admitted to a cancelled event.
+      await request(server)
+        .patch(`${PREFIX}/admin/events/${event.id}/lifecycle`)
+        .set(auth(staffToken))
+        .send({ lifecycle: 'cancelled', reason: 'Venue flooded' })
+        .expect(200);
+      expect((await scan(staffToken, event.id, kept.id, kept.passNumber)).status).toBe(409);
+    }, 60_000);
+
+    it('counts the people admitted, in the event list and on the event', async () => {
+      const event = await makeGateEvent();
+      const group = await bookOne(event.id, 'count-group', 3);
+      const single = await bookOne(event.id, 'count-one');
+
+      await Promise.all([
+        scan(staffToken, event.id, group.id, group.passes[0]),
+        scan(otherStaffToken, event.id, group.id, group.passes[1]),
+        scan(staffToken, event.id, single.id, single.passNumber),
+      ]);
+
+      const list = await request(server)
+        .get(`${PREFIX}/admin/events`)
+        .set(auth(staffToken))
+        .query({ status: 'all', limit: 100 })
+        .expect(200);
+      const item = (
+        list.body.data.items as { id: string; seatsHeld: number; admitted: number }[]
+      ).find((row) => row.id === event.id)!;
+      // People, not bookings: four booked, three in.
+      expect(item.seatsHeld).toBe(4);
+      expect(item.admitted).toBe(3);
+
+      const one = await request(server)
+        .get(`${PREFIX}/admin/events/${event.id}`)
+        .set(auth(staffToken))
+        .expect(200);
+      expect(one.body.data.counts.admitted).toBe(3);
+    }, 60_000);
+
+    it('lists only the bookings changed since a moment, for other gates to catch up', async () => {
+      const event = await makeGateEvent();
+      const first = await bookOne(event.id, 'since-a');
+      await bookOne(event.id, 'since-b');
+
+      const before = await request(server)
+        .get(`${PREFIX}/admin/events/${event.id}/registrations`)
+        .set(auth(staffToken))
+        .query({ status: 'all', limit: 100 })
+        .expect(200);
+      const asOf = before.body.data.asOf as string;
+      expect(typeof asOf).toBe('string');
+
+      await scan(otherStaffToken, event.id, first.id, first.passNumber).expect(200);
+
+      const changed = await request(server)
+        .get(`${PREFIX}/admin/events/${event.id}/registrations`)
+        .set(auth(staffToken))
+        .query({ status: 'all', limit: 100, updatedSince: asOf })
+        .expect(200);
+      const ids = (changed.body.data.items as { id: string }[]).map((row) => row.id);
+      expect(ids).toEqual([first.id]);
+    }, 60_000);
+
+    it('gives one booking when the same person registers twice at the same moment', async () => {
+      const event = await makeGateEvent();
+      const donor = await makeDonor(`twice-race${randomUUID().slice(0, 4)}`);
+
+      const responses = await Promise.all(
+        [0, 1].map(() =>
+          request(server)
+            .post(`${PREFIX}/events/${event.id}/register`)
+            .set(auth(donor.token))
+            .send({}),
+        ),
+      );
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+      expect(await seatsHeld(event.id)).toBe(1);
+    }, 60_000);
+
+    it('judges at most five of ten verification codes guessed at once, then refuses even the right one', async () => {
+      const event = await makeGateEvent();
+      const email = `otp-race-${randomUUID().slice(0, 6)}@example.test`;
+      await db().execute(sql`
+        INSERT INTO otp_codes (identifier, purpose, code_hash, expires_at)
+        VALUES (${email}, 'event_registration',
+                ${createHash('sha256').update('424242').digest('hex')},
+                now() + interval '10 minutes')
+      `);
+
+      const guesses = await Promise.all(
+        Array.from({ length: 10 }, (_, index) =>
+          request(server)
+            .post(`${PREFIX}/events/${event.id}/otp/verify`)
+            .send({ email, code: String(100000 + index) }),
+        ),
+      );
+
+      // Every guess was answered, and no more than five were compared.
+      expect(guesses.every((response) => [401, 429].includes(response.status))).toBe(true);
+      expect(guesses.filter((response) => response.status === 401).length).toBeLessThanOrEqual(5);
+      const stored = await db().execute(sql`
+        SELECT attempts FROM otp_codes WHERE identifier = ${email}
+      `);
+      expect(Number(stored.rows![0]!.attempts)).toBe(5);
+
+      // The code is spent: the right one no longer works.
+      const right = await request(server)
+        .post(`${PREFIX}/events/${event.id}/otp/verify`)
+        .send({ email, code: '424242' });
+      expect(right.status).toBe(429);
+    }, 60_000);
   });
 });

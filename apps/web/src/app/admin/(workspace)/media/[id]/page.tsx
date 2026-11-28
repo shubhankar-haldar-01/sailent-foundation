@@ -12,7 +12,7 @@ import {
   formatDate,
 } from '@sailent/ui';
 
-import { MediaDetailPanel } from '@/components/admin/media-library';
+import { MediaDetailPanel, MediaInUseNotice } from '@/components/admin/media-library';
 import { AdminBackButton } from '@/components/admin/admin-back-button';
 import { ReauthPanel } from '@/components/admin/reauth-panel';
 import { AdminApiError, getMedia, type AdminMediaDetail } from '@/lib/admin/api';
@@ -119,9 +119,13 @@ export default async function AdminMediaItemPage({ params }: { params: Promise<{
               {can(actor, 'media.update') ? (
                 <MediaDetailPanel item={item} />
               ) : (
-                <p className="text-body-sm text-muted-foreground py-4">
-                  You do not have permission to edit media properties.
-                </p>
+                <>
+                  <p className="text-body-sm text-muted-foreground py-4">
+                    You do not have permission to edit media properties.
+                  </p>
+                  {/* Where it is used is for everyone who can open the image (media.read). */}
+                  <MediaInUseNotice usages={item.usages} />
+                </>
               )}
             </CardContent>
           </Card>

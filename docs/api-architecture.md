@@ -198,7 +198,7 @@ Access column: **P** public · **D** donor · **V** volunteer · **S** staff (wi
 | POST | `/donations/intent` | P | **Accepts product ids + quantities only. Never a price or a total.** Server re-reads prices, re-validates availability, computes the total, creates the donation and the Razorpay order. `Idempotency-Key` required. |
 | POST | `/donations/{id}/checkout` | P | Attaches donor details; returns the Razorpay order and key |
 | GET | `/donations/{reference}/status` | P | Polled by `/donate/status/[reference]` (A3). Returns only the state and a public summary — never PII. |
-| POST | `/donations/{reference}/tax-id` | P | Post-payment tax-ID capture, token-scoped to that donation |
+| POST | `/donations/{reference}/tax-details` | P | **Built 2026-11-27** (was planned here as `…/tax-id`). Post-payment 80G PAN + address for a paid donation: needs the reference AND the email the donation was made with; write-once; closes 31 May after the year; 5 per 15 min per client and 5 wrong emails per donation per day. Recorded on the donation for Form 10BD; the receipt is not changed. `POST /donations` also takes an optional `taxClaim` (`AGENTS.md` §11 item 29). |
 | GET | `/me/donations` | D | Own donations, full line detail |
 | GET | `/me/donations/{id}` | D | Ownership enforced in the query, not by a post-fetch check |
 | GET | `/admin/donations` | S `donation.view` — aggregates for Campaign Manager; donor identity requires `donation.view_pii` |

@@ -184,6 +184,12 @@ export const registrationListQuerySchema = paginationQuerySchema.extend({
   status: z
     .enum(['registered', 'waitlisted', 'confirmed', 'attended', 'no_show', 'cancelled', 'all'])
     .optional(),
+  /**
+   * Only bookings changed at or after this instant (2026-11-27): how a gate
+   * scanner learns of other gates' admissions without reloading the whole list.
+   * The response's `asOf` is where the next poll picks up (less a small overlap).
+   */
+  updatedSince: z.coerce.date().optional(),
 });
 
 export const attendanceSchema = z.object({

@@ -96,4 +96,61 @@
     padding: 0 !important;
     margin: 0 !important;
   }
+
+  /* ── Blog articles (2026-11-27; components/blog/article-view.tsx) ─────────
+     Paper margins on every page, without touching the event pass, which
+     keeps the zero-margin page above. */
+  @page article {
+    margin: 16mm 18mm;
+  }
+
+  body:has(article[data-print='article']) {
+    page: article;
+  }
+
+  /* White paper in the margins too. From dark mode Chromium paints the page
+     box in its dark canvas colour (#121212), which follows `color-scheme` —
+     set inline on <html> by the theme, hence !important — and not the root's
+     background (found 2026-11-27, A4 PDF). */
+  html:has(article[data-print='article']) {
+    color-scheme: light !important;
+    background: #ffffff !important;
+  }
+
+  /* An article's own header is its title, summary and byline: print it (the
+     rule above hides every <header> for the site's chrome). */
+  article[data-print='article'] > header {
+    display: block !important;
+  }
+
+  /* Ink on white even when the reader uses dark mode (body forces exact colours,
+     so the browser does not darken light text on its own). */
+  .dark article[data-print='article'] {
+    --foreground: var(--neutral-900);
+    --muted-foreground: var(--neutral-600);
+    --muted: var(--neutral-100);
+    --border: var(--neutral-200);
+    --border-strong: var(--neutral-300);
+    --primary-ink: var(--brand-600);
+  }
+
+  [data-article-body] {
+    orphans: 3;
+    widows: 3;
+  }
+
+  [data-article-body] :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+
+  [data-article-body] :is(img, blockquote, li) {
+    break-inside: avoid;
+  }
+
+  /* A printed record keeps its sources. */
+  [data-article-body] a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
 }

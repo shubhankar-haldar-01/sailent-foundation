@@ -5,46 +5,12 @@
  * Used across donor profile forms, admin donor corrections, and address capture.
  */
 
-export const INDIAN_STATES = [
-  'Andhra Pradesh',
-  'Arunachal Pradesh',
-  'Assam',
-  'Bihar',
-  'Chhattisgarh',
-  'Goa',
-  'Gujarat',
-  'Haryana',
-  'Himachal Pradesh',
-  'Jharkhand',
-  'Karnataka',
-  'Kerala',
-  'Madhya Pradesh',
-  'Maharashtra',
-  'Manipur',
-  'Meghalaya',
-  'Mizoram',
-  'Nagaland',
-  'Odisha',
-  'Punjab',
-  'Rajasthan',
-  'Sikkim',
-  'Tamil Nadu',
-  'Telangana',
-  'Tripura',
-  'Uttar Pradesh',
-  'Uttarakhand',
-  'West Bengal',
-  'Andaman and Nicobar Islands',
-  'Chandigarh',
-  'Dadra and Nagar Haveli and Daman and Diu',
-  'Delhi',
-  'Jammu and Kashmir',
-  'Ladakh',
-  'Lakshadweep',
-  'Puducherry',
-] as const;
-
-export type IndianState = (typeof INDIAN_STATES)[number];
+/*
+  The list itself lives in `@sailent/validation` (2026-11-27), so the API can
+  check an address it reports on Form 10BD against the same States the forms
+  offer. Re-exported here for the existing imports.
+*/
+export { INDIAN_STATES, type IndianState } from '@sailent/validation';
 
 export const STATE_CITIES: Record<string, string[]> = {
   'Andhra Pradesh': [

@@ -8,7 +8,7 @@ import { Button, EmptyState } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { HeroStat, HeroStatSkeleton, InteriorHero } from '@/components/sections/interior-hero';
-import { EventListingCard, type EventProgramme } from '@/components/events/event-listing-card';
+import { EventListingCard } from '@/components/events/event-listing-card';
 import { EventToolbar } from '@/components/events/event-toolbar';
 import { EventsCta } from '@/components/events/events-cta';
 import {
@@ -26,8 +26,8 @@ import { NextEventFeature } from '@/components/events/next-event-feature';
 import { PastEventCard } from '@/components/events/past-event-card';
 import { ViewMoreEvents } from '@/components/events/view-more-events';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getEvents, getPrograms } from '@/lib/content';
-import type { Program, SailentEvent } from '@/lib/mock/types';
+import { getEvents } from '@/lib/content';
+import type { SailentEvent } from '@/lib/mock/types';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -69,10 +69,13 @@ export async function generateMetadata({
  * ══════════════════════════════════════════════════════════════════════════
  * EVERYTHING ON IT IS LIVE DATA. The events, their dates, places, places left
  * and registration states come from the API; the date menu's months are the
- * months those events fall in; a card's chip is the programme the event is
- * filed under. Nothing is invented to fill the design's slots — an event with
- * no programme has no chip, and the page with no past events has no past
- * section.
+ * months those events fall in. Nothing is invented to fill the design's slots
+ * — the page with no past events has no past section.
+ *
+ * NO PROGRAMME ON EVENTS (owner, 2026-11-28; `AGENTS.md` §11 item 33). The
+ * event form no longer has a programme field, so the public pages show none —
+ * no chip on the cards, and the search does not match programme names. An
+ * older event's stored programme is kept in the database, only not shown.
  *
  * The search, the month, the page count and the past-events toggle live in
  * the URL (`events-query.ts`), so every state is server-rendered, shareable
@@ -148,18 +151,6 @@ function failSoft<T>(fallback: T) {
   };
 }
 
-/** The programme each event is filed under, for the cards' chips and the search. */
-function programmeLookup(programmes: Program[]) {
-  const bySlug = new Map<string, EventProgramme>(
-    programmes.map((programme) => [
-      programme.slug,
-      { name: programme.name, category: programme.category ?? null },
-    ]),
-  );
-  return (event: SailentEvent): EventProgramme | null =>
-    event.programSlug ? (bySlug.get(event.programSlug) ?? null) : null;
-}
-
 /** The header's count of upcoming events; nothing when there are none or the API is down. */
 async function UpcomingCount() {
   const upcoming = await getEvents('upcoming').catch(failSoft<SailentEvent[] | null>(null));
@@ -174,11 +165,7 @@ async function UpcomingCount() {
 }
 
 async function UpcomingEvents({ query }: { query: EventsQuery }) {
-  const [upcoming, programmes] = await Promise.all([
-    getEvents('upcoming').catch(failSoft<SailentEvent[] | null>(null)),
-    // Without the programmes the cards simply have no chips.
-    getPrograms().catch(failSoft<Program[]>([])),
-  ]);
+  const upcoming = await getEvents('upcoming').catch(failSoft<SailentEvent[] | null>(null));
 
   if (upcoming === null) return <LoadError retryHref={eventsHref(query)} />;
 
@@ -193,8 +180,7 @@ async function UpcomingEvents({ query }: { query: EventsQuery }) {
     );
   }
 
-  const programmeOf = programmeLookup(programmes);
-  const view = eventsView(upcoming, query, (event) => programmeOf(event)?.name ?? null);
+  const view = eventsView(upcoming, query);
   const clearHref = eventsHref({ allPast: query.allPast });
 
   return (
@@ -247,12 +233,7 @@ async function UpcomingEvents({ query }: { query: EventsQuery }) {
           >
             {view.visible.map((event, index) => (
               <li key={event.slug} className="flex">
-                <EventListingCard
-                  event={event}
-                  programme={programmeOf(event)}
-                  imagePriority={index === 0}
-                  className="w-full"
-                />
+                <EventListingCard event={event} imagePriority={index === 0} className="w-full" />
               </li>
             ))}
           </ul>

@@ -5,15 +5,16 @@ import { campaigns, programs, type DatabaseClient } from '@sailent/database';
 import { canTransitionProgram, type ProgramStatus } from '@sailent/validation';
 import type { AuthenticatedActor } from '@sailent/types';
 
-import { assertPublicMediaCover } from './cover-image.js';
 import { DATABASE } from '../database/database.module.js';
 import { AuditService } from '../audit/audit.service.js';
+import { lockMedia, mediaLockTimeout, requirePublicCover } from '../media/media-locks.js';
 import { SlugService } from './slug.service.js';
 import {
   ConflictException,
   NotFoundException,
   ValidationException,
 } from '../../common/exceptions.js';
+import { BOUNDED_LOCK_WAIT } from '../../common/utils/lock-timeout.js';
 import {
   offsetFor,
   paginate,
@@ -203,21 +204,38 @@ export class ProgramsService {
       ]);
     }
 
-    await assertPublicMediaCover(this.database, input.coverImage);
     const slug = await this.slugs.allocate('program', { title: input.title, slug: input.slug });
 
-    const [created] = await this.database.db
-      .insert(programs)
-      .values({
-        ...this.writableFields(input),
-        title: input.title,
-        slug,
-        category: input.title,
-        // Always created as a draft. A record that goes live the instant it is
-        // saved leaves no moment to read it back before the public does.
-        status: 'draft',
-      })
-      .returning({ id: programs.id });
+    /*
+      The cover is checked on its LOCKED media row, inside the transaction
+      that writes it (2026-11-28; `media-locks.ts` states the order). A check
+      made on the pool before the insert let an image deleted, or made
+      private, at the same moment become a programme's cover.
+    */
+    let created: { id: string } | undefined;
+    try {
+      created = await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const locked = await lockMedia(tx, { urls: [input.coverImage] });
+        requirePublicCover(locked, input.coverImage, 'coverImage');
+
+        const [row] = await tx
+          .insert(programs)
+          .values({
+            ...this.writableFields(input),
+            title: input.title,
+            slug,
+            category: input.title,
+            // Always created as a draft. A record that goes live the instant it is
+            // saved leaves no moment to read it back before the public does.
+            status: 'draft',
+          })
+          .returning({ id: programs.id });
+        return row;
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     if (!created) throw new ConflictException('Could not create the programme.');
 
@@ -265,8 +283,6 @@ export class ProgramsService {
       }
     }
 
-    await assertPublicMediaCover(this.database, input.coverImage);
-
     /**
      * A slug change retires the old one INSIDE the same transaction as the
      * update. Committing a rename without its redirect is precisely the silent
@@ -281,21 +297,45 @@ export class ProgramsService {
       });
     }
 
-    await this.database.db.transaction(async (tx) => {
-      if (slug !== before.slug) {
-        await this.slugs.retire('program', id, before.slug, actor.id, tx);
-      }
+    /*
+      THE ORDER every writer of an image follows (2026-11-28, `media-locks.ts`):
+      the bounded wait; the cover's media row FOR SHARE; this programme's row;
+      the check; then the writes. The cover is checked whenever it is sent, as
+      before, but now on the locked row, so an image deleted or made private
+      at the same moment is refused here (422) instead of becoming the cover
+      of a page that can no longer show it.
+    */
+    try {
+      await this.database.db.transaction(async (tx) => {
+        await tx.execute(BOUNDED_LOCK_WAIT);
+        const locked = await lockMedia(tx, { urls: [input.coverImage] });
 
-      await tx
-        .update(programs)
-        .set({
-          ...this.writableFields(input),
-          slug,
-          ...(input.title !== undefined ? { category: input.title } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(programs.id, id));
-    });
+        const { rows } = await tx.execute(sql`
+          SELECT id FROM programs
+           WHERE id = ${id} AND deleted_at IS NULL
+             FOR NO KEY UPDATE
+        `);
+        if (rows.length === 0) throw new NotFoundException('Programme');
+
+        requirePublicCover(locked, input.coverImage, 'coverImage');
+
+        if (slug !== before.slug) {
+          await this.slugs.retire('program', id, before.slug, actor.id, tx);
+        }
+
+        await tx
+          .update(programs)
+          .set({
+            ...this.writableFields(input),
+            slug,
+            ...(input.title !== undefined ? { category: input.title } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(programs.id, id));
+      });
+    } catch (error) {
+      throw mediaLockTimeout(error);
+    }
 
     await this.audit.record({
       action: 'program.update',

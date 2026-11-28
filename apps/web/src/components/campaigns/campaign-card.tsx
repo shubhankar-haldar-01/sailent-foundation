@@ -5,13 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, Skeleton, cn, formatCurrency, formatNumber, percentOf } from '@sailent/ui';
 
 import { SaveCampaignHeart } from '@/components/dashboard/save-campaign-button';
-import { CategoryIcon } from '@/components/home/category-icon';
-import {
-  CAMPAIGN_STATE_NAMES,
-  STATUS_VISUALS,
-  acceptsDonationsNow,
-  campaignState,
-} from './campaign-status';
+import { acceptsDonationsNow } from './campaign-status';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { Campaign } from '@/lib/mock/types';
 
@@ -31,21 +25,22 @@ const CTA_ARROW =
  * Campaign card — the listing's card, on /campaigns, the homepage and programme pages.
  *
  * SIMPLIFIED (owner, 2026-11-21; `AGENTS.md` §11 item 2): the whole card is the
- * link; one programme tag; the figures as a plain row (Raised, Goal, Donors);
- * the progress bar in the brand; and one quiet "Donate now" (a brand outline,
- * not the orange — orange is for the page's own Donate). No coloured discs.
- * A small status pill: always when the campaign is not active, and on every
- * card where the listing asks for it (`showStatus`).
+ * link; the figures as a plain row (Raised, Goal, Donors); the progress bar in
+ * the brand; and one quiet "Donate now" (a brand outline, not the orange —
+ * orange is for the page's own Donate). No coloured discs.
+ *
+ * NO BADGES ON THE PHOTOGRAPH (owner, 2026-11-27: "remove the status and
+ * programme badge from the campaign cards"): only the save heart sits on it. A
+ * campaign that has stopped taking donations still says so — its button reads
+ * "See what happened" or "View campaign" instead of "Donate now".
  */
 export function CampaignCard({
   campaign,
   save,
-  showStatus = false,
   className,
 }: {
   campaign: Campaign;
   save?: { signedIn: boolean; saved: boolean; returnTo?: string };
-  showStatus?: boolean;
   variant?: 'standard' | 'featured';
   className?: string;
 }) {
@@ -56,11 +51,6 @@ export function CampaignCard({
   const percent = campaign.progress?.rawPercent ?? percentOf(raised, goal);
   const barWidth = Math.min(100, Math.max(percent, raised > 0 ? 2 : 0));
   const isOpen = acceptsDonationsNow(campaign);
-  const state = campaignState(campaign.status, campaign.donation?.state);
-  // A campaign that is not active always says so; on /campaigns (`showStatus`)
-  // every card states its state, Active included (e2e "every card says which
-  // state it is in, in every view").
-  const stateBadge = state && (showStatus || state !== 'active') ? STATUS_VISUALS[state] : null;
 
   return (
     <article
@@ -87,21 +77,6 @@ export function CampaignCard({
           />
         </div>
 
-        {state && stateBadge ? (
-          /*
-            A neutral pill like the programme tag, opaque so it reads over any
-            photograph; the state's own colour is in its icon (the same mark
-            as the matching choice in the "Show" menu). The word is always
-            there: the colour is never the only signal. Neutral because the
-            state's wash and ink measured 4.41:1 for 12px text (2026-11-21).
-          */
-          <p className="bg-surface/95 text-foreground shadow-xs absolute left-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium">
-            <stateBadge.icon className={cn('size-3', stateBadge.ink)} aria-hidden="true" />
-            <span className="sr-only">Status: </span>
-            {CAMPAIGN_STATE_NAMES[state]}
-          </p>
-        ) : null}
-
         {save ? (
           // Above the card-wide link overlay, so it keeps its own action.
           <SaveCampaignHeart
@@ -112,15 +87,6 @@ export function CampaignCard({
             returnTo={save.returnTo}
             className="absolute right-2.5 top-2.5 z-10"
           />
-        ) : null}
-
-        {campaign.category ? (
-          // The one programme tag: neutral, on an opaque surface so it reads
-          // over any photograph.
-          <span className="bg-surface/95 text-foreground shadow-xs absolute bottom-2.5 left-2.5 inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium">
-            <CategoryIcon category={campaign.category} className="text-muted-foreground size-3" />
-            {campaign.category}
-          </span>
         ) : null}
       </div>
 
@@ -148,11 +114,15 @@ export function CampaignCard({
           is what a reader compares ACROSS cards.
         */}
         <div className="mt-auto pt-2">
-          {/* The figures as a plain row: label over value, no discs. */}
+          {/*
+            The figures as a plain row: label over value, no discs. Edge to
+            edge like the line under the bar (owner, 2026-11-27): Raised at the
+            left, Goal in the middle, Donors in the right-hand corner.
+          */}
           <dl className="grid grid-cols-3 gap-2">
-            <Figure label="Raised" value={formatCurrency(raised)} />
-            <Figure label="Goal" value={formatCurrency(goal)} />
-            <Figure label="Donors" value={formatNumber(campaign.donorCount ?? 0)} />
+            <Figure label="Raised" value={formatCurrency(raised)} align="start" />
+            <Figure label="Goal" value={formatCurrency(goal)} align="center" />
+            <Figure label="Donors" value={formatNumber(campaign.donorCount ?? 0)} align="end" />
           </dl>
 
           {goal > 0 ? (
@@ -222,9 +192,24 @@ export function CampaignCard({
  * One figure: the label over its value. The label comes first, so a screen
  * reader says "Raised, ₹4,67,400" rather than a bare amount.
  */
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({
+  label,
+  value,
+  align,
+}: {
+  label: string;
+  value: string;
+  /** Which edge of its column it keeps to. */
+  align: 'start' | 'center' | 'end';
+}) {
   return (
-    <div className="min-w-0">
+    <div
+      className={cn(
+        'min-w-0',
+        align === 'center' && 'text-center',
+        align === 'end' && 'text-right',
+      )}
+    >
       <dt className="text-muted-foreground text-xs leading-tight">{label}</dt>
       <dd
         data-numeric=""
@@ -245,10 +230,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 export function CampaignCardSkeleton() {
   return (
     <div className="border-border bg-surface flex w-full flex-col rounded-2xl border p-3 sm:p-3.5">
-      <div className="relative">
-        <Skeleton className="aspect-[16/10] w-full rounded-xl" />
-        <Skeleton className="bg-surface absolute bottom-2.5 left-2.5 h-6 w-24 rounded-full" />
-      </div>
+      <Skeleton className="aspect-[16/10] w-full rounded-xl" />
       <div className="flex flex-1 flex-col px-1 pb-1 pt-2.5">
         <Skeleton className="h-5 w-4/5" />
         <div className="mt-4 grid grid-cols-3 gap-2">

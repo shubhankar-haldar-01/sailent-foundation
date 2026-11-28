@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { renderMarkdown } from '../markdown';
 import { markdownToEditorJson } from '../markdown-to-editor';
+import { SAMPLE_ARTICLE_MARKDOWN } from '../sample-article';
 
 const editors: Editor[] = [];
 afterEach(() => {
@@ -64,6 +65,10 @@ const CORPUS: Record<string, string> = {
   'stray markers stay text': 'Price is 5 * 3 and a lone _ underscore.',
   'unsafe urls are dropped like the page drops them':
     '[click me](javascript:alert(1)) and ![x](javascript:alert(1)) end.',
+  // The development preview's article: every construct and its awkward edges (2026-11-27).
+  'the full sample article (/dev/article)': SAMPLE_ARTICLE_MARKDOWN,
+  'an external link, now opening in the same tab':
+    'Read [the guidance we follow](https://example.org/guidance) before you write.',
 };
 
 describe('article editor ↔ Markdown', () => {

@@ -123,7 +123,23 @@ export const receipts = pgTable(
      * position, and never rendered as "80G certificate".
      */
     eightyGEligible: timestamp('eighty_g_eligible_at', { withTimezone: true }),
-    registrationNumber: varchar('registration_number', { length: 64 }),
+    /** Widened to 120 in 0038, the length Admin → Settings accepts. */
+    registrationNumber: varchar('registration_number', { length: 120 }),
+
+    /*
+      SNAPSHOTS ADDED IN 0038 (owner, 2026-11-23). Null on every receipt issued
+      before then, which is still drawn from the live settings as it always was.
+    */
+    /** The organisation as printed: name, address, contacts, PAN, 80G (+ validity), 12A. */
+    organisationSnapshot: jsonb('organisation_snapshot'),
+    /** The donor's postal address as one line, for the donor's own copies only. */
+    donorAddress: text('donor_address'),
+    /** The donor's phone, masked as printed. */
+    donorPhoneMasked: varchar('donor_phone_masked', { length: 24 }),
+    /** The donor's PAN MASKED (ABCDE••••F). The database refuses anything with a digit. */
+    donorPanMasked: varchar('donor_pan_masked', { length: 16 }),
+    /** "UPI", "Card", "Net banking", "Wallet" or "Online": the mode of payment printed. */
+    paymentMode: varchar('payment_mode', { length: 64 }),
 
     issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
     /** Set when a correction replaces this one. The original is never removed. */
@@ -143,6 +159,14 @@ export const receipts = pgTable(
 
     check('receipts_amount_positive', sql`amount > 0`),
     check('receipts_sequence_positive', sql`sequence > 0`),
+    check(
+      'receipts_donor_pan_masked_no_digits',
+      sql`donor_pan_masked IS NULL OR donor_pan_masked !~ '[0-9]'`,
+    ),
+    check(
+      'receipts_organisation_snapshot_object',
+      sql`organisation_snapshot IS NULL OR jsonb_typeof(organisation_snapshot) = 'object'`,
+    ),
   ],
 );
 

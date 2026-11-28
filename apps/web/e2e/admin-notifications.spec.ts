@@ -23,10 +23,11 @@ import { e2eStack } from '../playwright.config';
  */
 
 /*
-  SHARES `E2E_STAFF_FOURTH` WITH `admin-documents`, deliberately.
+  SHARES `E2E_STAFF_FOURTH` WITH `admin-reports`, deliberately (and, until the
+  owner removed the document library on 2026-11-28, with `admin-documents`).
 
-  Both need a re-auth window and neither asserts that the window is absent, so
-  they can share one account — unlike `admin-blog`, `admin-stories` and
+  This spec needs a re-auth window and `admin-reports` does not mind one being
+  open, so they can share one account — unlike `admin-blog`, `admin-stories` and
   `admin-pages`, each of which asserts its own sensitive action is REFUSED
   without one. `mode: 'serial'` keeps them from interleaving.
 */

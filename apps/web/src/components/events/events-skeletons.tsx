@@ -55,7 +55,7 @@ function EventCardSkeleton() {
     <div className="border-border/60 bg-surface flex flex-col overflow-hidden rounded-[1.125rem] border shadow-sm">
       <Skeleton className="aspect-[15/8] w-full rounded-none" />
       <div className="flex flex-col gap-2.5 px-5 pb-5 pt-4">
-        <Skeleton className="h-5 w-24 rounded-md" />
+        {/* No programme chip: event cards show none (owner, 2026-11-28; AGENTS.md §11 item 33). */}
         <Skeleton className="h-5 w-4/5" />
         <Skeleton className="h-3.5 w-full" />
         <Skeleton className="h-3.5 w-11/12" />

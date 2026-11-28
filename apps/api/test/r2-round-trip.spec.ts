@@ -67,6 +67,15 @@ describe.skipIf(!configured)('Cloudflare R2 round-trip (REAL)', () => {
   const written: { bucket: 'public' | 'private'; key: string }[] = [];
   const rows: string[] = [];
 
+  /**
+   * The run's OWN campaign for test 14, a live draft. Not `SELECT id FROM
+   * campaigns LIMIT 1`: locally that is a soft-deleted campaign, which no
+   * longer counts as a use, and a live seeded one would show a test image in
+   * a real gallery.
+   */
+  let campaignId: string;
+  const CAMPAIGN_SLUG = `r2-round-trip-${Date.now().toString(36)}`;
+
   const db = () =>
     app.get<{ db: { execute(q: unknown): Promise<{ rows?: Record<string, unknown>[] }> } }>(
       DATABASE,
@@ -107,9 +116,22 @@ describe.skipIf(!configured)('Cloudflare R2 round-trip (REAL)', () => {
       .post(`${PREFIX}/auth/staff/login`)
       .send({ email: TEST_USERS.superAdmin, password: TEST_PASSWORD });
     staff = (login.body as Envelope<{ accessToken: string }>).data!.accessToken;
+
+    const campaign = await db().execute(sql`
+      INSERT INTO campaigns (title, slug, fundraising_goal)
+      VALUES (${`R2 round-trip campaign ${CAMPAIGN_SLUG}`}, ${CAMPAIGN_SLUG}, 100000)
+      RETURNING id
+    `);
+    campaignId = String(campaign.rows![0]!.id);
   }, 60_000);
 
   afterAll(async () => {
+    // The campaign first: its gallery rows go with it (ON DELETE CASCADE).
+    if (campaignId) {
+      await db()
+        .execute(sql`DELETE FROM campaigns WHERE id = ${campaignId}::uuid`)
+        .catch(() => undefined);
+    }
     /*
       Remove every object this run created, from BOTH buckets — a move may have
       left it in either. Failures are swallowed: teardown must not mask a real
@@ -285,12 +307,9 @@ describe.skipIf(!configured)('Cloudflare R2 round-trip (REAL)', () => {
     const { id, storageKey: key } = (response.body as Envelope<{ id: string; storageKey: string }>)
       .data!;
 
-    const [campaign] = (await db().execute(sql`SELECT id FROM campaigns LIMIT 1`)).rows as {
-      id: string;
-    }[];
     await db().execute(sql`
       INSERT INTO campaign_gallery (campaign_id, media_id, display_order)
-      VALUES (${campaign!.id}::uuid, ${id}::uuid, 97)
+      VALUES (${campaignId}::uuid, ${id}::uuid, 97)
     `);
 
     await reauth();

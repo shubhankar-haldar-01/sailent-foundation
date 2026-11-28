@@ -291,7 +291,7 @@ function Gallery({ id }: { id: string }) {
       <Block title="Campaign card (open and completed)">
         <div className="grid gap-4 sm:grid-cols-2">
           <CampaignCard campaign={sample} />
-          <CampaignCard campaign={closed} showStatus />
+          <CampaignCard campaign={closed} />
         </div>
       </Block>
     </div>

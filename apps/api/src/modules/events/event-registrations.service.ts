@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import {
   and,
@@ -6,9 +6,11 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -17,15 +19,18 @@ import {
 
 import {
   donors,
+  eventPaymentOrders,
   eventRegistrations,
   events,
   notifications,
   otpCodes,
   type DatabaseClient,
+  type EventPaymentOrder,
 } from '@sailent/database';
 import {
   ATTENDANCE_OUTCOMES,
   SEAT_HOLDING_STATUSES,
+  gateWindow,
   isPassAdmitted,
   parsePassCode,
   passNumberFor,
@@ -42,7 +47,14 @@ import {
 import type { AuthenticatedActor } from '@sailent/types';
 
 import { DATABASE } from '../database/database.module.js';
-import { RazorpayClient } from '../donations/razorpay.client.js';
+import { RazorpayClient, type RazorpayPayment } from '../donations/razorpay.client.js';
+import {
+  PaymentOrderHandlers,
+  type CapturedOrderHandler,
+  type CapturedOrderOutcome,
+  type OrderReconciliation,
+} from '../donations/payment-order-handlers.js';
+import { PaymentMismatchException } from '../donations/payment-verification.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuditContext } from '../catalog/programs.service.js';
 import { QUEUE_NAMES, QueueService, jobKey } from '../queue/queue.service.js';
@@ -55,6 +67,7 @@ import {
 } from '../../common/exceptions.js';
 import { AppConfig } from '../../config/app.config.js';
 import { offsetFor, paginate } from '../../common/dto/pagination.dto.js';
+import { claimOtpAttempt } from '../../common/security/otp-attempts.js';
 import type {
   AttendanceInput,
   CheckInPassInput,
@@ -107,6 +120,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** How many bookings the gate lists when a lookup matches more than one. */
 const MAX_CANDIDATES = 10;
 
+/** Wrong guesses allowed on one event-registration code before a new one is needed. */
+const EVENT_OTP_MAX_ATTEMPTS = 5;
+
 /** What the gate is shown about a booking. */
 const GATE_REGISTRATION_COLUMNS = {
   id: eventRegistrations.id,
@@ -128,7 +144,11 @@ const GATE_REGISTRATION_COLUMNS = {
 export interface GateEvent {
   id: string;
   title: string;
+  /** Publication: the gate admits only to a published event (`gateWindow`). */
+  status: string;
   registrationStatus: string;
+  startDate: Date;
+  endDate: Date | null;
 }
 
 /** The least of a booking the gate's verdict reads. */
@@ -203,8 +223,43 @@ function rethrowPaymentReuse(error: unknown): never {
   throw error;
 }
 
+/** How long a guest's OTP verification lets them book (and order) afterwards. */
+const GUEST_VERIFICATION_WINDOW_MS = 15 * 60_000;
+
+/** A paid order younger than this is left to the browser and the webhook. */
+const ORDER_RECONCILE_AFTER_MS = 15 * 60_000;
+
+/** A paid order with nothing paid after this long is abandoned. */
+const ORDER_ABANDON_AFTER_MS = 24 * 60 * 60_000;
+
+/** Paid orders examined per reconciliation run. Oldest first. */
+const ORDER_RECONCILE_BATCH = 50;
+
+/**
+ * A refusal the booking rules made (full, closed, past the deadline, already
+ * booked): a 4xx. Anything else — the database or Razorpay unreachable — is
+ * not a reason to refund, and is left for a retry.
+ */
+function isRefusal(error: unknown): error is HttpException {
+  return error instanceof HttpException && error.getStatus() < 500;
+}
+
+/** The refusal for a guest whose email has not been verified by OTP. */
+function unverifiedEmail(): ValidationException {
+  return new ValidationException(
+    [
+      {
+        field: 'email',
+        code: 'unverified',
+        message: 'Please verify your email address with OTP before confirming registration.',
+      },
+    ],
+    'Email address must be verified with OTP.',
+  );
+}
+
 @Injectable()
-export class EventRegistrationsService {
+export class EventRegistrationsService implements OnModuleInit, CapturedOrderHandler {
   private readonly logger = new Logger(EventRegistrationsService.name);
 
   constructor(
@@ -213,7 +268,13 @@ export class EventRegistrationsService {
     private readonly queue: QueueService,
     private readonly config: AppConfig,
     private readonly razorpay: RazorpayClient,
+    private readonly orderHandlers: PaymentOrderHandlers,
   ) {}
+
+  /** Paid event orders are completed from Razorpay's confirmations (2026-11-27). */
+  onModuleInit(): void {
+    this.orderHandlers.register(this);
+  }
 
   // -------------------------------------------------------------------------
   // Public Event OTP: Request & Verify
@@ -342,7 +403,12 @@ export class EventRegistrationsService {
       );
     }
 
-    if (record.attempts >= 5) {
+    // The guess is claimed atomically BEFORE it is compared, so parallel
+    // guesses cannot exceed the limit (`claimOtpAttempt`, 2026-11-27).
+    if (
+      record.attempts >= EVENT_OTP_MAX_ATTEMPTS ||
+      !(await claimOtpAttempt(this.database.db, record.id, EVENT_OTP_MAX_ATTEMPTS))
+    ) {
       throw new RateLimitException('Too many attempts on this code. Please request a new code.');
     }
 
@@ -352,10 +418,7 @@ export class EventRegistrationsService {
       timingSafeEqual(presented, Buffer.from(record.codeHash));
 
     if (!matches) {
-      await this.database.db
-        .update(otpCodes)
-        .set({ attempts: record.attempts + 1 })
-        .where(eq(otpCodes.id, record.id));
+      // Already counted by the claim above.
       throw new UnauthenticatedException('Invalid verification code. Please check and try again.');
     }
 
@@ -430,31 +493,36 @@ export class EventRegistrationsService {
       throw new ConflictException(availability.reason);
     }
 
-    let email = input.email?.trim().toLowerCase();
-    if (donorId && !email) {
-      const [donor] = await this.database.db
-        .select({ email: donors.email })
-        .from(donors)
-        .where(eq(donors.id, donorId))
-        .limit(1);
-      email = donor?.email?.toLowerCase();
+    /*
+      WHO THE BOOKING IS FOR, resolved exactly as `register` resolves it and
+      RECORDED WITH THE ORDER (2026-11-27), so the server can complete the
+      booking from Razorpay's own confirmation when the guest's browser never
+      reports back. Anything `register` would refuse for after the payment —
+      no phone, an unverified guest email — is refused here, before it.
+    */
+    const who = await this.bookingDetails(donorId, input);
+    let emailVerifiedAt: Date | null = null;
+    if (!donorId) {
+      if (!(await this.guestEmailVerifiedRecently(who.email))) {
+        throw unverifiedEmail();
+      }
+      // Kept, so a guest who takes a while to pay is not refused afterwards.
+      emailVerifiedAt = new Date();
     }
 
-    if (email) {
-      const [existing] = await this.database.db
-        .select({ id: eventRegistrations.id, status: eventRegistrations.status })
-        .from(eventRegistrations)
-        .where(
-          and(
-            eq(eventRegistrations.eventId, eventId),
-            sql`lower(btrim(${eventRegistrations.email})) = ${email}`,
-          ),
-        )
-        .limit(1);
+    const [existing] = await this.database.db
+      .select({ id: eventRegistrations.id, status: eventRegistrations.status })
+      .from(eventRegistrations)
+      .where(
+        and(
+          eq(eventRegistrations.eventId, eventId),
+          sql`lower(btrim(${eventRegistrations.email})) = ${who.email}`,
+        ),
+      )
+      .limit(1);
 
-      if (existing && existing.status !== 'cancelled') {
-        throw new ConflictException('You are already registered for this event.');
-      }
+    if (existing && existing.status !== 'cancelled') {
+      throw new ConflictException('You are already registered for this event.');
     }
 
     const totalAmount = event.feeAmount * attendeeCount;
@@ -467,9 +535,26 @@ export class EventRegistrationsService {
         eventId,
         eventTitle: event.title.slice(0, 40),
         donorId: donorId ?? '',
-        email: email ?? '',
+        email: who.email,
         attendeeCount: String(attendeeCount),
       },
+    });
+
+    await this.database.db.insert(eventPaymentOrders).values({
+      providerOrderId: order.id,
+      eventId,
+      donorId,
+      email: who.email,
+      fullName: who.fullName,
+      phone: who.phone,
+      attendeeCount,
+      attendees: (input.attendees ?? [])
+        .slice(0, attendeeCount)
+        .map((attendee) => ({ fullName: attendee.fullName.trim() })),
+      functionName: input.functionName?.trim() || null,
+      amount: totalAmount,
+      currency: 'INR',
+      emailVerifiedAt,
     });
 
     return {
@@ -485,12 +570,15 @@ export class EventRegistrationsService {
   // Donor: register
   // -------------------------------------------------------------------------
 
-  async register(
-    eventId: string,
+  /**
+   * Who a booking is for: a donor's own details (the form may override name,
+   * email and phone), or a guest's, each required. One place, so the paid
+   * order (recorded before payment) and the booking can never disagree.
+   */
+  private async bookingDetails(
     donorId: string | null,
-    input: RegisterForEventInput,
-    context: AuditContext,
-  ) {
+    input: { email?: string; fullName?: string; phone?: string },
+  ): Promise<{ email: string; fullName: string; phone: string }> {
     let email: string;
     let fullName: string;
     let phone: string | null = null;
@@ -590,33 +678,75 @@ export class EventRegistrationsService {
       );
     }
 
-    if (!donorId) {
-      // For public guest registration: verify that OTP was validated within last 15 minutes
-      const [verified] = await this.database.db
-        .select({ id: otpCodes.id })
-        .from(otpCodes)
-        .where(
-          and(
-            eq(otpCodes.identifier, email),
-            eq(otpCodes.purpose, 'event_registration'),
-            isNotNull(otpCodes.consumedAt),
-            gt(otpCodes.consumedAt, new Date(Date.now() - 15 * 60_000)),
-          ),
-        )
-        .limit(1);
+    return { email, fullName, phone };
+  }
 
-      if (!verified) {
-        throw new ValidationException(
-          [
-            {
-              field: 'email',
-              code: 'unverified',
-              message: 'Please verify your email address with OTP before confirming registration.',
-            },
-          ],
-          'Email address must be verified with OTP.',
-        );
-      }
+  /** A guest's email, verified by OTP within the last 15 minutes. */
+  private async guestEmailVerifiedRecently(email: string): Promise<boolean> {
+    const [verified] = await this.database.db
+      .select({ id: otpCodes.id })
+      .from(otpCodes)
+      .where(
+        and(
+          eq(otpCodes.identifier, email),
+          eq(otpCodes.purpose, 'event_registration'),
+          isNotNull(otpCodes.consumedAt),
+          gt(otpCodes.consumedAt, new Date(Date.now() - GUEST_VERIFICATION_WINDOW_MS)),
+        ),
+      )
+      .limit(1);
+    return Boolean(verified);
+  }
+
+  /**
+   * A guest's email verified when THIS paid order was made — so a guest who
+   * took longer than the window to pay is not refused after paying.
+   */
+  private async guestEmailVerifiedByOrder(
+    eventId: string,
+    orderId: string | undefined,
+    email: string,
+  ): Promise<boolean> {
+    if (!orderId) return false;
+    const [order] = await this.database.db
+      .select({ id: eventPaymentOrders.id })
+      .from(eventPaymentOrders)
+      .where(
+        and(
+          eq(eventPaymentOrders.providerOrderId, orderId),
+          eq(eventPaymentOrders.eventId, eventId),
+          sql`lower(btrim(${eventPaymentOrders.email})) = ${email}`,
+          isNotNull(eventPaymentOrders.emailVerifiedAt),
+        ),
+      )
+      .limit(1);
+    return Boolean(order);
+  }
+
+  async register(
+    eventId: string,
+    donorId: string | null,
+    input: RegisterForEventInput,
+    context: AuditContext,
+    /**
+     * Server-side completion only (`handleCaptured`), never from a request:
+     *   trustedPayment       — the payment was fetched from Razorpay by the
+     *                          server, so there is no browser signature to check;
+     *   emailVerifiedByOrder — the guest's email was verified when the order
+     *                          was made.
+     */
+    options: { trustedPayment?: boolean; emailVerifiedByOrder?: boolean } = {},
+  ) {
+    const { email, fullName, phone } = await this.bookingDetails(donorId, input);
+
+    if (!donorId) {
+      // A guest proves the email is theirs: by a code verified within the last
+      // 15 minutes, or when the paid order they are completing was made.
+      const verified =
+        options.emailVerifiedByOrder ||
+        (await this.guestEmailVerifiedRecently(email)) ||
+        (await this.guestEmailVerifiedByOrder(eventId, input.razorpayOrderId, email));
+      if (!verified) throw unverifiedEmail();
     }
 
     // Multi-pass booking: up to 4 passes per registration.
@@ -726,7 +856,11 @@ export class EventRegistrationsService {
         }
 
         if (event.isPaid && event.feeAmount && event.feeAmount > 0) {
-          if (!input.razorpayOrderId || !input.razorpayPaymentId || !input.razorpaySignature) {
+          if (
+            !input.razorpayOrderId ||
+            !input.razorpayPaymentId ||
+            (!options.trustedPayment && !input.razorpaySignature)
+          ) {
             throw new ValidationException(
               [
                 {
@@ -739,18 +873,28 @@ export class EventRegistrationsService {
             );
           }
 
-          const validSignature = this.razorpay.verifyCheckoutSignature({
-            orderId: input.razorpayOrderId,
-            paymentId: input.razorpayPaymentId,
-            signature: input.razorpaySignature,
-          });
+          /*
+            The browser's signature proves the order and payment belong together.
+            A server-side completion has no signature: the payment was fetched
+            from Razorpay by the server, so its own `order_id` is checked instead.
+          */
+          if (!options.trustedPayment) {
+            const validSignature = this.razorpay.verifyCheckoutSignature({
+              orderId: input.razorpayOrderId,
+              paymentId: input.razorpayPaymentId,
+              signature: input.razorpaySignature!,
+            });
 
-          if (!validSignature) {
-            throw new ConflictException('Payment verification failed: invalid signature.');
+            if (!validSignature) {
+              throw new ConflictException('Payment verification failed: invalid signature.');
+            }
           }
 
           const expectedAmount = event.feeAmount * attendeeCount;
           const payment = await this.razorpay.fetchPayment(input.razorpayPaymentId);
+          if (options.trustedPayment && payment.order_id !== input.razorpayOrderId) {
+            throw new ConflictException('Payment verification failed: order mismatch.');
+          }
           if (payment.amount !== expectedAmount || payment.currency !== 'INR') {
             throw new ConflictException(
               'Payment verification failed: amount or currency mismatch.',
@@ -836,6 +980,22 @@ export class EventRegistrationsService {
           .set({ attendees: finalAttendees })
           .where(eq(eventRegistrations.id, registrationId));
 
+        // The paid order this booking completes, in the same transaction — so
+        // an order is never "registered" without its booking, nor the reverse.
+        // (Matches no row for an order made before migration 0040.)
+        if (input.razorpayOrderId) {
+          await tx
+            .update(eventPaymentOrders)
+            .set({
+              status: 'registered',
+              providerPaymentId: input.razorpayPaymentId ?? null,
+              registrationId,
+              reviewReason: null,
+              updatedAt: new Date(),
+            })
+            .where(eq(eventPaymentOrders.providerOrderId, input.razorpayOrderId));
+        }
+
         const seatsAfter = seatsHeld + attendeeCount;
         const nowFull = event.capacity !== null && seatsAfter >= event.capacity;
 
@@ -862,7 +1022,30 @@ export class EventRegistrationsService {
           functionName,
         };
       })
-      .catch(rethrowPaymentReuse);
+      .catch(rethrowPaymentReuse)
+      .catch(async (error: unknown) => {
+        /*
+          RAZORPAY'S CONFIRMATION MAY HAVE BEEN FIRST (2026-11-27).
+          `handleCaptured` books a paid order from the webhook, so the guest's
+          own browser can arrive to find the place already taken — by them.
+          It is then refused ("already registered", or "full" when theirs was
+          the last seat), which for the person who has just paid is false.
+          So a refused completion whose payment already holds this person's
+          live booking on this event returns that booking instead, once the
+          checkout signature proves the caller made the payment.
+        */
+        if (
+          error instanceof ConflictException &&
+          input.razorpayPaymentId &&
+          !options.trustedPayment
+        ) {
+          const booked = await this.bookedWithThisPayment(eventId, donorId, email, input);
+          if (booked) return { alreadyBooked: booked };
+        }
+        throw error;
+      });
+
+    if ('alreadyBooked' in outcome) return outcome.alreadyBooked;
 
     await this.audit.record({
       actorType: donorId ? 'donor' : 'system',
@@ -921,6 +1104,91 @@ export class EventRegistrationsService {
       status: 'registered' as const,
       registeredAt: new Date().toISOString(),
       reinstated: outcome.reinstated,
+    };
+  }
+
+  /**
+   * The live booking this very payment already holds for this person on this
+   * event, in `register`'s own reply shape, or null.
+   *
+   * Only for a caller whose checkout signature proves they made the payment:
+   * a payment id alone is not proof, and the booking carries the passes.
+   * Someone else's email or account, another event, or a cancelled booking is
+   * null — and the caller gets the refusal they were already getting.
+   */
+  private async bookedWithThisPayment(
+    eventId: string,
+    donorId: string | null,
+    email: string,
+    input: RegisterForEventInput,
+  ) {
+    if (!input.razorpayOrderId || !input.razorpayPaymentId || !input.razorpaySignature) {
+      return null;
+    }
+    const signed = this.razorpay.verifyCheckoutSignature({
+      orderId: input.razorpayOrderId,
+      paymentId: input.razorpayPaymentId,
+      signature: input.razorpaySignature,
+    });
+    if (!signed) return null;
+
+    const [row] = await this.database.db
+      .select({
+        id: eventRegistrations.id,
+        eventId: eventRegistrations.eventId,
+        donorId: eventRegistrations.donorId,
+        email: eventRegistrations.email,
+        fullName: eventRegistrations.fullName,
+        phone: eventRegistrations.phone,
+        attendeeCount: eventRegistrations.attendeeCount,
+        functionName: eventRegistrations.functionName,
+        attendees: eventRegistrations.attendees,
+        status: eventRegistrations.status,
+        registeredAt: eventRegistrations.registeredAt,
+        eventTitle: events.title,
+        eventSlug: events.slug,
+        startDate: events.startDate,
+        venueName: events.venueName,
+        city: events.city,
+      })
+      .from(eventRegistrations)
+      .innerJoin(events, eq(events.id, eventRegistrations.eventId))
+      .where(
+        and(
+          eq(eventRegistrations.paymentId, input.razorpayPaymentId),
+          eq(eventRegistrations.eventId, eventId),
+        ),
+      )
+      .limit(1);
+
+    if (!row || row.status === 'cancelled') return null;
+    if (row.email.trim().toLowerCase() !== email) return null;
+    if ((row.donorId ?? null) !== (donorId ?? null)) return null;
+
+    const passNumber = passNumberFor(row.id);
+    if (donorId) {
+      const reg = await this.myRegistration(eventId, donorId);
+      return { ...reg, passNumber, functionName: row.functionName, attendees: row.attendees };
+    }
+    return {
+      id: row.id,
+      registrationId: row.id,
+      passNumber,
+      eventId: row.eventId,
+      eventTitle: row.eventTitle,
+      eventSlug: row.eventSlug,
+      startDate: row.startDate,
+      venueName: row.venueName,
+      city: row.city,
+      fullName: row.fullName,
+      email: row.email,
+      phone: row.phone,
+      attendeeCount: row.attendeeCount,
+      functionName: row.functionName,
+      attendees: row.attendees,
+      status: row.status,
+      registeredAt: row.registeredAt.toISOString(),
+      reinstated: false,
     };
   }
 
@@ -1073,6 +1341,16 @@ export class EventRegistrationsService {
 
       if (!event || event.deletedAt) throw new NotFoundException('Event');
 
+      /*
+        THE BOOKING IS LOCKED TOO (2026-11-27), not only the event.
+
+        The gate's `checkInPass` locks the booking row, not the event. Without
+        this lock a cancel read "registered", the gate admitted the person and
+        committed, and the cancel's update then overwrote "attended" with
+        "cancelled" and freed a seat somebody was standing in. Locked here, the
+        cancel waits for the gate, re-reads "attended", and is refused below.
+        The order is the one `register` uses — event, then booking.
+      */
       const [registration] = await tx
         .select({
           id: eventRegistrations.id,
@@ -1088,6 +1366,7 @@ export class EventRegistrationsService {
             eq(eventRegistrations.donorId, donorId),
           ),
         )
+        .for('update')
         .limit(1);
 
       if (!registration) throw new NotFoundException('Registration');
@@ -1189,6 +1468,10 @@ export class EventRegistrationsService {
 
     if (!event) throw new NotFoundException('Event');
 
+    // Taken BEFORE the read, from the same clock that stamps `updated_at`, so a
+    // change committed while this runs is picked up by the next poll.
+    const asOf = new Date();
+
     const filters: SQL[] = [eq(eventRegistrations.eventId, eventId)];
     if (query.status && query.status !== 'all') {
       filters.push(eq(eventRegistrations.status, query.status));
@@ -1197,6 +1480,9 @@ export class EventRegistrationsService {
       // with `?status=cancelled`, but an organiser printing a register should
       // not have to filter them out by eye on the morning of the event.
       filters.push(sql`${eventRegistrations.status} <> 'cancelled'`);
+    }
+    if (query.updatedSince) {
+      filters.push(gte(eventRegistrations.updatedAt, query.updatedSince));
     }
 
     const where = and(...filters);
@@ -1218,6 +1504,7 @@ export class EventRegistrationsService {
           registeredAt: eventRegistrations.registeredAt,
           attendedAt: eventRegistrations.attendedAt,
           cancellationReason: eventRegistrations.cancellationReason,
+          updatedAt: eventRegistrations.updatedAt,
         })
         .from(eventRegistrations)
         .where(where)
@@ -1230,7 +1517,11 @@ export class EventRegistrationsService {
         .where(where),
     ]);
 
-    return { event, ...paginate(items, query.page, query.limit, count?.value ?? 0) };
+    return {
+      event,
+      asOf: asOf.toISOString(),
+      ...paginate(items, query.page, query.limit, count?.value ?? 0),
+    };
   }
 
   /**
@@ -1282,6 +1573,13 @@ export class EventRegistrationsService {
     }
 
     const marked = await this.database.db.transaction(async (tx) => {
+      /*
+        LOCKED BEFORE READING (2026-11-27). The sheet rewrites each booking's
+        whole pass list from what it reads; read unlocked, a gate admission
+        committed in between was overwritten with the sheet's own time. Locked
+        in id order, so two sheets touching the same bookings queue rather
+        than deadlock.
+      */
       const rows = await tx
         .select({
           id: eventRegistrations.id,
@@ -1290,7 +1588,9 @@ export class EventRegistrationsService {
           attendees: eventRegistrations.attendees,
         })
         .from(eventRegistrations)
-        .where(and(eq(eventRegistrations.eventId, eventId), inArray(eventRegistrations.id, ids)));
+        .where(and(eq(eventRegistrations.eventId, eventId), inArray(eventRegistrations.id, ids)))
+        .orderBy(asc(eventRegistrations.id))
+        .for('update');
 
       const rowsById = new Map(rows.map((row) => [row.id, row]));
       const known = new Map(rows.map((row) => [row.id, row.status as AttendeeStatus]));
@@ -1384,6 +1684,7 @@ export class EventRegistrationsService {
       .select({
         id: events.id,
         title: events.title,
+        status: events.status,
         startDate: events.startDate,
         endDate: events.endDate,
         venueName: events.venueName,
@@ -1615,6 +1916,36 @@ export class EventRegistrationsService {
       };
     }
 
+    /*
+      THE ADMISSION WINDOW (owner, 2026-11-28): from two hours before the
+      start until the end of the day the event ends, India time; published and
+      not completed (`gateWindow`, @sailent/validation). The booking is still
+      shown — staff may look someone up after the event — but nobody can be
+      admitted, and check-in refuses with the same words.
+    */
+    const admission = gateWindow({
+      status: event.status,
+      lifecycle: event.registrationStatus,
+      startDate: event.startDate,
+      endDate: event.endDate,
+    });
+    if (!admission.open) {
+      // "Did they come?" is the likeliest question after an event: say so.
+      const admitted = matchedAttendee?.admitted
+        ? ` ${matchedAttendee.fullName} was admitted${admissionTime(
+            matchedAttendee.checkedInAt ?? row.attendedAt,
+          )}.`
+        : !matchedAttendee && allAttendees.length > 0 && allAttendees.every((pass) => pass.admitted)
+          ? ' Everyone on this booking was admitted.'
+          : '';
+      return {
+        ...base,
+        valid: false,
+        status: 'gate_closed' as const,
+        message: `${admission.message}${admitted}`,
+      };
+    }
+
     if (matchedAttendee?.admitted) {
       return {
         ...base,
@@ -1667,7 +1998,13 @@ export class EventRegistrationsService {
   ) {
     const outcome = await this.database.db.transaction(async (tx) => {
       const [event] = await tx
-        .select({ id: events.id, lifecycle: events.registrationStatus })
+        .select({
+          id: events.id,
+          status: events.status,
+          lifecycle: events.registrationStatus,
+          startDate: events.startDate,
+          endDate: events.endDate,
+        })
         .from(events)
         .where(and(eq(events.id, eventId), isNull(events.deletedAt)))
         .limit(1);
@@ -1676,6 +2013,9 @@ export class EventRegistrationsService {
       if (event.lifecycle === 'cancelled') {
         throw new ConflictException('This event has been cancelled, so nobody can be admitted.');
       }
+      // The admission window (owner, 2026-11-28), as verify-pass reads it.
+      const admission = gateWindow(event);
+      if (!admission.open) throw new ConflictException(admission.message);
 
       const [registration] = await tx
         .select()
@@ -1761,6 +2101,186 @@ export class EventRegistrationsService {
             outcome.target.checkedInAt ?? outcome.registration.attendedAt,
           )}.`,
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // Paid orders the browser never completed (owner, 2026-11-27)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Complete a paid event booking from Razorpay's own confirmation.
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * "BOOK IT, ELSE FLAG FOR REFUND" (owner's decision). Called by the webhook
+   * and by reconciliation for an order that is not a donation, with a payment
+   * the caller fetched from Razorpay itself.
+   *
+   *   • not one of ours                → null (someone else's order)
+   *   • already booked                 → 'already' (the browser got there)
+   *   • payment does not match order   → flagged, PaymentMismatchException
+   *   • booked now                     → 'booked', through `register()` itself —
+   *                                      the event lock, capacity, deadline,
+   *                                      one booking per person and per payment
+   *   • the rules refuse (full, closed) → flagged `needs_review` with the reason,
+   *                                      PaymentMismatchException: the webhook
+   *                                      stores it for a person, who refunds.
+   *                                      No money moves without a person.
+   *   • anything else (database down)  → rethrown, so it is retried.
+   * ══════════════════════════════════════════════════════════════════════════
+   */
+  async handleCaptured(
+    orderId: string,
+    payment: RazorpayPayment,
+  ): Promise<CapturedOrderOutcome | null> {
+    const [order] = await this.database.db
+      .select()
+      .from(eventPaymentOrders)
+      .where(eq(eventPaymentOrders.providerOrderId, orderId))
+      .limit(1);
+
+    if (!order) return null;
+    if (order.status === 'registered') return 'already';
+    if (await this.markBookedIfPaid(order, payment.id)) return 'already';
+
+    if (
+      payment.order_id !== orderId ||
+      payment.currency !== order.currency ||
+      payment.amount !== order.amount ||
+      (payment.status !== 'captured' && payment.status !== 'authorized')
+    ) {
+      const reason = `The payment does not match the order (₹${(payment.amount / 100).toFixed(2)} ${payment.currency}, ${payment.status}; expected ₹${(order.amount / 100).toFixed(2)}).`;
+      await this.flagOrder(order, payment.id, reason);
+      throw new PaymentMismatchException(
+        `Event payment ${payment.id} on order ${orderId}: ${reason}`,
+      );
+    }
+
+    try {
+      await this.register(
+        order.eventId,
+        order.donorId,
+        {
+          email: order.email,
+          fullName: order.fullName,
+          phone: order.phone ?? undefined,
+          attendeeCount: order.attendeeCount,
+          functionName: order.functionName ?? undefined,
+          attendees: order.attendees.length > 0 ? order.attendees : undefined,
+          razorpayOrderId: orderId,
+          razorpayPaymentId: payment.id,
+        },
+        {},
+        { trustedPayment: true, emailVerifiedByOrder: Boolean(order.emailVerifiedAt) },
+      );
+      this.logger.log(`Booked paid event order ${orderId} from Razorpay's confirmation`);
+      return 'booked';
+    } catch (error) {
+      // The browser may have booked it while this ran: then it is done.
+      if (await this.markBookedIfPaid(order, payment.id)) return 'already';
+      if (!isRefusal(error)) throw error;
+
+      const reason = error.message;
+      await this.flagOrder(order, payment.id, reason);
+      throw new PaymentMismatchException(
+        `Event payment ${payment.id} on order ${orderId} could not be booked: ${reason} ` +
+          `Refund it from the Razorpay dashboard.`,
+      );
+    }
+  }
+
+  /**
+   * Paid orders still waiting: booked from Razorpay's record when a payment is
+   * there (the webhook was lost too), flagged when it cannot be honoured, and
+   * abandoned after a day with nothing paid. Called by payment reconciliation.
+   */
+  async reconcileWaiting(now: Date): Promise<OrderReconciliation> {
+    const result: OrderReconciliation = { checked: 0, booked: 0, flagged: 0, abandoned: 0 };
+    const waiting = await this.database.db
+      .select()
+      .from(eventPaymentOrders)
+      .where(
+        and(
+          eq(eventPaymentOrders.status, 'created'),
+          lt(eventPaymentOrders.createdAt, new Date(now.getTime() - ORDER_RECONCILE_AFTER_MS)),
+        ),
+      )
+      .orderBy(asc(eventPaymentOrders.createdAt))
+      .limit(ORDER_RECONCILE_BATCH);
+
+    for (const order of waiting) {
+      result.checked += 1;
+      try {
+        const paid = await this.razorpay.fetchOrderPayments(order.providerOrderId);
+        const payment =
+          paid.find((entry) => entry.status === 'captured') ??
+          paid.find((entry) => entry.status === 'authorized');
+        if (payment) {
+          if ((await this.handleCaptured(order.providerOrderId, payment)) === 'booked') {
+            result.booked += 1;
+          }
+          continue;
+        }
+        if (order.createdAt.getTime() < now.getTime() - ORDER_ABANDON_AFTER_MS) {
+          await this.database.db
+            .update(eventPaymentOrders)
+            .set({ status: 'abandoned', updatedAt: now })
+            .where(
+              and(eq(eventPaymentOrders.id, order.id), eq(eventPaymentOrders.status, 'created')),
+            );
+          result.abandoned += 1;
+        }
+      } catch (error) {
+        if (error instanceof PaymentMismatchException) {
+          result.flagged += 1;
+          continue;
+        }
+        this.logger.error(
+          `Reconciliation of paid event order ${order.providerOrderId} failed: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
+    }
+
+    return result;
+  }
+
+  /** If a booking already holds this payment, mark its order done. */
+  private async markBookedIfPaid(order: EventPaymentOrder, paymentId: string): Promise<boolean> {
+    const [booked] = await this.database.db
+      .select({ id: eventRegistrations.id })
+      .from(eventRegistrations)
+      .where(eq(eventRegistrations.paymentId, paymentId))
+      .limit(1);
+    if (!booked) return false;
+
+    await this.database.db
+      .update(eventPaymentOrders)
+      .set({
+        status: 'registered',
+        providerPaymentId: paymentId,
+        registrationId: booked.id,
+        reviewReason: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(eventPaymentOrders.id, order.id));
+    return true;
+  }
+
+  /** Paid, but not bookable: for a person to refund (Admin → Payment exceptions). */
+  private async flagOrder(order: EventPaymentOrder, paymentId: string, reason: string) {
+    await this.database.db
+      .update(eventPaymentOrders)
+      .set({
+        status: 'needs_review',
+        providerPaymentId: paymentId,
+        reviewReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(eq(eventPaymentOrders.id, order.id));
+    this.logger.error(
+      `Paid event order ${order.providerOrderId} needs a refund decision: ${reason}`,
+    );
   }
 
   /**

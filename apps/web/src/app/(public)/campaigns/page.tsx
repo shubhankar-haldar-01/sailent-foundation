@@ -191,7 +191,6 @@ async function CampaignDiscovery({ query }: { query: ListingQuery }) {
                       campaign={campaign}
                       className="w-full"
                       // Every view, so a card's state is always on the card.
-                      showStatus
                       save={{
                         signedIn: viewer.signedIn,
                         saved: viewer.savedIds.includes(campaign.id),

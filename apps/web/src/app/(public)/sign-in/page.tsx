@@ -1,11 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { UserRound } from 'lucide-react';
 
-import { cn } from '@sailent/ui';
-
-import { AuthBrand, AuthShell, OrDivider } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { DonorSignInForm } from '@/components/dashboard/sign-in-form';
 import { currentDonor } from '@/lib/auth/donor-session';
 import { buildMetadata } from '@/lib/seo/metadata';
@@ -21,7 +18,8 @@ export const metadata: Metadata = buildMetadata({
 });
 
 /**
- * Donor sign-in, laid out to the owner's login design (2026-10-08).
+ * Donor sign-in: the two-step card (owner, 2026-11-23), replacing the
+ * photograph layout of 2026-10-08. The wording is the owner's, unchanged.
  *
  * Separate from `/admin/login`, and deliberately not linked to it. They are
  * different audiences with different credentials — staff sign in with a
@@ -46,31 +44,32 @@ export default async function SignInPage({
   if (await currentDonor()) redirect(next ?? '/dashboard');
 
   return (
-    <AuthShell>
-      <AuthBrand />
-      <h1
-        className={cn(
-          'font-display font-semibold',
-          'text-foreground mt-4 text-[clamp(1.625rem,1.3rem+1vw,1.875rem)] leading-tight tracking-[-0.025em]',
-        )}
-      >
-        Login to continue
-      </h1>
-      <p className="text-muted-foreground mt-1 text-[0.875rem] leading-relaxed">
-        Enter your email address and OTP to access your account.
-      </p>
-
-      <DonorSignInForm next={next} />
-
-      <OrDivider className="mt-3" />
-      <Link
-        href="/sign-up"
-        className="border-primary/60 bg-primary-soft/60 focus-visible:outline-ring hover:bg-primary-soft hover:border-primary mt-3 flex min-h-11 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl border-[1.5px] px-4 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        <UserRound aria-hidden="true" className="text-primary size-5 shrink-0" strokeWidth={1.8} />
-        <span className="text-foreground text-[0.9375rem]">Don&rsquo;t have an account?</span>
-        <span className="text-primary text-base font-semibold">Sign up</span>
-      </Link>
+    <AuthShell
+      footer={
+        <>
+          Don&rsquo;t have an account?{' '}
+          <Link
+            href="/sign-up"
+            className="text-primary focus-visible:outline-ring rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Sign up
+          </Link>
+        </>
+      }
+    >
+      <DonorSignInForm
+        next={next}
+        header={
+          <>
+            <h1 className="text-foreground text-[1.625rem] font-semibold leading-tight tracking-[-0.025em]">
+              Login to continue
+            </h1>
+            <p className="text-muted-foreground mt-2 text-[0.9375rem] leading-relaxed">
+              Enter your email address and OTP to access your account.
+            </p>
+          </>
+        }
+      />
     </AuthShell>
   );
 }

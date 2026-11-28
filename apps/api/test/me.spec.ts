@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { sql } from 'drizzle-orm';
@@ -355,7 +355,150 @@ describe('Donor account (integration)', () => {
   });
 
   // =========================================================================
+  /**
+   * The donor's own copy of a receipt as a PDF (owner, 2026-11-23): the
+   * emailed document — payment id, address, masked PAN — behind the donor's
+   * session and the same ownership filter as the receipt itself.
+   */
+  describe('the donor’s own receipt PDF', () => {
+    const pdfUrl = (donationId: string) => `${PREFIX}/me/donations/${donationId}/receipt/pdf`;
+    const binary = (res: NodeJS.ReadableStream, done: (error: null, body: Buffer) => void) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => done(null, Buffer.concat(chunks)));
+    };
+    /** Every drawn string, as the hex pdf-lib writes it, upper-case. */
+    const drawnText = (pdf: Buffer) => {
+      const raw = pdf.toString('latin1');
+      let text = '';
+      for (const match of raw.matchAll(/stream\r?\n/g)) {
+        const start = match.index + match[0].length;
+        try {
+          text += inflateSync(pdf.subarray(start, raw.indexOf('endstream', start))).toString(
+            'latin1',
+          );
+        } catch {
+          // Not a compressed content stream.
+        }
+      }
+      return text.toUpperCase();
+    };
+    const hex = (value: string) =>
+      Buffer.from(value.replace(/•/g, '\x95'), 'latin1').toString('hex').toUpperCase();
+
+    it('refuses a signed-out request and a staff token', async () => {
+      expect((await request(server).get(pdfUrl(alice.donationId))).status).toBe(401);
+      expect(
+        (await request(server).get(pdfUrl(alice.donationId)).set(auth(staffToken))).status,
+      ).toBe(401);
+    });
+
+    it('returns 404 for another donor’s receipt', async () => {
+      const response = await request(server).get(pdfUrl(bob.donationId)).set(auth(alice.token));
+      expect(response.status).toBe(404);
+    });
+
+    it('gives a donor their own copy — address and PAN masked — as a download', async () => {
+      // A receipt issued since 0038 carries the snapshot this copy prints.
+      await db().execute(sql`
+        UPDATE receipts
+           SET organisation_snapshot = '{"name":"Sailent Foundation"}'::jsonb,
+               donor_address = '14 Lake Road, Pune 411001, Maharashtra',
+               donor_pan_masked = 'ABCDE••••F',
+               payment_mode = 'UPI',
+               payment_reference = 'pay_MESPEC123'
+         WHERE donation_id = ${alice.donationId}::uuid
+      `);
+
+      const response = await request(server)
+        .get(pdfUrl(alice.donationId))
+        .set(auth(alice.token))
+        .buffer(true)
+        .parse(binary);
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toBe('application/pdf');
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.headers['content-disposition']).toBe(
+        `attachment; filename="Donation-receipt-SFL-TEST-${ALICE.phone.slice(-5)}.pdf"`,
+      );
+      const text = drawnText(response.body as Buffer);
+      expect(text).toContain(hex('ABCDE••••F'));
+      expect(text).toContain(hex('14 Lake Road, Pune 411001,'));
+      expect(text).toContain(hex('pay_MESPEC123'));
+      expect(text).toContain(hex('UPI'));
+    });
+
+    it('answers the receipt with its organisation and the masked PAN only', async () => {
+      const response = await request(server)
+        .get(`${PREFIX}/me/donations/${alice.donationId}/receipt`)
+        .set(auth(alice.token))
+        .expect(200);
+      const receipt = (
+        response.body as Envelope<{
+          organisation: { name: string };
+          donorPanMasked: string | null;
+          donorAddress: string | null;
+          paymentMode: string | null;
+        }>
+      ).data!;
+
+      expect(receipt.organisation.name).toBe('Sailent Foundation');
+      expect(receipt.donorPanMasked).toBe('ABCDE••••F');
+      expect(receipt.paymentMode).toBe('UPI');
+      expect(response.body).not.toHaveProperty('data.organisationSnapshot');
+      expect(JSON.stringify(response.body)).not.toMatch(/ABCDE\d/);
+    });
+  });
+
   describe('what a donor may change about themselves', () => {
+    /*
+      TEN WRONG GUESSES AT ONCE on an email-change code (2026-11-27). Each guess
+      claims its attempt in one statement before the code is compared
+      (`claimOtpAttempt`), so guesses sent together cannot beat the limit.
+    */
+    it('judges at most five of ten email-change codes guessed at once, then refuses even the right one', async () => {
+      // One listening socket: supertest binds an unbound server per request,
+      // and ten binds at once reset connections before the app sees them.
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+
+      const newEmail = `alice-new-${Date.now().toString(36)}@example.test`;
+      const identifier = `email_change:${alice.donorId}:${newEmail}`;
+      await db().execute(sql`
+        INSERT INTO otp_codes (identifier, purpose, code_hash, expires_at)
+        VALUES (${identifier}, 'email_change',
+                ${createHash('sha256').update('424242').digest('hex')},
+                now() + interval '10 minutes')
+      `);
+
+      try {
+        const guesses = await Promise.all(
+          Array.from({ length: 10 }, (_, index) =>
+            request(server)
+              .post(`${PREFIX}/me/email/verify`)
+              .set(auth(alice.token))
+              .send({ email: newEmail, code: String(100000 + index) }),
+          ),
+        );
+
+        expect(guesses.every((response) => [401, 429].includes(response.status))).toBe(true);
+        expect(guesses.filter((response) => response.status === 401).length).toBeLessThanOrEqual(5);
+        const stored = await db().execute(sql`
+          SELECT attempts FROM otp_codes WHERE identifier = ${identifier}
+        `);
+        expect(Number(stored.rows![0]!.attempts)).toBe(5);
+
+        const right = await request(server)
+          .post(`${PREFIX}/me/email/verify`)
+          .set(auth(alice.token))
+          .send({ email: newEmail, code: '424242' });
+        expect(right.status).toBe(429);
+      } finally {
+        await db().execute(sql`DELETE FROM otp_codes WHERE identifier = ${identifier}`);
+      }
+    });
+
     it('updates the fields that are theirs', async () => {
       const response = await request(server)
         .patch(`${PREFIX}/me`)
@@ -390,6 +533,18 @@ describe('Donor account (integration)', () => {
      * the schema the constraint still catches it — as a 500 from Postgres,
      * several layers below anything that could explain it to the donor.
      */
+    it('refuses a PAN that is not one, naming the field', async () => {
+      const response = await request(server)
+        .patch(`${PREFIX}/me`)
+        .set(auth(bob.token))
+        .send({ taxIdType: 'pan', taxIdNumber: 'ABCDE12345' });
+
+      expect(response.status).toBe(422);
+      expect(JSON.stringify(response.body)).toContain('taxIdNumber');
+      const profile = await request(server).get(`${PREFIX}/me`).set(auth(bob.token)).expect(200);
+      expect((profile.body as Envelope<{ hasTaxId: boolean }>).data!.hasTaxId).toBe(false);
+    });
+
     it('refuses a tax id with no type, in words rather than as a 500', async () => {
       const response = await request(server)
         .patch(`${PREFIX}/me`)

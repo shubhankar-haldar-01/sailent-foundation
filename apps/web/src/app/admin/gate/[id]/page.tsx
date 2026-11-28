@@ -40,18 +40,34 @@ export default async function GateEventKioskPage({ params }: { params: Promise<{
     desk with an empty guest list. The page cap only stops a runaway loop.
   */
   const initialRegistrations: AdminEventRegistration[] = [];
+  // When the server read the list (the first page's time): the desk's 5-second
+  // catch-up asks for what changed after it. Null when the list did not load —
+  // the desk then loads it all itself on its first round.
+  let initialAsOf: string | null = null;
   try {
+    let firstAsOf: string | null = null;
     for (let page = 1; page <= 50; page += 1) {
-      const regRes = await adminFetch<Paginated<AdminEventRegistration>>(
+      const regRes = await adminFetch<Paginated<AdminEventRegistration> & { asOf?: string }>(
         `admin/events/${id}/registrations`,
         { query: { status: 'all', limit: 100, page } },
       );
+      firstAsOf ??= regRes.asOf ?? null;
       initialRegistrations.push(...(regRes.items ?? []));
       if (!regRes.pagination?.hasNext) break;
     }
+    initialAsOf = firstAsOf;
   } catch {
-    // The scanner still works without the list; the desk shows what loaded.
+    // The scanner still works without the list; the desk shows what loaded,
+    // and its catch-up fills in the rest.
   }
 
-  return <GateKioskView event={event} initialRegistrations={initialRegistrations} />;
+  return (
+    // Keyed by event: moving straight to another event's desk starts a fresh desk.
+    <GateKioskView
+      key={event.id}
+      event={event}
+      initialRegistrations={initialRegistrations}
+      initialAsOf={initialAsOf}
+    />
+  );
 }

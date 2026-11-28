@@ -40,6 +40,19 @@ export interface StuckDonation {
   overdue: boolean;
 }
 
+/** A paid event order that could not be booked: a person refunds it (2026-11-27). */
+export interface EventPaymentToReview {
+  id: string;
+  eventTitle: string | null;
+  /** Paise. */
+  amount: number;
+  providerOrderId: string;
+  providerPaymentId: string | null;
+  /** Why the booking was refused, or how the payment disagreed with the order. */
+  reason: string | null;
+  flaggedAt: string;
+}
+
 /**
  * Payment exceptions, for the Finance → Payment exceptions page (Phase 11).
  *
@@ -172,6 +185,40 @@ export class PaymentExceptionsService {
       `)
     ).rows ?? [{ cancelled: 0 }];
 
+    /*
+      PAID EVENT ORDERS THAT COULD NOT BE BOOKED (2026-11-27): the guest paid,
+      and the booking was refused (full, closed, past the deadline) or the
+      payment did not match. A person refunds them from the Razorpay dashboard
+      by payment id — Razorpay holds the payer's contact, so the guest's email
+      and phone are not repeated here.
+    */
+    const flagged = await this.database.db.execute<{
+      id: string;
+      provider_order_id: string;
+      provider_payment_id: string | null;
+      amount: string | number;
+      review_reason: string | null;
+      updated_at: string | Date;
+      event_title: string | null;
+    }>(sql`
+      SELECT o.id, o.provider_order_id, o.provider_payment_id, o.amount, o.review_reason,
+             o.updated_at, e.title AS event_title
+        FROM event_payment_orders o
+        LEFT JOIN events e ON e.id = o.event_id
+       WHERE o.status = 'needs_review'
+       ORDER BY o.updated_at DESC
+       LIMIT ${LIST_LIMIT}
+    `);
+    const eventPayments: EventPaymentToReview[] = (flagged.rows ?? []).map((row) => ({
+      id: row.id,
+      eventTitle: row.event_title,
+      amount: Number(row.amount),
+      providerOrderId: row.provider_order_id,
+      providerPaymentId: row.provider_payment_id,
+      reason: row.review_reason,
+      flaggedAt: new Date(row.updated_at).toISOString(),
+    }));
+
     return {
       generatedAt: now.toISOString(),
       thresholds: {
@@ -190,9 +237,11 @@ export class PaymentExceptionsService {
         stuckDonations: stuckDonations.length,
         overdueDonations: stuckDonations.filter((item) => item.overdue).length,
         cancelledLast7Days: Number(counts?.cancelled ?? 0),
+        eventPaymentsToRefund: eventPayments.length,
       },
       webhooks: webhookExceptions,
       stuckDonations,
+      eventPayments,
     };
   }
 }

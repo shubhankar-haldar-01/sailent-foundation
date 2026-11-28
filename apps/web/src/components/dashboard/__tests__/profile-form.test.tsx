@@ -49,4 +49,31 @@ describe('ProfileForm', () => {
     expect(trigger).toBeDefined();
     expect(trigger.textContent).toContain('Select state');
   });
+
+  /*
+    The PAN, back on the profile (owner, 2026-11-23): optional, never pre-filled
+    (the number on file is shown masked only), and removable.
+  */
+  describe('the PAN', () => {
+    it('is optional and never pre-filled, with the number on file shown masked', () => {
+      render(<ProfileForm profile={mockProfile} />);
+
+      const field = screen.getByLabelText('Replace it with') as HTMLInputElement;
+      expect(field).not.toBeRequired();
+      expect(field.value).toBe('');
+      expect(field).toHaveAttribute('autocomplete', 'off');
+      expect(screen.getByText('XXXXXX234F')).toBeVisible();
+      expect(screen.getByLabelText('Remove my PAN')).not.toBeChecked();
+    });
+
+    it('asks for a PAN, with nothing to remove, when none is on file', () => {
+      render(
+        <ProfileForm profile={{ ...mockProfile, hasTaxId: false, taxIdNumberMasked: null }} />,
+      );
+
+      expect(screen.getByLabelText('Your PAN')).toHaveValue('');
+      expect(screen.queryByLabelText('Remove my PAN')).toBeNull();
+      expect(screen.queryByText(/on file/i)).toBeNull();
+    });
+  });
 });

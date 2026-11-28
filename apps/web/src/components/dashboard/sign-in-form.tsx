@@ -6,6 +6,7 @@ import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 
 import { Button, Input, Label, cn } from '@sailent/ui';
 
+import { AuthSteps } from '@/components/auth/auth-steps';
 import {
   requestSignInCode,
   verifySignInCode,
@@ -15,9 +16,14 @@ import {
 /** How long "Resend OTP" (and "Send OTP" again) waits after a code is sent. */
 const RESEND_SECONDS = 30;
 
+/** The card's two steps, as the step indicator names them. */
+const SIGN_IN_STEPS = ['Email', 'OTP'] as const;
+
 /**
- * Donor sign-in: an email address and the one-time code sent to it, both on
- * one screen, as the owner's login design (2026-10-08) lays them out.
+ * Donor sign-in: an email address and the one-time code sent to it, in one
+ * card headed by the two steps — Email, then OTP — that fill as the donor
+ * moves on (the owner's two-step card, 2026-11-23). The page's heading sits
+ * under the steps, passed in as `header`.
  *
  * ══════════════════════════════════════════════════════════════════════════
  * NO PASSWORD EXISTS (decision A8). Donors authenticate with a six-digit code
@@ -37,7 +43,7 @@ const RESEND_SECONDS = 30;
  * are controlled, so React's reset of a form after its action never wipes what
  * somebody typed.
  */
-export function DonorSignInForm({ next }: { next?: string }) {
+export function DonorSignInForm({ next, header }: { next?: string; header?: React.ReactNode }) {
   const [requestState, requestAction, requesting] = useActionState<DonorSignInState, FormData>(
     requestSignInCode,
     {},
@@ -63,7 +69,14 @@ export function DonorSignInForm({ next }: { next?: string }) {
   /** Set when a code has just been sent: focus the code field once it is on screen. */
   const focusCodeRef = React.useRef(false);
 
-  const sentTo = requestState.sent ? requestState.email : undefined;
+  /*
+    The address the last code went to. Kept when a later "Resend OTP" is
+    refused (too many requests), so the code step — and the code already
+    emailed, valid for 10 minutes — stays usable instead of vanishing. Cleared
+    only when the donor chooses a different address.
+  */
+  const [lastSentTo, setLastSentTo] = React.useState<string | undefined>();
+  const sentTo = requestState.sent ? requestState.email : lastSentTo;
   const onCodeStep = Boolean(sentTo) && !changingEmail;
   /** The address the code form signs in with: the one a code went to, or the one being typed. */
   const signInEmail = onCodeStep ? (sentTo ?? '') : email;
@@ -79,6 +92,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
   React.useEffect(() => {
     setChangingEmail(false);
     if (!requestState.sent || !requestState.email || requestState.error) return;
+    setLastSentTo(requestState.email);
     setEmail(requestState.email);
     setCode('');
     setLocalError(null);
@@ -87,11 +101,18 @@ export function DonorSignInForm({ next }: { next?: string }) {
     focusCodeRef.current = true;
   }, [requestState]);
 
-  // The code field exists only on the code step, so focus it once that renders.
+  // The code field exists only on the code step, so focus it once that renders —
+  // and bring its whole form into view, "Login" included: focusing alone scrolls
+  // only as far as the field, which left the button under the fold on a laptop.
   React.useEffect(() => {
     if (!onCodeStep || !focusCodeRef.current) return;
     focusCodeRef.current = false;
-    codeRef.current?.focus();
+    const field = codeRef.current;
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    // Both guarded: neither exists in every browser (nor in jsdom).
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    field.form?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [onCodeStep, requestState]);
 
   React.useEffect(() => {
@@ -102,6 +123,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
 
   const chooseDifferentEmail = () => {
     setChangingEmail(true);
+    setLastSentTo(undefined);
     setCooldown(0);
     setCode('');
     setLocalError(null);
@@ -124,8 +146,11 @@ export function DonorSignInForm({ next }: { next?: string }) {
   const verifyError = verifyState !== staleVerify ? verifyState.error : undefined;
 
   return (
-    <div className="mt-4">
-      <form id="sign-in-request" action={requestAction} noValidate>
+    <div>
+      <AuthSteps steps={SIGN_IN_STEPS} current={onCodeStep ? 1 : 0} label="Sign-in steps" />
+      {header ? <div className="mt-7">{header}</div> : null}
+
+      <form id="sign-in-request" action={requestAction} noValidate className="mt-6">
         <div className="flex items-baseline justify-between gap-4">
           <Label htmlFor="email" className="text-foreground text-[0.9375rem] font-semibold">
             Email address
@@ -163,7 +188,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
               requestError || localError ? 'email-error' : onCodeStep ? 'email-sent' : undefined
             }
             className={cn(
-              'h-11 rounded-xl pl-11 pr-4 text-[0.9375rem]',
+              'h-12 rounded-lg pl-11 pr-4 text-[0.9375rem]',
               onCodeStep && 'bg-muted/40 text-foreground/80',
             )}
           />
@@ -178,10 +203,11 @@ export function DonorSignInForm({ next }: { next?: string }) {
           <p
             id="email-sent"
             role="status"
-            className="text-muted-foreground mt-1.5 text-[0.8125rem] leading-snug"
+            className="text-muted-foreground mt-2 text-[0.875rem] leading-relaxed"
           >
             If <strong className="text-foreground font-semibold">{sentTo}</strong> matches a
-            donation, a 6-digit code is on its way. It expires in 10 minutes.
+            donation, a <span className="whitespace-nowrap">6-digit</span> code is on its way. It
+            expires in 10 minutes.
           </p>
         ) : null}
 
@@ -192,7 +218,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
             type="submit"
             size="lg"
             disabled={requesting}
-            className="mt-2.5 h-11 w-full text-base"
+            className="mt-3 h-12 w-full text-base"
           >
             {requesting ? 'Sending…' : 'Send OTP'}
             <ArrowRight aria-hidden="true" />
@@ -203,16 +229,8 @@ export function DonorSignInForm({ next }: { next?: string }) {
       {/* The code step: shown once a code has been sent. */}
       {onCodeStep ? (
         <>
-          <div
-            aria-hidden="true"
-            className="text-muted-foreground my-2.5 flex items-center gap-4 text-[0.8125rem]"
-          >
-            <span className="bg-border h-px flex-1" />
-            Enter OTP
-            <span className="bg-border h-px flex-1" />
-          </div>
-
-          <form action={verifyAction} onSubmit={checkBeforeLogin} noValidate>
+          {/* The step indicator above now says "OTP"; no divider is needed to announce it. */}
+          <form action={verifyAction} onSubmit={checkBeforeLogin} noValidate className="mt-5">
             <input type="hidden" name="email" value={signInEmail} />
             {/*
           Where to go once the code is accepted — e.g. straight back to the event
@@ -246,7 +264,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
                 placeholder="Enter 6-digit OTP"
                 hasError={Boolean(verifyError)}
                 aria-describedby={verifyError ? 'code-error' : undefined}
-                className="h-11 rounded-xl pl-11 pr-4 text-[0.9375rem] tracking-wide"
+                className="h-12 rounded-lg pl-11 pr-4 text-[0.9375rem] tracking-wide"
               />
             </div>
             {verifyError ? (
@@ -259,7 +277,7 @@ export function DonorSignInForm({ next }: { next?: string }) {
               type="submit"
               size="lg"
               disabled={verifying}
-              className="mt-2.5 h-11 w-full text-base"
+              className="mt-3 h-12 w-full text-base"
             >
               {verifying ? 'Checking…' : 'Login'}
               <ArrowRight aria-hidden="true" />

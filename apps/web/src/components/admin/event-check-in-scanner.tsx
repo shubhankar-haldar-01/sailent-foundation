@@ -43,7 +43,13 @@ import {
   type VerifyPassResponse,
 } from '@/lib/admin/actions';
 import type { AdminEvent } from '@/lib/admin/api';
-import { admitInVerification, canAdmitFrom } from '@/lib/admin/gate';
+import { eventGateWindow, GateWindowNotice, useClientNow } from './gate-window-notice';
+import {
+  admitInVerification,
+  canAdmitFrom,
+  NO_CONNECTION_ADMIT,
+  NO_CONNECTION_LOOKUP,
+} from '@/lib/admin/gate';
 
 interface EventCheckInScannerProps {
   event: AdminEvent;
@@ -119,6 +125,8 @@ function playGateSound(type: 'success' | 'alert' | 'error') {
 }
 
 export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
+  // The admission window (owner, 2026-11-28), read in the browser once running.
+  const gate = eventGateWindow(event, useClientNow());
   const [scannerActive, setScannerActive] = React.useState(false);
   const [cameraStarting, setCameraStarting] = React.useState(false);
   const startingRef = React.useRef(false);
@@ -160,8 +168,15 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
       setLookupError(null);
       setVerification(null);
 
-      const res = await verifyEventPassAction(event.id, code);
-      setVerifying(false);
+      let res: Awaited<ReturnType<typeof verifyEventPassAction>>;
+      try {
+        res = await verifyEventPassAction(event.id, code);
+      } catch {
+        // The request never came back: nothing was decided (`NO_CONNECTION_LOOKUP`).
+        res = { ok: false, error: NO_CONNECTION_LOOKUP };
+      } finally {
+        setVerifying(false);
+      }
 
       if (!res.ok || !res.data) {
         setLookupError(res.error || 'Failed to verify pass. Try again.');
@@ -243,10 +258,14 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
               // ignore
             }
           }
-          await handleVerifyRef.current(decodedText);
-          setTimeout(() => {
-            isHandlingRef.current = false;
-          }, 1500);
+          try {
+            await handleVerifyRef.current(decodedText);
+          } finally {
+            // Always ready for the next pass, whatever happened to this one.
+            setTimeout(() => {
+              isHandlingRef.current = false;
+            }, 1500);
+          }
         },
         () => {
           // Frame error (no qr found in current frame) — normal, ignore
@@ -297,8 +316,14 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
     if (!reg) return;
     setCheckingIn(pass.passNumber);
 
-    const res = await checkInEventAttendeeAction(event.id, reg.id, pass.passNumber);
-    setCheckingIn(null);
+    let res: Awaited<ReturnType<typeof checkInEventAttendeeAction>>;
+    try {
+      res = await checkInEventAttendeeAction(event.id, reg.id, pass.passNumber);
+    } catch {
+      res = { ok: false, error: NO_CONNECTION_ADMIT };
+    } finally {
+      setCheckingIn(null);
+    }
 
     if (!res.ok || !res.data) {
       if (soundEnabled) playGateSound('error');
@@ -343,21 +368,32 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
 
   return (
     <div className="space-y-6">
+      {/* The admission window (owner, 2026-11-28): said before anyone scans. */}
+      <GateWindowNotice event={event} />
+
       {/* Top Controls Banner */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Badge variant="neutral" className="gap-1 font-mono text-xs">
-              <ShieldCheck className="text-success size-3" />
-              Gate admission active
-            </Badge>
+            {/* What the admission window says (owner, 2026-11-28), once the page is running. */}
+            {gate?.open ? (
+              <Badge variant="neutral" className="gap-1 font-mono text-xs">
+                <ShieldCheck className="text-success size-3" />
+                Gate admission active
+              </Badge>
+            ) : gate ? (
+              <Badge variant="warning" className="gap-1 text-xs">
+                <XCircle className="size-3" />
+                Scanning closed
+              </Badge>
+            ) : null}
             {recentCheckIns.length > 0 && (
               <Badge variant="success" className="font-mono text-xs">
                 {recentCheckIns.length} Admitted This Session
               </Badge>
             )}
           </div>
-          <h2 className="text-display-xs text-foreground mt-1 font-bold tracking-tight">
+          <h2 className="text-h3 text-foreground mt-1 font-bold tracking-tight">
             Gate pass scanner & check-in
           </h2>
           <p className="text-body-sm text-muted-foreground">
@@ -562,6 +598,7 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
                   ? 'border-warning bg-warning-subtle/30'
                   : verification?.status === 'cancelled' ||
                       verification?.status === 'event_cancelled' ||
+                      verification?.status === 'gate_closed' ||
                       verification?.status === 'wrong_event'
                     ? 'border-destructive bg-destructive/5'
                     : 'border-border'
@@ -695,6 +732,20 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
                     </div>
                   )}
 
+                  {verification.status === 'gate_closed' && (
+                    <div className="border-destructive/40 bg-destructive/15 text-destructive shadow-xs flex items-start gap-3 rounded-xl border p-4">
+                      <XCircle className="text-destructive mt-0.5 size-6 shrink-0" />
+                      <div>
+                        <p className="text-body text-destructive font-bold uppercase tracking-wider">
+                          SCANNING CLOSED
+                        </p>
+                        <p className="text-caption text-destructive mt-0.5 font-medium">
+                          {verification.message}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {verification.status === 'valid' && verification.matchedBy === 'pass' && (
                     <div className="shadow-xs border-success/30 bg-success-subtle text-success flex items-start gap-3 rounded-xl border p-4">
                       <CheckCircle2 className="text-success mt-0.5 size-6 shrink-0" />
@@ -781,7 +832,7 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
                             </Badge>
                           )}
                         </div>
-                        <h3 className="text-display-xs text-foreground mt-1 font-bold">
+                        <h3 className="text-h4 text-foreground mt-1 font-bold">
                           {verification.registration.matchedAttendee?.fullName ||
                             verification.registration.fullName}
                         </h3>

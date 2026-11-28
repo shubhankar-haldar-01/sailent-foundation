@@ -16,13 +16,17 @@ import type { Request, Response } from 'express';
 
 import { Public } from '../../common/decorators/public.decorator.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { requestClientIp } from '../../common/security/internal-request.js';
 import { DonationsService } from './donations.service.js';
 import { DonationIdempotencyService } from './donation-idempotency.service.js';
+import { DonationTaxClaimsService } from './donation-tax-claims.service.js';
 import { PaymentVerificationService } from './payment-verification.service.js';
 import { ReceiptsService } from './receipts.service.js';
 import {
+  AddTaxDetailsDto,
   CreateDonationDto,
   VerifyPaymentDto,
+  addTaxDetailsSchema,
   createDonationSchema,
   donationIdParam,
   donationReferenceParam,
@@ -53,6 +57,7 @@ export class PublicDonationsController {
     private readonly idempotency: DonationIdempotencyService,
     private readonly verification: PaymentVerificationService,
     private readonly receipts: ReceiptsService,
+    private readonly taxClaims: DonationTaxClaimsService,
   ) {}
 
   /**
@@ -148,6 +153,48 @@ export class PublicDonationsController {
   @ApiParam({ name: 'reference', example: 'DON-7K2MPQ4X' })
   get(@Param(new ZodValidationPipe(donationReferenceParam)) params: { reference: string }) {
     return this.donations.getByReference(params.reference);
+  }
+
+  /**
+   * Add a PAN and address to a paid donation, for its 80G claim.
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * THE LINK IS NOT ENOUGH HERE (owner, 2026-11-27). Reading a receipt by its
+   * reference is fine; WRITING a PAN onto a donation is not, because the link
+   * travels in forwarded emails and in the QR code on every receipt. So the
+   * caller also gives the email the donation was made with, and five wrong
+   * ones lock the donation for a day.
+   *
+   * Write-once, closed at the Form 10BD deadline (31 May after the year),
+   * and recorded for Form 10BD only — the receipt already issued is not
+   * changed (receipts freeze what they print). Five a quarter-hour per client.
+   * ══════════════════════════════════════════════════════════════════════════
+   */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  @Post('donations/:reference/tax-details')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Add a PAN and address to a paid donation, for an 80G claim',
+    description:
+      'Needs the email the donation was made with. Write-once; refused when the donation is unpaid, already carries a PAN (or its receipt does), the foundation cannot accept an 80G claim for its year, or the Form 10BD deadline has passed. The receipt already issued does not change.',
+  })
+  @ApiParam({ name: 'reference', example: 'DON-7K2MPQ4X' })
+  @ApiBody({ type: AddTaxDetailsDto })
+  @ApiResponse({ status: 200, description: 'Recorded' })
+  @ApiResponse({ status: 404, description: 'No donation with that reference' })
+  @ApiResponse({ status: 409, description: 'Not paid, already recorded, not offered, or closed' })
+  @ApiResponse({ status: 422, description: 'The details, or the email, are not right' })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
+  addTaxDetails(
+    @Param(new ZodValidationPipe(donationReferenceParam)) params: { reference: string },
+    @Body(new ZodValidationPipe(addTaxDetailsSchema)) body: never,
+    @Req() request: Request,
+  ) {
+    return this.taxClaims.addAfterPayment(params.reference, body, {
+      ipAddress: requestClientIp(request),
+      userAgent: request.headers['user-agent']?.slice(0, 500),
+    });
   }
 
   /**

@@ -81,6 +81,15 @@ function fromCode(code: string, status: number, message: unknown): FriendlyError
         description: said ?? 'It clashes with something that already exists.',
         retryable: false,
       };
+    // Saved since the form was opened — by a colleague, in another tab or by
+    // the donor — so nothing was written (2026-11-28). The title names no one,
+    // because it may well have been the same person. Refused again if repeated.
+    case 'STALE_EDIT':
+      return {
+        title: 'Changed since you opened it',
+        description: said ?? 'Reload to see the latest version, then make your changes again.',
+        retryable: false,
+      };
     case 'VALIDATION_FAILED':
       return {
         title: 'Check the form',

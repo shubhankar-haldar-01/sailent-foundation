@@ -13,6 +13,8 @@ const mockDonor = {
   city: 'Mumbai',
   state: 'Maharashtra',
   postalCode: '400001',
+  // What the page was opened with (2026-11-28); opaque, 43 characters of base64url.
+  editFingerprint: 'Fp0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
 };
 
 describe('DonorCorrectionForm - PAN validation', () => {

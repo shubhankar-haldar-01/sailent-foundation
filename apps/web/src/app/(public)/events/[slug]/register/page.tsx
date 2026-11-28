@@ -6,7 +6,7 @@ import { EventRegistrationFlow } from '@/components/events/event-registration-fl
 import { EventSummaryCard } from '@/components/events/event-summary-card';
 import { cardAction } from '@/components/events/events-query';
 import { currentDonor } from '@/lib/auth/donor-session';
-import { getEvent, getProgram } from '@/lib/content';
+import { getEvent } from '@/lib/content';
 import { getOrganisation } from '@/lib/content/organisation';
 import { donorFetch, type DonorProfile } from '@/lib/donor/api';
 import { buildMetadata, canonicalUrl } from '@/lib/seo/metadata';
@@ -38,10 +38,8 @@ export default async function EventRegisterPage({ params }: { params: Promise<{ 
   const event = await getEvent(slug);
   if (!event) notFound();
 
-  // Load program for category
-  const program = event.programSlug ? await getProgram(event.programSlug).catch(() => null) : null;
-  // An event without a programme has no category, as on its card: nothing is invented.
-  const categoryName = program?.category || program?.name || null;
+  // No programme on events (owner, 2026-11-28; `AGENTS.md` §11 item 33): the
+  // summary card shows no category, for any event.
   // The shared rule, as the card on /events and the API apply it.
   const action = cardAction(event);
 
@@ -150,7 +148,6 @@ export default async function EventRegisterPage({ params }: { params: Promise<{ 
           <div className="lg:sticky lg:top-24 lg:col-span-5 xl:col-span-5 print:hidden">
             <EventSummaryCard
               event={event}
-              categoryName={categoryName}
               supportEmail={supportEmail}
               supportPhone={supportPhone}
               supportPhoneHref={supportPhoneHref}

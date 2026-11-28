@@ -1,18 +1,33 @@
+import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import { ModulesContainer, Reflector } from '@nestjs/core';
 import { sql } from 'drizzle-orm';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { STAFF_GATE_THROTTLE_KEY } from '../src/common/decorators/staff-gate-throttle.decorator.js';
 import { DATABASE } from '../src/modules/database/database.module.js';
 import { RedisService } from '../src/modules/redis/redis.service.js';
 import { CLIENT_IP_HEADER, INTERNAL_AUTH_HEADER } from '@sailent/config';
 
-import { PREFIX, createTestApp, errorCode, type Envelope } from './harness.js';
+import {
+  PREFIX,
+  TEST_PASSWORD,
+  TEST_USERS,
+  createTestApp,
+  devTotpCode,
+  errorCode,
+  type Envelope,
+} from './harness.js';
 
 // Phase 11: the secret the web server presents with a client's address. Set
 // before the app is built, because the API reads its config at startup.
 const INTERNAL_SECRET = 'internal-secret-for-rate-limit-tests-0123456789';
 process.env.INTERNAL_API_SECRET = INTERNAL_SECRET;
+// The gate screens' per-phone allowance is offered only with a real signing
+// secret (2026-11-28; see ClientThrottlerGuard), as production requires one.
+process.env.JWT_ACCESS_SECRET = 'jwt-access-secret-for-rate-limit-tests-0123456789';
 
 /** A documentation-range address, random per run so counters from a previous run cannot interfere. */
 function randomClientIp(): string {
@@ -251,6 +266,35 @@ describe('Rate limiting (integration)', () => {
         expect(statuses[10], route).toBe(429);
       }
     });
+
+    /*
+      Adding a PAN to a paid donation (owner, 2026-11-27): five a quarter-hour
+      per client, on top of the per-donation lock on wrong emails.
+    */
+    it('limits adding a PAN to a donation to five per client', async () => {
+      const client = randomClientIp();
+      const statuses: number[] = [];
+      for (let index = 0; index < 6; index += 1) {
+        statuses.push(
+          (
+            await asClient(
+              request(server).post(`${PREFIX}/donations/DON-ZZZZZZZZ/tax-details`).send({}),
+              client,
+            )
+          ).status,
+        );
+      }
+      expect(statuses.slice(0, 5).every((status) => status !== 429)).toBe(true);
+      expect(statuses[5]).toBe(429);
+      expect(
+        (
+          await asClient(
+            request(server).post(`${PREFIX}/donations/DON-ZZZZZZZZ/tax-details`).send({}),
+            randomClientIp(),
+          )
+        ).status,
+      ).not.toBe(429);
+    });
   });
 
   /**
@@ -265,10 +309,153 @@ describe('Rate limiting (integration)', () => {
    * the part no behavioural test can see from one process.
    * ══════════════════════════════════════════════════════════════════════════
    */
+  /*
+    THE GATE SCREENS COUNT PER SIGNED-IN PHONE (owner, 2026-11-28).
+
+    On the five routes the gate screens call, a verified staff token is
+    counted against its own session (one signed-in phone), 600 a minute per
+    route, instead of against the venue's one Wi-Fi address. Anything that is
+    not a valid staff sign-in stays on the address's 100.
+  */
+  describe('the gate screens count per signed-in phone', () => {
+    const RUN = Math.floor(Math.random() * 250) + 1;
+    let n = 0;
+    /** An address unique to this run and this call (the benchmarking range). */
+    const freshAddress = () => `198.18.${RUN}.${++n}`;
+    const from = (call: request.Test, ip: string) =>
+      call.set(INTERNAL_AUTH_HEADER, INTERNAL_SECRET).set(CLIENT_IP_HEADER, ip);
+
+    let phoneA = '';
+    let phoneB = '';
+
+    /** A staff sign-in from its own address (sign-in stays at 5 a minute per address). */
+    async function signIn(): Promise<string> {
+      const response = await from(
+        request(server)
+          .post(`${PREFIX}/auth/staff/login`)
+          .send({ email: TEST_USERS.staff, password: TEST_PASSWORD, totpCode: devTotpCode() }),
+        freshAddress(),
+      );
+      expect(response.status).toBe(200);
+      return (response.body as Envelope<{ accessToken: string }>).data!.accessToken;
+    }
+
+    const hub = (token: string, ip: string) =>
+      from(
+        request(server)
+          .get(`${PREFIX}/admin/events?limit=1`)
+          .set('Authorization', `Bearer ${token}`),
+        ip,
+      );
+
+    beforeAll(async () => {
+      // Requests fired together need one listening socket.
+      const http = app.getHttpServer() as import('node:http').Server;
+      if (!http.listening) await new Promise<void>((resolve) => http.listen(0, resolve));
+      phoneA = await signIn();
+      phoneB = await signIn();
+    });
+
+    async function inBatches(count: number, send: () => request.Test): Promise<number[]> {
+      const statuses: number[] = [];
+      for (let start = 0; start < count; start += 10) {
+        const batch = await Promise.all(
+          Array.from({ length: Math.min(10, count - start) }, () => send()),
+        );
+        statuses.push(...batch.map((response) => response.status));
+      }
+      return statuses;
+    }
+
+    it('lets a busy gate on one Wi-Fi through: 160 gate requests in a minute from one phone', async () => {
+      const venue = freshAddress();
+      const statuses = await inBatches(160, () => hub(phoneA, venue));
+      expect(statuses.filter((status) => status !== 200)).toEqual([]);
+    });
+
+    it('gives each signed-in phone its own allowance, and refuses only the phone that used it up', async () => {
+      const venue = freshAddress();
+      const { sid } = jwt.decode(phoneA) as { sid: string };
+      const key = createHash('sha256')
+        .update(`AdminEventsController-list-default-staff-session:${sid}`)
+        .digest('hex');
+      // 599 already counted this minute for phone A on the hub's route.
+      await app.get(RedisService).getClient().set(`throttle:default:${key}`, '599', 'PX', 60_000);
+
+      expect((await hub(phoneA, venue)).status).toBe(200); // the 600th
+      const refused = await hub(phoneA, venue); // the 601st
+      expect(refused.status).toBe(429);
+      expect(errorCode(refused.body as Envelope)).toBe('RATE_LIMITED');
+      // No limit headers on this allowance: they would show whether a token verifies.
+      expect(refused.headers['x-ratelimit-limit']).toBeUndefined();
+
+      // The other phone, on the same account and the same Wi-Fi, is unaffected.
+      expect((await hub(phoneB, venue)).status).toBe(200);
+    });
+
+    it('counts a token that does not verify per address, and refuses it at 100', async () => {
+      const venue = freshAddress();
+      const forged = jwt.sign(
+        { sub: 'someone', aud: 'staff', sid: 'forged-session' },
+        'not-the-api-key-0123456789abcdef0123456789',
+        { algorithm: 'HS256', expiresIn: '15m' },
+      );
+      const statuses = await inBatches(100, () => hub('not-a-token', venue));
+      expect(statuses.every((status) => status === 401)).toBe(true);
+      // The forged one shares the same address budget, now spent.
+      expect((await hub(forged, venue)).status).toBe(429);
+    });
+
+    it('keeps 100 a minute per address on every other route, staff included', async () => {
+      const venue = freshAddress();
+      const transitions = () =>
+        from(
+          request(server)
+            .get(`${PREFIX}/admin/events/transitions`)
+            .set('Authorization', `Bearer ${phoneA}`),
+          venue,
+        );
+      const statuses = await inBatches(100, transitions);
+      expect(statuses.every((status) => status === 200)).toBe(true);
+      expect((await transitions()).status).toBe(429);
+    });
+
+    it('offers the allowance on the five gate routes and nowhere else', () => {
+      const reflector = app.get(Reflector);
+      const marked: string[] = [];
+      for (const module of app.get(ModulesContainer).values()) {
+        for (const wrapper of module.controllers.values()) {
+          const controller = wrapper.metatype as (new (...args: never[]) => unknown) | null;
+          if (!controller) continue;
+          for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+            if (name === 'constructor') continue;
+            const method = (controller.prototype as Record<string, unknown>)[name];
+            if (typeof method !== 'function') continue;
+            // Class-level metadata counts too: a marked class would mark every handler.
+            if (
+              reflector.getAllAndOverride<boolean>(STAFF_GATE_THROTTLE_KEY, [method, controller])
+            ) {
+              marked.push(`${controller.name}.${name}`);
+            }
+          }
+        }
+      }
+      expect(marked.sort()).toEqual([
+        'AdminEventsController.checkInPass',
+        'AdminEventsController.get',
+        'AdminEventsController.list',
+        'AdminEventsController.listRegistrations',
+        'AdminEventsController.verifyPass',
+      ]);
+    });
+  });
+
   describe('counters are shared, not per-process', () => {
     it('writes the limiter state to REDIS', async () => {
       const redis = app.get(RedisService).getClient();
-      await redis.del(...(await redis.keys('throttle:*')).slice(0, 1000));
+      const stale = (await redis.keys('throttle:*')).slice(0, 1000);
+      // DEL with no keys is a Redis error, and a clean test Redis has none.
+      if (stale.length > 0) await redis.del(...stale);
 
       await request(server)
         .post(`${PREFIX}/auth/staff/login`)

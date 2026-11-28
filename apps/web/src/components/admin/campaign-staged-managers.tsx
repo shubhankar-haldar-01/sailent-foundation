@@ -5,9 +5,17 @@ import { Trash2 } from 'lucide-react';
 
 import { Button, Input, Label, cn, formatCurrency } from '@sailent/ui';
 
+import { ProductDraftRows, useProductDrafts } from '@/components/products/product-draft-rows';
 import { ProductImage } from '@/components/products/product-image';
 import { ProductSelector } from '@/components/products/product-selector';
 import type { CatalogueProduct } from '@/components/products/types';
+import {
+  addProductsLabel,
+  checkProductRow,
+  nothingAddedMessage,
+  rupeesToPaise,
+  type ProductRowErrors,
+} from '@/lib/admin/product-batch';
 
 export interface StagedCampaignProduct {
   productId: string;
@@ -27,7 +35,10 @@ export interface StagedCampaignFaq {
 
 /**
  * Manage catalogue products staged during new campaign creation.
- * Matches the layout and interaction patterns of CampaignProductManager.
+ * Matches the layout and interaction patterns of CampaignProductManager:
+ * tick several products, fill in one row each, and stage them all with one
+ * button (owner, 2026-11-28). Every row is checked as the edit page checks it;
+ * if any row has a problem, none is staged and that row says why.
  */
 export function StagedProductsManager({
   catalogue,
@@ -38,59 +49,46 @@ export function StagedProductsManager({
   products: StagedCampaignProduct[];
   onChange: (products: StagedCampaignProduct[]) => void;
 }) {
-  const [selected, setSelected] = React.useState<CatalogueProduct | null>(null);
-  const [priceRupees, setPriceRupees] = React.useState('');
-  const [targetQuantity, setTargetQuantity] = React.useState('100');
-  const [isMostNeeded, setIsMostNeeded] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const { drafts, errors, setErrors, toggle, remove, update, clear } = useProductDrafts();
+  // Rows still on the list that the last attempt refused. Removing one of them
+  // takes it out of the count, and out of the line under the rows.
+  const refusedRows = drafts.filter((draft) => draft.product.id in errors).length;
 
   const availableCatalogue = React.useMemo(() => {
     const stagedIds = new Set(products.map((p) => p.productId));
     return catalogue.filter((item) => !stagedIds.has(item.id));
   }, [catalogue, products]);
 
-  const handleSelect = (product: CatalogueProduct | null) => {
-    setSelected(product);
-    if (product) {
-      setPriceRupees(String(product.defaultPrice / 100));
-      setTargetQuantity('100');
-      setIsMostNeeded(false);
-      setError(null);
-    }
-  };
+  const handleAddProducts = () => {
+    if (drafts.length === 0) return;
 
-  const handleAddProduct = () => {
-    if (!selected) return;
-
-    const price = Number(priceRupees);
-    if (!Number.isFinite(price) || price <= 0) {
-      setError('Please enter a valid price greater than ₹0.');
-      return;
+    const problems: Record<string, ProductRowErrors> = {};
+    for (const draft of drafts) {
+      const rowErrors = checkProductRow(draft.product.name, draft.price, draft.targetQuantity);
+      if (Object.keys(rowErrors).length > 0) problems[draft.product.id] = rowErrors;
     }
 
-    const qty = Number(targetQuantity);
-    if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) {
-      setError('Target quantity must be a positive whole number.');
+    if (Object.keys(problems).length > 0) {
+      setErrors(problems);
       return;
     }
 
     onChange([
       ...products,
-      {
-        productId: selected.id,
-        product: selected,
-        pricePaise: Math.round(price * 100),
-        priceRupees: price,
-        targetQuantity: qty,
-        isMostNeeded,
-      },
+      ...drafts.map((draft) => {
+        const pricePaise = rupeesToPaise(draft.price)!;
+        return {
+          productId: draft.product.id,
+          product: draft.product,
+          pricePaise,
+          priceRupees: pricePaise / 100,
+          targetQuantity: Number(draft.targetQuantity.trim()),
+          isMostNeeded: draft.isMostNeeded,
+        };
+      }),
     ]);
 
-    setSelected(null);
-    setPriceRupees('');
-    setTargetQuantity('100');
-    setIsMostNeeded(false);
-    setError(null);
+    clear();
   };
 
   const handleRemove = (productId: string) => {
@@ -159,98 +157,37 @@ export function StagedProductsManager({
 
         <div className="mt-4 space-y-4">
           <p className="text-body-sm text-muted-foreground">
-            Choose from the catalogue. Products are shared across campaigns, so editing one here
-            changes only what this campaign charges.
+            Choose from the catalogue, as many as you need. Products are shared across campaigns, so
+            editing one here changes only what this campaign charges.
           </p>
 
           <ProductSelector
+            multiple
             products={availableCatalogue}
-            selectedId={selected?.id ?? null}
-            onSelect={handleSelect}
+            selectedIds={drafts.map((draft) => draft.product.id)}
+            onToggle={toggle}
           />
 
-          {selected ? (
-            <div className="space-y-4 pt-2">
-              <div className="border-border/70 bg-surface flex items-center gap-3.5 rounded-lg border p-3">
-                <ProductImage
-                  image={selected.image}
-                  slug={selected.slug}
-                  name={selected.name}
-                  className="size-12 shrink-0"
-                  size={48}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-body-sm font-semibold">{selected.name}</p>
-                  <p className="text-caption text-muted-foreground truncate">
-                    {selected.description}
-                  </p>
-                </div>
-              </div>
+          {drafts.length > 0 ? (
+            <div className="space-y-4">
+              {/* Unnamed inputs: these rows sit inside the new-campaign form,
+                  whose submission sends the STAGED list, not what is typed here. */}
+              <ProductDraftRows
+                drafts={drafts}
+                errors={errors}
+                onUpdate={update}
+                onRemove={remove}
+                onEnter={handleAddProducts}
+              />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="staged-product-price" className="text-body-sm font-medium">
-                    This campaign’s price (₹) *
-                  </Label>
-                  <Input
-                    id="staged-product-price"
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={priceRupees}
-                    onChange={(e) => setPriceRupees(e.target.value)}
-                    required
-                  />
-                  <p className="text-caption text-muted-foreground">
-                    The catalogue suggests {formatCurrency(selected.defaultPrice)}. Required.
-                  </p>
-                </div>
+              {refusedRows > 0 ? (
+                <p role="alert" className="text-caption text-destructive font-medium">
+                  {nothingAddedMessage(refusedRows)}
+                </p>
+              ) : null}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="staged-product-target" className="text-body-sm font-medium">
-                    Target quantity *
-                  </Label>
-                  <Input
-                    id="staged-product-target"
-                    type="number"
-                    min={1}
-                    value={targetQuantity}
-                    onChange={(e) => setTargetQuantity(e.target.value)}
-                    placeholder="e.g. 100"
-                    required
-                  />
-                  <p className="text-caption text-muted-foreground">
-                    Units targeted for this campaign. Required.
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-border/70 bg-surface-warm/40 rounded-lg border p-3">
-                <label className="flex cursor-pointer items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isMostNeeded}
-                    onChange={(e) => setIsMostNeeded(e.target.checked)}
-                    className="border-border text-primary focus:ring-primary size-4 rounded focus:ring-offset-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-body-sm text-foreground font-semibold">Most needed</span>
-                    <p className="text-caption text-muted-foreground">
-                      Display an orange &ldquo;Most needed&rdquo; badge on this product card on the
-                      campaign page.
-                    </p>
-                  </div>
-                </label>
-              </div>
-
-              {error ? <p className="text-caption text-destructive font-medium">{error}</p> : null}
-
-              <Button
-                type="button"
-                onClick={handleAddProduct}
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                Add “{selected.name}”
+              <Button type="button" onClick={handleAddProducts}>
+                {addProductsLabel(drafts.length)}
               </Button>
             </div>
           ) : null}

@@ -31,7 +31,7 @@
   - Product donation card with product image, quantity stepper (`-` / `+`), unit price, and impact description (e.g., "1 School Kit = ₹750").
 - **Step 3: Donor Details:**
   - Full Name, Email, Phone number (10-digit Indian mobile number).
-  - No PAN field here: a PAN is collected later, from donors who choose to claim relief.
+  - No PAN field unless the donor turns on "I want to claim 80G tax relief" (owner, 2026-11-27): then PAN and address. Otherwise a PAN is added after paying, from the donation's page.
   - The only tax wording: a receipt by email, and Section 80G relief claimed separately through Form 10BE after the annual filing. No eligibility badge, no "tax exempt" claim, and no refund wording until a policy is published (`AGENTS.md` §10).
 - **Step 4: Razorpay Checkout:**
   - Secure payment gateway integration with Razorpay modal (UPI, Cards, Netbanking).

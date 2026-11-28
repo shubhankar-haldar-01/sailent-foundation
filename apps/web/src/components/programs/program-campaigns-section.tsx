@@ -179,7 +179,7 @@ export function ProgramCampaignsSection({ program, campaigns }: ProgramCampaigns
       {/* 3-Column Card Grid using global CampaignCard */}
       <div className="mt-7 grid grid-cols-1 items-stretch gap-6 sm:mt-8 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
         {displayCampaigns.map((campaign) => (
-          <CampaignCard key={campaign.id} campaign={campaign} className="w-full" showStatus />
+          <CampaignCard key={campaign.id} campaign={campaign} className="w-full" />
         ))}
       </div>
     </section>

@@ -2,27 +2,18 @@ import { Card, CardContent, CardHeader, CardTitle, PageHeader } from '@sailent/u
 
 import { AdminBackButton } from '@/components/admin/admin-back-button';
 import { EventForm } from '@/components/admin/event-form';
-import {
-  adminFetch,
-  listMedia,
-  type AdminMedia,
-  type AdminProgram,
-  type Paginated,
-} from '@/lib/admin/api';
+import { listMedia, type AdminMedia } from '@/lib/admin/api';
 import { can, currentActor } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewEventPage() {
   const actor = await currentActor();
-  const [programs, mediaOptions] = await Promise.all([
-    adminFetch<Paginated<AdminProgram>>('admin/programs', { query: { status: 'all', limit: 100 } }),
-    can(actor, 'media.read')
-      ? listMedia({ visibility: 'public', limit: 100 })
-          .then((res) => res.items)
-          .catch(() => [] as AdminMedia[])
-      : Promise.resolve([] as AdminMedia[]),
-  ]);
+  const mediaOptions = can(actor, 'media.read')
+    ? await listMedia({ visibility: 'public', limit: 100 })
+        .then((res) => res.items)
+        .catch(() => [] as AdminMedia[])
+    : [];
 
   return (
     <div className="space-y-6">
@@ -36,11 +27,11 @@ export default async function NewEventPage() {
         <CardHeader className="border-border border-b pb-4">
           <CardTitle className="text-base font-semibold">Event setup & schedule</CardTitle>
           <p className="text-caption text-muted-foreground mt-1">
-            Specify venue, seat capacity, registration deadlines, and thematic program association.
+            Specify venue, seat capacity and registration deadlines.
           </p>
         </CardHeader>
         <CardContent className="p-6">
-          <EventForm programs={programs.items} mediaOptions={mediaOptions} />
+          <EventForm mediaOptions={mediaOptions} />
         </CardContent>
       </Card>
     </div>

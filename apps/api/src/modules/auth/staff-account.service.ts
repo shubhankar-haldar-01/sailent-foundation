@@ -251,6 +251,15 @@ export class StaffAccountService {
     const passwordHash = await this.passwords.hash(password);
     const now = new Date();
     const updated = await this.database.db.transaction(async (tx) => {
+      /*
+        The account row first, the sweep of its sessions second, in one
+        transaction (2026-11-28). Sign-in and refresh hold this row while they
+        create a session, so they take turns with the reset: either their
+        session is committed before the sweep below and ended by it, or they
+        wait and find the password (or the status) changed. A sign-in that
+        verified the OLD password at this moment therefore gets no session.
+        Keep this order; see UsersService.setStatus.
+      */
       const [row] = await tx
         .update(users)
         .set({

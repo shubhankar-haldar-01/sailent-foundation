@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 
-import { Card, formatCurrency, formatDate } from '@sailent/ui';
+import { Card, formatCurrency } from '@sailent/ui';
+import { rupeesInWords } from '@sailent/validation';
 
-import { PrintButton } from '@/components/dashboard/print-button';
+import { DownloadReceiptButton } from '@/components/donations/download-receipt-button';
 import { DonorApiError, donorFetch, type DonorReceipt } from '@/lib/donor/api';
 import { buildMetadata } from '@/lib/seo/metadata';
 
@@ -32,10 +33,22 @@ export const dynamic = 'force-dynamic';
  * So the distinction is stated on the receipt itself, not buried in an FAQ.
  * ══════════════════════════════════════════════════════════════════════════
  *
- * PRINTING IS THE EXPORT. There is no PDF generator yet, and a browser's own
- * "save as PDF" produces a perfectly good document from a page designed to
- * print — which this one is. Shipping a print stylesheet now is better than
- * shipping a "download" button that does not work.
+ * THE EXPORT IS THE RECEIPT PDF (2026-11-23). This page once said there was no
+ * PDF generator and offered "Print or save as PDF" instead; there is one now
+ * — the owner's receipt design (AGENTS.md §11 item 16), the same document
+ * the donation's page and the emailed receipt give — and printing this page
+ * produced only part of it (no address, no amount in words, no QR to verify).
+ * So the button downloads that PDF — the donor's OWN copy, as emailed, with
+ * their address and masked PAN (owner, 2026-11-23). The page still prints
+ * cleanly with the browser's own print, for anyone who wants this view on
+ * paper.
+ *
+ * THE PAGE SHOWS WHAT THE PDF SHOWS (owner, 2026-11-23: the Indian receipt
+ * standard): the organisation with its PAN, 80G (and its validity, in
+ * assessment years), 12A and registration number, each only when entered; the
+ * amount in figures and words; the mode of payment; the donor's address and
+ * masked PAN; the gift; and the computer-generated note. All of it from the
+ * receipt as issued — an older receipt shows what it has.
  */
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -49,6 +62,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   }
 
   const lineItems = Array.isArray(receipt.lineItems) ? receipt.lineItems : [];
+  const org = receipt.organisation;
+  const validity = eightyGValidity(org);
+  const registrations = [
+    ['Organisation PAN', org.pan],
+    ['80G registration', org.section80G],
+    ['12A registration', org.section12A],
+    ['Registration no.', receipt.registrationNumber],
+  ].filter((cell): cell is [string, string] => Boolean(cell[1]));
+  const contact = [org.email, org.phone].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-6 print:m-0 print:space-y-0 print:p-0">
@@ -60,7 +82,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to donation
         </Link>
-        <PrintButton />
+        <DownloadReceiptButton donationId={id} receiptNumber={receipt.receiptNumber} />
       </div>
 
       <Card className="print:border-border-strong print:bg-surface p-6 md:p-8 print:mx-auto print:max-w-3xl print:rounded-2xl print:border print:p-8 print:shadow-none">
@@ -72,25 +94,62 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             <p data-numeric="" className="text-h2 mt-1 font-bold">
               {receipt.receiptNumber}
             </p>
+            <p className="text-caption text-muted-foreground mt-1">
+              Issued on {paidOn(receipt.issuedAt)}
+            </p>
           </div>
-          <div className="text-right">
-            <p className="text-body-sm font-semibold">Sailent Foundation</p>
-            {receipt.registrationNumber ? (
-              <p data-numeric="" className="text-caption text-muted-foreground">
-                {receipt.registrationNumber}
-              </p>
+          <div className="max-w-xs text-right">
+            <p className="text-body-sm font-semibold">{org.name}</p>
+            {org.addressLine ? (
+              <p className="text-caption text-muted-foreground">{org.addressLine}</p>
             ) : null}
+            {contact ? <p className="text-caption text-muted-foreground">{contact}</p> : null}
           </div>
         </header>
 
+        {registrations.length > 0 ? (
+          <dl className="border-border bg-surface-sunken mt-6 grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
+            {registrations.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+                  {label}
+                </dt>
+                <dd
+                  data-numeric=""
+                  className="text-body-sm mt-0.5 break-words font-mono font-semibold"
+                >
+                  {value}
+                </dd>
+                {label === '80G registration' && validity ? (
+                  <dd className="text-caption text-muted-foreground mt-0.5">{validity}</dd>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        <div className="border-border mt-6 rounded-lg border p-4">
+          <p className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+            Amount received
+          </p>
+          <p data-numeric="" className="text-h2 mt-1 font-bold tabular-nums">
+            {formatCurrency(receipt.amount)}
+          </p>
+          <p className="text-body-sm text-muted-foreground">{rupeesInWords(receipt.amount)}</p>
+        </div>
+
         <dl className="divide-border mt-6 divide-y">
           <Row label="Received from" value={receipt.donorName ?? '—'} />
-          <Row label="Date" value={formatDate(receipt.issuedAt)} />
-          <Row label="Donation reference" value={receipt.donationReference} mono />
-          {receipt.campaignTitle ? <Row label="Towards" value={receipt.campaignTitle} /> : null}
+          {receipt.donorAddress ? <Row label="Address" value={receipt.donorAddress} /> : null}
+          {receipt.donorPanMasked ? <Row label="PAN" value={receipt.donorPanMasked} mono /> : null}
+          <Row label="Paid on" value={paidOn(receipt.issuedAt)} />
+          <Row label="Payment method" value={receipt.paymentMode ?? 'Online · Razorpay'} />
           {receipt.paymentReference ? (
             <Row label="Payment reference" value={receipt.paymentReference} mono />
           ) : null}
+          <Row label="Donation reference" value={receipt.donationReference} mono />
+          {receipt.campaignTitle ? <Row label="Towards" value={receipt.campaignTitle} /> : null}
+          {receipt.programTitle ? <Row label="Programme" value={receipt.programTitle} /> : null}
         </dl>
 
         {lineItems.length > 0 ? (
@@ -99,11 +158,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             <ul className="border-border divide-border mt-2 divide-y rounded-md border">
               {lineItems.map((item, index) => (
                 <li
-                  key={`${item.name}-${index}`}
+                  key={`${item.itemName}-${index}`}
                   className="flex items-baseline justify-between gap-4 px-4 py-2.5"
                 >
                   <span className="text-body-sm min-w-0">
-                    {item.name}
+                    {item.itemName}
                     {item.quantity > 1 ? (
                       <span data-numeric="" className="text-muted-foreground">
                         {' '}
@@ -131,12 +190,50 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <strong className="text-foreground">This is a receipt, not a tax certificate.</strong> It
           acknowledges that we received your payment. Relief under Section 80G is granted through
           Form 10BE, which the Income Tax Department issues after we file our annual statement of
-          donations (Form 10BD) by 31 May following the end of the financial year. To be included,
-          we need your PAN on your profile.
+          donations (Form 10BD) by 31 May following the end of the financial year. We report the PAN
+          on your profile;{' '}
+          <Link
+            href="/dashboard/profile"
+            className="text-primary font-medium underline-offset-4 hover:underline print:no-underline"
+          >
+            you can add or correct it there
+          </Link>
+          .
+        </p>
+        <p className="text-caption text-muted-foreground mt-2">
+          Computer-generated receipt; no physical signature required.
         </p>
       </Card>
     </div>
   );
+}
+
+/** The 80G validity, worded as the approval order words it; null when none was entered. */
+function eightyGValidity(org: DonorReceipt['organisation']): string | null {
+  const from = org.section80GValidFromAY;
+  const until = org.section80GValidUntilAY;
+  if (from && until) return `Valid AY ${from} to AY ${until}`;
+  if (until) return `Valid until AY ${until}`;
+  if (from) return `Valid from AY ${from}`;
+  return null;
+}
+
+/** "19 Nov 2026, 7:49 pm IST" — the receipt's moment, in India's time zone. */
+function paidOn(iso: string): string {
+  const at = new Date(iso);
+  const date = new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(at);
+  const time = new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata',
+  }).format(at);
+  return `${date}, ${time} IST`;
 }
 
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {

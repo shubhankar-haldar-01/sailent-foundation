@@ -226,9 +226,11 @@ export const E2E_STAFF_THIRD = {
 } as const;
 
 /**
- * A fourth, for `admin-documents.spec.ts` (Phase 10.10).
+ * A fourth, made for `admin-documents.spec.ts` (Phase 10.10; the document
+ * library was removed by the owner on 2026-11-28) and now used by
+ * `admin-notifications.spec.ts` and `admin-reports.spec.ts`.
  *
- * Changing a document's visibility is `@Sensitive()`, and a re-authentication
+ * Changing a document's visibility was `@Sensitive()`, and a re-authentication
  * opens a five-minute window on the SESSION. Sharing one with `admin-blog`,
  * `admin-stories` or `admin-pages` would open that window for specs that
  * assert the opposite — that the same action is REFUSED without one. Four

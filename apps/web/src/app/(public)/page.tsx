@@ -9,7 +9,6 @@ import { PartnersSection } from '@/components/home/partners-section';
 import { SpotlightSection } from '@/components/home/spotlight-section';
 import { StoriesAndEvents } from '@/components/home/stories-and-events';
 import { Testimonials } from '@/components/home/testimonials';
-import { TrustSection } from '@/components/home/trust-section';
 import { WhoWeAre } from '@/components/home/who-we-are';
 import { ComposedSections } from '@/components/home/section-renderer';
 import { SHOW_PRESS_MENTIONS, SHOW_TESTIMONIALS } from '@/lib/content/hidden-sections';
@@ -109,13 +108,7 @@ export default async function HomePage() {
     ══════════════════════════════════════════════════════════════════════════
   */
   if (composed && composed.sections.length > 0) {
-    return (
-      <>
-        <ComposedSections sections={composed.sections} data={data} />
-        {/* Not a composer section type: always last, before the footer. */}
-        <TrustSection />
-      </>
-    );
+    return <ComposedSections sections={composed.sections} data={data} />;
   }
 
   return (
@@ -152,8 +145,10 @@ export default async function HomePage() {
       {SHOW_TESTIMONIALS ? <Testimonials /> : null}
       <PartnersSection />
       <NewsletterSection />
-      {/* Why give here: recorded facts only (owner, 2026-11-21). */}
-      <TrustSection />
+      {/*
+        The "Why give here" trust section that closed the page (2026-11-21) was
+        removed by the owner on 2026-11-23 (AGENTS.md §11 item 23).
+      */}
     </>
   );
 }

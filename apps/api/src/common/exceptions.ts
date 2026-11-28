@@ -71,6 +71,20 @@ export class ConflictException extends AppException {
 }
 
 /**
+ * 409 with a different meaning: the record changed after the form was opened
+ * (2026-11-28). The save was refused and NOTHING was written. The message is
+ * one sentence naming what changed and who might have changed it; the admin
+ * form adds what to do next, and keeps what was typed.
+ */
+export class StaleEditException extends AppException {
+  constructor(
+    message = 'This has been saved since you opened it, by someone else or in another tab.',
+  ) {
+    super(API_ERROR_CODE.STALE_EDIT, message, HttpStatus.CONFLICT);
+  }
+}
+
+/**
  * A DEPENDENCY we need is unreachable or refused us — not the caller's fault.
  *
  * 503, not 500: the request may well succeed on a retry, and the difference

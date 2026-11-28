@@ -8,13 +8,15 @@ import { Button, ConfirmationDialog, Input, Progress, cn, formatCurrency } from 
 
 import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
 import {
-  addCampaignProduct,
+  addCampaignProducts,
   removeCampaignProduct,
   setProductActive,
   updateCampaignProduct,
   type ActionState,
 } from '@/lib/admin/actions';
+import { addProductsLabel, rowErrorsByProduct } from '@/lib/admin/product-batch';
 
+import { ProductDraftRows, useProductDrafts } from './product-draft-rows';
 import { ProductImage } from './product-image';
 import { ProductSelector } from './product-selector';
 import type { CampaignProductRow, CatalogueProduct } from './types';
@@ -50,13 +52,38 @@ export function CampaignProductManager({
   catalogue: CatalogueProduct[];
 }) {
   const [addState, addAction, addPending] = React.useActionState<ActionState, FormData>(
-    addCampaignProduct,
+    addCampaignProducts,
     {},
   );
   // Activation and removal are per-row, so their states live on the row that
   // owns them. A banner at the top of the list saying "Saved." gives no clue
   // which of eleven products it refers to.
-  const [selected, setSelected] = React.useState<CatalogueProduct | null>(null);
+  const { drafts, errors, setErrors, toggle, remove, update, clear } = useProductDrafts();
+
+  /*
+    SEVERAL AT ONCE (owner, 2026-11-28): tick products, then one row each and
+    one button. All are added or none: a refusal names its row by position,
+    and is turned here into errors by product, using the order that was sent,
+    so removing a row afterwards cannot move a message onto another product.
+  */
+  const [sentIds, setSentIds] = React.useState<string[]>([]);
+  const [settled, setSettled] = React.useState(addState);
+  if (settled !== addState) {
+    setSettled(addState);
+    if (addState.ok && !addState.error) clear();
+    else setErrors(rowErrorsByProduct(addState.fieldErrors, sentIds));
+  }
+
+  // Submitted here rather than through `action`, because React 19 resets a
+  // `<form action>` after every completion, refusals included, and a refused
+  // add must keep what was typed. The rows' values live in state, so a
+  // success clears them by clearing the list.
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setSentIds(drafts.map((draft) => draft.product.id));
+    React.startTransition(() => addAction(data));
+  };
 
   return (
     <div className="space-y-6">
@@ -77,95 +104,36 @@ export function CampaignProductManager({
         <summary className="text-body-sm cursor-pointer font-medium">Offer another product</summary>
 
         <div className="mt-4 space-y-4">
-          <FormStatus state={addState} success="Product added" />
+          <FormStatus
+            state={addState}
+            success={sentIds.length === 1 ? 'Product added' : 'Products added'}
+          />
 
           <p className="text-body-sm text-muted-foreground">
-            Choose from the catalogue. Products are shared across campaigns, so editing one here
-            changes only what this campaign charges.
+            Choose from the catalogue, as many as you need. Products are shared across campaigns, so
+            editing one here changes only what this campaign charges.
           </p>
 
           <ProductSelector
+            multiple
             products={catalogue}
-            selectedId={selected?.id ?? null}
-            onSelect={setSelected}
+            selectedIds={drafts.map((draft) => draft.product.id)}
+            onToggle={toggle}
           />
 
-          {selected ? (
-            <form key={selected.id} action={addAction} className="space-y-4">
+          {drafts.length > 0 ? (
+            <form onSubmit={onSubmit} noValidate className="space-y-4">
               <input type="hidden" name="campaignId" value={campaignId} />
-              <input type="hidden" name="productId" value={selected.id} />
-
-              <div className="border-border/70 bg-surface flex items-center gap-3.5 rounded-lg border p-3">
-                <ProductImage
-                  image={selected.image}
-                  slug={selected.slug}
-                  name={selected.name}
-                  className="size-12 shrink-0"
-                  size={48}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-body-sm font-semibold">{selected.name}</p>
-                  <p className="text-caption text-muted-foreground truncate">
-                    {selected.description}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="This campaign’s price (₹) *"
-                  name="price"
-                  errors={addState.fieldErrors}
-                  hint={`The catalogue suggests ${formatCurrency(selected.defaultPrice)}. Required.`}
-                >
-                  <Input
-                    id="price"
-                    name="price"
-                    type="number"
-                    min={1}
-                    step={1}
-                    required
-                    defaultValue={selected.defaultPrice / 100}
-                  />
-                </Field>
-
-                <Field
-                  label="Target quantity *"
-                  name="targetQuantity"
-                  errors={addState.fieldErrors}
-                  hint="Units targeted for this campaign. Required."
-                >
-                  <Input
-                    id="targetQuantity"
-                    name="targetQuantity"
-                    type="number"
-                    min={1}
-                    required
-                    placeholder="e.g. 100"
-                  />
-                </Field>
-              </div>
-
-              <div className="border-border/70 bg-surface-warm/40 rounded-lg border p-3">
-                <label className="flex cursor-pointer items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    name="isMostNeeded"
-                    id="addIsMostNeeded"
-                    value="true"
-                    className="border-border text-primary focus:ring-primary size-4 rounded focus:ring-offset-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-body-sm text-foreground font-semibold">Most needed</span>
-                    <p className="text-caption text-muted-foreground">
-                      Display an orange &ldquo;Most needed&rdquo; badge on this product card on the
-                      campaign page.
-                    </p>
-                  </div>
-                </label>
-              </div>
-
-              <SubmitButton pending={addPending}>Add “{selected.name}”</SubmitButton>
+              <ProductDraftRows
+                named
+                drafts={drafts}
+                errors={errors}
+                onUpdate={update}
+                onRemove={remove}
+              />
+              <SubmitButton pending={addPending} pendingText="Adding…">
+                {addProductsLabel(drafts.length)}
+              </SubmitButton>
             </form>
           ) : null}
         </div>

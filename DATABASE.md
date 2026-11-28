@@ -111,6 +111,8 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - `amount > 0`
   - `status` (`donation_status`)
   - `anonymous`, `tax_id_captured`, UTM fields
+  - **The 80G claim on this donation (`0039`, 2026-11-27):** `tax_id_type`, `tax_id_number` (AES-256-GCM ciphertext, associated data `donations.tax_id_number`; CHECK `donations_tax_id_encrypted`), `tax_name`, `tax_address_line1/2`, `tax_city`, `tax_state`, `tax_postal_code`, `tax_details_source` (`checkout` | `after_payment`), `tax_details_at`. CHECK `donations_tax_details_complete`: all empty, or a complete claim with a valid PIN. CHECK `donations_tax_id_captured_matches`: `tax_id_captured` is true exactly when the donation carries its own PAN. Never on the donor's account (`AGENTS.md` §11 item 29).
+  - **Form 10BD reads, in this order** (the export is not built yet; the admin readiness count already uses it): the donation's own PAN, `tax_name` and address; else the donor profile's PAN (`donors.tax_id_number`), the donor's name and the profile address.
 - **donation_items**
   - `donation_id` RESTRICT
   - `campaign_product_id` and `product_id`: both set for `product` lines, both null for `custom` lines (CHECK `donation_items_type_consistent`)
@@ -131,6 +133,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - `line_items` jsonb
   - `eighty_g_eligible_at` (null)
   - `superseded_by_id` self-FK: present in SQL, **missing from the TS schema**
+  - **`0038` (2026-11-23):** `registration_number` widened to varchar(120); snapshots `organisation_snapshot` (jsonb, CHECK object), `donor_address`, `donor_phone_masked`, `donor_pan_masked` (CHECK `receipts_donor_pan_masked_no_digits`: no digit, so never a full PAN), `payment_mode`. All nullable; NULL = issued before `0038`, drawn from the live settings
 - **receipt_sequences**: per-financial-year counter
 
 ### Content
@@ -149,6 +152,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - polymorphic `related_type`/`related_id`, no FK
 - **impact_updates**: CHECK `impact_updates_has_parent` (campaign, programme or event)
 - **events**: capacity and count CHECKs. **event_registrations**: unique (`event_id`, `email`); unique `payment_id` where not null (`0037`); `donor_id` has **no FK**. Each `attendees` entry is one person's pass (`fullName`, `passNumber`, `checkedInAt`); the gate admits per pass, and the booking's `status` becomes `attended` at its first arrival
+- **event_payment_orders** (`0040`, RLS `0041`; 2026-11-27): one row per paid event order, with who the booking is for (email, name, phone, passes, activity) and, for a guest, `email_verified_at`. `provider_order_id` is unique, and `provider_payment_id` is unique where not null. `event_id` → events **ON DELETE RESTRICT** (a test or operator deleting an event deletes its orders first); `donor_id` → donors and `registration_id` → event_registrations both SET NULL. `attendee_count` is 1–4 and `amount` > 0 (paise). `status` is one of `created` · `registered` · `needs_review` · `abandoned`, with `review_reason`; index (`status`, `created_at`) for reconciliation. Personal data: the same the booking holds, for the same purpose (`AGENTS.md` §11 item 35).
 - **faqs**: polymorphic `context_type`/`context_id`; CHECK `faqs_context_consistent`. `context_type = 'general'` rows are the public `/faq` page (Phase 13, `category` = one of `FAQ_CATEGORIES`); campaign rows appear on their campaign
 - **campaign_gallery**: `display_order` is the public order; since Phase 13 items are added from the media library by `mediaId` (a public item needs a public image) and the whole order is set with `PUT …/gallery/order`
 - **campaigns.cover_image** / **programs.cover_image** (text): since Phase 13 the API accepts only the URL of a PUBLIC media-library image (or null)
@@ -161,7 +165,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - append-only by convention only
   - `user_id` holds a user **or** a donor ID, with no FK
   - old/new jsonb, `severity`
-- **settings**: `key` unique, `value` jsonb, `is_public`. Six rows: `organization_name`, `registration_details` (Phase 13 adds optional `registeredAs`, `trustDeedNumber`, `registeredOn`, `csr1`), `organization_contact` and `organization_social` (both Phase 13, migration `0023`, inserted EMPTY), `donation_minimum_paise` and `fcra_enabled` (neither read by anything). `GET /settings/public` serves the four organisation rows that are also `is_public`; receipts snapshot `registration_details.registrationNumber` into `receipts.registration_number`
+- **settings**: `key` unique, `value` jsonb, `is_public`. Six rows: `organization_name`, `registration_details` (Phase 13 adds optional `registeredAs`, `trustDeedNumber`, `registeredOn`, `csr1`; 2026-11-23 adds `section80GValidFromAY` / `section80GValidUntilAY`, assessment years), `organization_contact` and `organization_social` (both Phase 13, migration `0023`, inserted EMPTY), `donation_minimum_paise` and `fcra_enabled` (neither read by anything). `GET /settings/public` serves the four organisation rows that are also `is_public`; receipts snapshot `registration_details.registrationNumber` into `receipts.registration_number`
 - **contact_messages** (`0023`): name, normalised email, `subject` (CHECK, 6 values), `message` (1–5000), `status` new/handled/archived, `ip_address`, `handled_by` → users SET NULL, `handled_at`. Never deleted by the application
 - **newsletter_subscribers** (`0023`): unique `lower(btrim(email))`, `status` pending/subscribed/unsubscribed (CHECK `subscribed` ⇒ `confirmed_at`), SHA-256 `confirm_token_hash` (48 h) and `unsubscribe_token_hash` (both unique), `consent_ip`, timestamps. Double opt-in; nothing sends a newsletter
 
@@ -219,7 +223,7 @@ donations 1 ── 1 receipts
 
 ## 5. Migration history
 
-The journal (`meta/_journal.json`) lists 38 entries (`0000`–`0037`, as of 2026-11-18). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
+The journal (`meta/_journal.json`) lists 42 entries (`0000`–`0041`, as of 2026-11-27). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
 
 | # | Date (IST) | Change | Risk |
 |---|---|---|---|
@@ -251,6 +255,10 @@ The journal (`meta/_journal.json`) lists 38 entries (`0000`–`0037`, as of 2026
 | 0025 | 2026-10-16* | `success_stories.pull_quote` (text, nullable): the subject's own words for the public story page | Additive only. `when` = 1790102371000. Applied to `sailent_dev` and `sailent_e2e` locally; **not applied to production** |
 | 0026–0036 | — | **Not yet described here.** `0031`–`0036` are uncommitted as of 2026-11-18; among them `0035` (paid events: `events.is_paid`, `fee_amount`; `event_registrations.is_paid`, `payment_id`, `order_id`, `paid_amount`) and `0036` (`events.functions`; `event_registrations.function_name`, `attendees` jsonb, at most four passes per booking) | See the files in `packages/database/drizzle/` |
 | 0037 | 2026-11-18* | Unique partial index `event_registrations_payment_id_unique` on `payment_id` (where not null): one Razorpay payment pays for one event booking | `DO $$` guard aborts, naming the problem, if any `payment_id` is already shared. `when` = 1790102383000. Applied to `sailent_dev` locally on 2026-11-18; uncommitted; **not applied to production** |
+| 0038 | 2026-11-23 | `receipts`: `registration_number` varchar(64→120) (a longer Settings value failed the capture insert); add `organisation_snapshot`, `donor_address`, `donor_phone_masked`, `donor_pan_masked`, `payment_mode` (all nullable, no backfill) and CHECKs `receipts_donor_pan_masked_no_digits`, `receipts_organisation_snapshot_object` | Idempotent (`IF NOT EXISTS`, `DO $$` guards). `when` = 1790102384000. Applied to `sailent_dev` locally on 2026-11-23; uncommitted; **not applied to production** (human runbook, §8) |
+| 0039 | 2026-11-27 | `donations`: the 80G claim — `tax_id_type`, `tax_id_number` (ciphertext), `tax_name`, `tax_address_line1/2`, `tax_city`, `tax_state`, `tax_postal_code`, `tax_details_source`, `tax_details_at` (all nullable, no backfill); CHECKs `donations_tax_id_encrypted`, `donations_tax_details_complete`, `donations_tax_id_captured_matches` (its guard aborts if any row already sets `tax_id_captured` without a PAN — none should; nothing ever wrote it) | Idempotent (`IF NOT EXISTS`, `DO $$` guards). `when` = 1790102385000. Applied to `sailent_dev` locally on 2026-11-27; uncommitted; **not applied to production** (human runbook, `DEPLOYMENT.md` §6b). Apply **before** deploying the code that writes it |
+| 0040 | 2026-11-27 | `event_payment_orders` (new table; see §2): each paid event order with who it is for, so Razorpay's confirmation can complete the booking, or flag the payment for a staff refund, when the browser does not | `CREATE … IF NOT EXISTS`; no data. `when` = 1790102386000. Applied to `sailent_dev` and `sailent_e2e` locally on 2026-11-27; uncommitted; **not applied to production** (human runbook, `DEPLOYMENT.md` §6b) |
+| 0041 | 2026-11-27 | `ALTER TABLE event_payment_orders ENABLE ROW LEVEL SECURITY` — 0040 left it out, against `AGENTS.md` §5; `database.spec` › "has row level security on EVERY application table" caught it | A separate migration because 0040 was already applied locally (an applied migration is never edited). `when` = 1790102387000. Applied locally with 0040; **not applied to production**. Apply **together with 0040** |
 
 \* Hand-assigned timestamps.
 

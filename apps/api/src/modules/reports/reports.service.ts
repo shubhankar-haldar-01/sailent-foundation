@@ -328,8 +328,11 @@ export class ReportsService {
    * return, so the money is receipted but the donor gets no relief — and the
    * time to discover that is while the year is open, not in May.
    *
-   * `donations.tax_id_captured` is denormalised for exactly this query, and
-   * `donors_missing_tax_id_idx` is the partial index behind the donor half.
+   * READY means a PAN Form 10BD can report: the donation's own (given at
+   * checkout or after paying — `donations.tax_id_captured`, 0039), or else the
+   * donor profile's PAN. The same order the Form 10BD export will use
+   * (DATABASE.md). Until 2026-11-27 only the flag counted, and nothing ever
+   * set it, so "ready" was always 0.
    *
    * GENERATING the return is NOT this. `form_10bd_exports` is documented and
    * deferred; §4.22 asks for the readiness VIEW, and that is what this is.
@@ -341,17 +344,20 @@ export class ReportsService {
     const range: ReportRange = { from: fy.from, to: fy.to };
     const where = and(this.inRange(range), eq(donations.status, 'successful'))!;
 
+    const ready = sql`(${donations.taxIdCaptured} OR (${donors.taxIdType} = 'pan' AND ${donors.taxIdNumber} IS NOT NULL))`;
+
     const [summary] = await this.db
       .select({
         eligible: count(),
         eligiblePaise: sql<number>`COALESCE(SUM(${donations.amount}), 0)::bigint`,
-        ready: sql<number>`COUNT(*) FILTER (WHERE ${donations.taxIdCaptured})::int`,
-        readyPaise: sql<number>`COALESCE(SUM(${donations.amount}) FILTER (WHERE ${donations.taxIdCaptured}), 0)::bigint`,
-        missing: sql<number>`COUNT(*) FILTER (WHERE NOT ${donations.taxIdCaptured})::int`,
-        missingPaise: sql<number>`COALESCE(SUM(${donations.amount}) FILTER (WHERE NOT ${donations.taxIdCaptured}), 0)::bigint`,
-        donorsMissing: sql<number>`COUNT(DISTINCT ${donations.donorId}) FILTER (WHERE NOT ${donations.taxIdCaptured})::int`,
+        ready: sql<number>`COUNT(*) FILTER (WHERE ${ready})::int`,
+        readyPaise: sql<number>`COALESCE(SUM(${donations.amount}) FILTER (WHERE ${ready}), 0)::bigint`,
+        missing: sql<number>`COUNT(*) FILTER (WHERE NOT ${ready})::int`,
+        missingPaise: sql<number>`COALESCE(SUM(${donations.amount}) FILTER (WHERE NOT ${ready}), 0)::bigint`,
+        donorsMissing: sql<number>`COUNT(DISTINCT ${donations.donorId}) FILTER (WHERE NOT ${ready})::int`,
       })
       .from(donations)
+      .leftJoin(donors, eq(donors.id, donations.donorId))
       .where(where);
 
     return {

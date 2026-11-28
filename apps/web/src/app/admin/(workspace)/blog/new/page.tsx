@@ -20,7 +20,7 @@ export default async function NewBlogPostPage() {
     that is briefly unavailable must not stop somebody starting a post.
   */
   const media = can(actor, 'media.read')
-    ? await listMedia({ visibility: 'public', limit: 12 }).catch(() => null)
+    ? await listMedia({ visibility: 'public', limit: 100 }).catch(() => null)
     : null;
   return (
     <div className="space-y-6">
@@ -33,7 +33,7 @@ export default async function NewBlogPostPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Article details</CardTitle>
-          <CardDescription>Compose title, slug, excerpt, content, and metadata.</CardDescription>
+          <CardDescription>Compose the title, summary, article and featured image.</CardDescription>
         </CardHeader>
         <CardContent>
           <BlogForm mediaOptions={media?.items ?? []} />

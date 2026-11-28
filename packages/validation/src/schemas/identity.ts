@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { indianStateSchema, pinCodeSchema } from '../domain/india.js';
+
 /**
  * Donor tax identity (decision A7).
  *
@@ -7,8 +9,11 @@ import { z } from 'zod';
  * alternatives are what the statement accepts. The ID TYPE is stored
  * alongside the number so the export can declare it.
  *
- * Capture is always OPTIONAL at checkout — demanding a PAN before payment
- * destroys conversion. It is requested afterwards.
+ * Capture is OPTIONAL and the donor's choice (owner, 2026-11-27, replacing
+ * "never at checkout"): checkout offers "I want to claim 80G tax relief", and
+ * only a donor who turns it on is asked for a PAN and address
+ * (`taxClaimSchema`). A donor who does not can add them after paying, on the
+ * donation's page, until the Form 10BD deadline; or on their profile.
  */
 
 export const taxIdTypeSchema = z.enum([
@@ -46,3 +51,38 @@ export const taxIdSchema = z
       }
     }
   });
+
+/**
+ * An 80G claim on ONE donation: the PAN and the postal address Form 10BD
+ * reports (owner, 2026-11-27). Sent at checkout when the donor turns on "I
+ * want to claim 80G tax relief", or after paying from the donation's page.
+ *
+ * Strict, so nothing else rides along with a PAN. The lengths match the donor
+ * profile's address fields.
+ */
+export const taxClaimSchema = z
+  .object({
+    pan: panSchema,
+    addressLine1: z
+      .string()
+      .trim()
+      .min(3, 'Enter your address')
+      .max(160, 'Keep the address under 160 characters'),
+    addressLine2: z
+      .string()
+      .trim()
+      .max(160, 'Keep the address under 160 characters')
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+    city: z
+      .string()
+      .trim()
+      .min(2, 'Enter your city or town')
+      .max(80, 'Keep the city under 80 characters'),
+    state: indianStateSchema,
+    postalCode: pinCodeSchema,
+  })
+  .strict();
+
+export type TaxClaim = z.output<typeof taxClaimSchema>;
+export type TaxClaimInput = z.input<typeof taxClaimSchema>;

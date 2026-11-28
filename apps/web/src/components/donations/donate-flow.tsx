@@ -19,11 +19,18 @@ import type { Campaign } from '@/lib/mock/types';
  * recomputes every price from the database. A client-supplied total is the
  * oldest vulnerability in e-commerce.
  *
- * The tax-ID field is deliberately absent. Phase 0 decision A7: demanding a PAN
- * before payment destroys conversion, so it is requested afterwards, on the
- * confirmation page and in the receipt email.
+ * The PAN is asked only of a donor who turns on "I want to claim 80G tax
+ * relief" at checkout (owner, 2026-11-27), offered while the foundation's 80G
+ * registration is valid (`offers80G`). A donor who does not can add it after
+ * paying, from the donation's page or the link in the receipt email.
  */
-export function DonateFlow({ campaigns }: { campaigns: Campaign[] }) {
+export function DonateFlow({
+  campaigns,
+  offers80G = false,
+}: {
+  campaigns: Campaign[];
+  offers80G?: boolean;
+}) {
   const [selectedSlug, setSelectedSlug] = React.useState<string | null>(null);
   const [stage, setStage] = React.useState<'choose' | 'build'>('choose');
 
@@ -95,7 +102,7 @@ export function DonateFlow({ campaigns }: { campaigns: Campaign[] }) {
           your details" button below it leading to a separate mock step — two
           controls for one journey, and the one down here was the dead end.
         */}
-        <DonationBuilder campaign={selected} className="mt-8" />
+        <DonationBuilder campaign={selected} offers80G={offers80G} className="mt-8" />
       </div>
     );
   }

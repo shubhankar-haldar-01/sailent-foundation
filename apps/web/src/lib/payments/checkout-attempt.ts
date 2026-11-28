@@ -34,6 +34,51 @@ export function basketKey(body: unknown): string {
   return JSON.stringify(body);
 }
 
+/** Tokens for claims on pages without `crypto.subtle`; held in memory only. */
+const claimTokens = new Map<string, string>();
+
+/**
+ * A stand-in for a claim in the attempt key: its SHA-256, as hex.
+ *
+ * `crypto.subtle` exists only on secure pages (https, or localhost). On any
+ * other — a phone opening the dev server by its network address — the claim
+ * gets a random token remembered in memory for this page, never stored: the
+ * same claim keeps the same attempt, and nothing of it reaches the tab's
+ * storage either way.
+ */
+export async function claimDigest(value: string): Promise<string> {
+  // Typed as always present; on an insecure page it is not.
+  const subtle = globalThis.crypto?.subtle as SubtleCrypto | undefined;
+  if (subtle) {
+    const bytes = await subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+  let token = claimTokens.get(value);
+  if (!token) {
+    token = newIdempotencyKey();
+    claimTokens.set(value, token);
+  }
+  return token;
+}
+
+/**
+ * The attempt key for a request that may carry an 80G claim (2026-11-27).
+ *
+ * The key is remembered by this tab (`checkout-session.ts`), so it must not
+ * hold a PAN or an address: the claim is replaced by its SHA-256. A different
+ * PAN is still a different request, and so a new attempt with a new key —
+ * reusing the old key would be refused by the server as "a different
+ * donation".
+ */
+export async function attemptKey(
+  body: { taxClaim?: unknown } & Record<string, unknown>,
+  digest: (value: string) => Promise<string> = claimDigest,
+): Promise<string> {
+  const { taxClaim, ...rest } = body;
+  if (taxClaim === undefined) return basketKey(rest);
+  return basketKey({ ...rest, taxClaim: await digest(JSON.stringify(taxClaim)) });
+}
+
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }

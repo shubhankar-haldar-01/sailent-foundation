@@ -32,9 +32,11 @@ import {
 } from '@sailent/ui';
 
 import type { AdminMedia } from '@/lib/admin/api';
-import { articleExtensions, articleMarkdown, readingStats } from '@/lib/blog/article-editor-schema';
+import { ARTICLE_PROSE } from '@/lib/blog/article-prose';
+import { articleExtensions, articleMarkdown } from '@/lib/blog/article-editor-schema';
 import { markdownToEditorJson } from '@/lib/blog/markdown-to-editor';
 import { safeUrl } from '@/lib/blog/markdown';
+import { readingStats } from '@/lib/blog/reading-time';
 
 /**
  * The article editor on /admin/blog (Tiptap, owner 2026-11-22).
@@ -57,30 +59,21 @@ import { safeUrl } from '@/lib/blog/markdown';
  */
 
 /**
- * The article's look inside the editor: the public page's own classes
- * (`renderMarkdown` in `lib/blog/markdown.tsx`), so the writer sees the page.
- * The editor's only addition is no gap above the first block.
+ * The article's look inside the editor: the public page's `ARTICLE_PROSE`
+ * itself (`lib/blog/article-prose.ts`), so the writer sees what readers see.
+ * Editor-only: the frame padding, the selected-image ring and the placeholder.
+ *
+ * Tiptap wraps list items and quotes in their own `<p>`: the body rules use
+ * child selectors and preflight zeroes paragraph margins, so those inner
+ * paragraphs need no rules. Joined with spaces, not `cn()`, like the constant.
  */
-const CONTENT_CLASS = cn(
+export const CONTENT_CLASS = [
   'min-h-[28rem] px-5 py-5 sm:px-8 sm:py-6 focus:outline-none',
-  'text-body-lg text-foreground/90 leading-[1.75]',
-  '[&>:first-child]:mt-0',
-  '[&_p]:my-5',
-  '[&_h2]:text-h2 [&_h2]:mb-3 [&_h2]:mt-10 [&_h2]:font-semibold [&_h2]:text-foreground',
-  '[&_h3]:text-h3 [&_h3]:mb-3 [&_h3]:mt-10 [&_h3]:font-semibold [&_h3]:text-foreground',
-  '[&_h4]:text-h4 [&_h4]:mb-2 [&_h4]:mt-8 [&_h4]:font-semibold [&_h4]:text-foreground',
-  '[&_ul]:text-body [&_ul]:text-muted-foreground [&_ul]:my-4 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:space-y-2',
-  '[&_ol]:text-body [&_ol]:text-muted-foreground [&_ol]:my-4 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:space-y-2',
-  '[&_li_p]:my-0',
-  '[&_blockquote]:border-primary [&_blockquote]:text-foreground/80 [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:py-1 [&_blockquote]:pl-5 [&_blockquote]:italic',
-  '[&_blockquote_p]:my-0',
-  '[&_a]:underline [&_a]:underline-offset-2',
-  '[&_code]:bg-muted [&_code]:rounded [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em]',
-  '[&_img]:my-6 [&_img]:block [&_img]:w-full [&_img]:rounded-lg',
+  ARTICLE_PROSE,
   '[&_img.ProseMirror-selectednode]:ring-primary [&_img.ProseMirror-selectednode]:ring-2',
-  // The placeholder, on the first empty paragraph only.
+  // The placeholder, on the first empty paragraph only (unchanged).
   '[&_p.is-editor-empty:first-child]:before:text-muted-foreground [&_p.is-editor-empty:first-child]:before:pointer-events-none [&_p.is-editor-empty:first-child]:before:float-left [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
-);
+].join(' ');
 
 type BlockStyle = 'paragraph' | '2' | '3' | '4';
 

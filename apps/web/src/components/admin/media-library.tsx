@@ -26,6 +26,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  cn,
   formatBytes,
   formatDate,
 } from '@sailent/ui';
@@ -45,11 +46,77 @@ import {
   X,
 } from 'lucide-react';
 
+import { PUBLIC_CAMPAIGN_STATUSES } from '@sailent/validation';
+
 import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
+import { StatusPill } from '@/components/admin/status-pill';
 import { deleteMedia, updateMedia, uploadMedia, type ActionState } from '@/lib/admin/actions';
-import type { AdminMedia, AdminMediaDetail } from '@/lib/admin/api';
+import type {
+  AdminMedia,
+  AdminMediaDetail,
+  AdminMediaUsage,
+  AdminMediaUsageEntity,
+} from '@/lib/admin/api';
 
 const ACCEPTED = 'image/jpeg,image/png,image/webp';
+
+/** The API's refusal of a delete (`media-usage.ts`), which the in-use notice repeats. */
+const IN_USE_MESSAGE = "This image is in use, so it can't be deleted.";
+
+/** Where each kind of record is edited in the admin. */
+const ADMIN_PAGE: Record<
+  Exclude<AdminMediaUsageEntity, 'impact_update'>,
+  (id: string) => string
+> = {
+  campaign: (id) => `/admin/campaigns/${encodeURIComponent(id)}/edit`,
+  program: (id) => `/admin/programs/${encodeURIComponent(id)}/edit`,
+  product: (id) => `/admin/products/${encodeURIComponent(id)}`,
+  blog: (id) => `/admin/blog/${encodeURIComponent(id)}`,
+  event: (id) => `/admin/events/${encodeURIComponent(id)}/edit`,
+  story: (id) => `/admin/stories/${encodeURIComponent(id)}`,
+  team_member: (id) => `/admin/team/${encodeURIComponent(id)}/edit`,
+};
+
+/**
+ * The admin page of a record, or null for a kind this page does not know. The
+ * API and the web are deployed separately, and a new place an image can be
+ * used may reach the API first (`media-usage.ts`, "ADDING A PLACE"): its uses
+ * are then listed without a link rather than breaking the page.
+ */
+function adminPage(type: string, id: string): string | null {
+  return Object.hasOwn(ADMIN_PAGE, type) ? ADMIN_PAGE[type as keyof typeof ADMIN_PAGE](id) : null;
+}
+
+/**
+ * The admin page of the record a use belongs to. An impact update has no page
+ * of its own, so it links to the campaign, programme or event it belongs to;
+ * one the API names no parent for is listed without a link.
+ */
+function usageHref(usage: AdminMediaUsage): string | null {
+  if (usage.entityType === 'impact_update') {
+    return usage.parentType && usage.parentId ? adminPage(usage.parentType, usage.parentId) : null;
+  }
+  return adminPage(usage.entityType, usage.entityId);
+}
+
+/**
+ * Whether the record is on the site. Its status is shown only when it is not
+ * (a draft, an archived record), since those still count as uses: they can
+ * come back. A paused or completed campaign stays on the site.
+ */
+function isLive(usage: AdminMediaUsage): boolean {
+  if (usage.entityType === 'campaign') {
+    return (PUBLIC_CAMPAIGN_STATUSES as readonly string[]).includes(usage.status);
+  }
+  return usage.status === 'published' || usage.status === 'active';
+}
+
+/** Under the visibility field while the site shows the image (2026-11-28). */
+function shownHint(places: number): string {
+  return places === 1
+    ? "Used in 1 place on the site — it can't be made private until it's removed from there."
+    : `Used in ${places} places on the site — it can't be made private until it's removed from them.`;
+}
 
 async function copyToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -656,7 +723,16 @@ export function MediaGallery({ items, query }: { items: AdminMedia[]; query?: st
   );
 }
 
-/** Edit metadata, and delete when nothing references it. */
+/**
+ * Edit metadata, and delete when nothing uses the image.
+ *
+ * An image in use can be neither deleted nor made private while the site shows
+ * it (2026-11-28). The API refuses both, and this panel shows the refusal at
+ * the form rather than predicting it: the options stay as they are, the API's
+ * message is the form's banner, and the uses are listed with links so they can
+ * be removed. After a refusal the page is refreshed, so a page left open shows
+ * the uses as they are now.
+ */
 export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
   const [editState, editAction, editPending] = React.useActionState<ActionState, FormData>(
     updateMedia,
@@ -670,15 +746,37 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
   const [copied, setCopied] = React.useState(false);
   const router = useRouter();
 
+  // A save shows what was saved; a refusal (shown on the site, being changed)
+  // shows the uses as they are now.
   React.useEffect(() => {
-    if (editState.ok) router.refresh();
-  }, [editState.ok, router]);
+    if (editState.ok || editState.error) router.refresh();
+  }, [editState, router]);
 
   React.useEffect(() => {
     if (deleteState.redirectTo) router.push(deleteState.redirectTo);
-  }, [deleteState.redirectTo, router]);
+    else if (deleteState.error) router.refresh();
+  }, [deleteState, router]);
 
-  const inUse = item.references.length > 0;
+  /*
+    React resets an uncontrolled `<form action>` after every completion,
+    refusals included, which would put "Public" back and drop a typed alt text
+    the moment the API said no (docs/ui-feedback.md §2: the entered values are
+    kept). So the save starts the action itself and nothing is reset. `action`
+    stays on the form for a submit before the page has hydrated.
+  */
+  const submitEdit = React.useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      React.startTransition(() => editAction(data));
+    },
+    [editAction],
+  );
+
+  const inUse = item.usages.length > 0;
+  // What keeps it from being made private: every use but a staff-only gallery item.
+  const shownCount = item.usages.filter((usage) => usage.public).length;
+  const visibilityError = editState.fieldErrors?.visibility;
   const src = item.url ?? item.signedUrl ?? null;
 
   const handleCopy = async () => {
@@ -712,7 +810,7 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
         </div>
       ) : null}
 
-      <form action={editAction} className="space-y-4">
+      <form action={editAction} onSubmit={submitEdit} className="space-y-4">
         <input type="hidden" name="id" value={item.id} />
         <FormStatus state={editState} />
 
@@ -728,10 +826,20 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
           label="Visibility"
           name="visibility"
           errors={editState.fieldErrors}
-          hint="Changing this moves the file between storage buckets; private images require authentication."
+          hint={
+            item.visibility === 'public' && shownCount > 0
+              ? shownHint(shownCount)
+              : 'Changing this moves the file between storage buckets; private images require authentication.'
+          }
         >
           <Select name="visibility" defaultValue={item.visibility}>
-            <SelectTrigger id="visibility">
+            <SelectTrigger
+              id="visibility"
+              hasError={Boolean(visibilityError)}
+              aria-describedby={
+                visibilityError ? 'visibility-hint visibility-error' : 'visibility-hint'
+              }
+            >
               <SelectValue placeholder="Select visibility" />
             </SelectTrigger>
             <SelectContent position="popper" side="bottom" align="start">
@@ -749,17 +857,10 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
         <FormStatus state={deleteState} success="File deleted" />
 
         {inUse ? (
-          <Alert variant="destructive" role="status">
-            <strong>This image is in use and cannot be deleted.</strong>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {item.references.map((reference) => (
-                <li key={reference.kind}>
-                  {reference.count} {reference.kind}
-                </li>
-              ))}
-            </ul>
-            Remove it from those records first before deleting.
-          </Alert>
+          <MediaInUseNotice
+            usages={item.usages}
+            afterRefusal={deleteState.error === IN_USE_MESSAGE}
+          />
         ) : confirming ? (
           <form
             action={deleteAction}
@@ -787,5 +888,60 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Why the image can't be deleted: each use, a link to its record, then what to
+ * do. On the image's page for everyone who can open it, editors and readers
+ * alike. Nothing when the image is not used.
+ *
+ * `afterRefusal`: a refused delete's banner right above already says "This
+ * image is in use, so it can't be deleted.", so the notice leaves that line
+ * out rather than saying it twice.
+ */
+export function MediaInUseNotice({
+  usages,
+  afterRefusal = false,
+}: {
+  usages: readonly AdminMediaUsage[];
+  afterRefusal?: boolean;
+}) {
+  if (usages.length === 0) return null;
+  return (
+    <Alert variant="destructive" role="status">
+      {afterRefusal ? null : <p className="font-semibold">{IN_USE_MESSAGE}</p>}
+      <ul className={cn('list-disc space-y-1.5 pl-5', !afterRefusal && 'mt-2')}>
+        {usages.map((usage) => (
+          <UsageItem key={`${usage.entityType}:${usage.entityId}:${usage.kind}`} usage={usage} />
+        ))}
+      </ul>
+      <p className="mt-2">Remove it from these first, then delete it.</p>
+    </Alert>
+  );
+}
+
+/**
+ * One use of the image: the API's sentence ("The cover of campaign “X”", with
+ * "(staff only)" for a private gallery item already in it) as a link to the
+ * record, and the record's status when it is not on the site.
+ */
+function UsageItem({ usage }: { usage: AdminMediaUsage }) {
+  const href = usageHref(usage);
+  return (
+    <li>
+      {href ? (
+        // DESIGN.md, the Underlined Link Rule (as article-view.tsx has it).
+        <Link
+          href={href}
+          className="text-primary font-medium underline decoration-1 underline-offset-[0.18em] hover:decoration-2"
+        >
+          {usage.description}
+        </Link>
+      ) : (
+        usage.description
+      )}
+      {isLive(usage) ? null : <StatusPill status={usage.status} className="ml-2 align-middle" />}
+    </li>
   );
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
@@ -14,8 +14,11 @@ import {
 
 import {
   ORGANISATION_SETTING_KEYS,
+  donorAddressLine,
+  maskPan,
+  maskPhone,
   organisationFromSettings,
-  receiptLinesFrom,
+  receiptPdfInput,
   renderReceiptPdf,
 } from '@sailent/documents';
 import { registrationDetailsSchema } from '@sailent/validation';
@@ -23,6 +26,17 @@ import { registrationDetailsSchema } from '@sailent/validation';
 import { AppConfig } from '../../config/app.config.js';
 import { DATABASE } from '../database/database.module.js';
 import { NotFoundException } from '../../common/exceptions.js';
+import {
+  DONATION_TAX_ID_CONTEXT,
+  ENCRYPTED_PREFIX,
+  FieldEncryptionService,
+  TAX_ID_CONTEXT,
+} from '../../common/security/field-encryption.service.js';
+import {
+  RECEIPT_DOCUMENT_COLUMNS,
+  loadLiveOrganisation,
+  receiptFilename,
+} from './receipt-document.js';
 
 type Tx = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];
 
@@ -80,9 +94,12 @@ export function formatReceiptNumber(financialYear: number, sequence: number): st
  */
 @Injectable()
 export class ReceiptsService {
+  private readonly logger = new Logger(ReceiptsService.name);
+
   constructor(
     @Inject(DATABASE) private readonly database: DatabaseClient,
     private readonly config: AppConfig,
+    private readonly encryption: FieldEncryptionService,
   ) {}
 
   /**
@@ -94,7 +111,12 @@ export class ReceiptsService {
    */
   async issue(
     tx: Tx,
-    input: { donationId: string; paymentReference?: string },
+    input: {
+      donationId: string;
+      paymentReference?: string;
+      /** "UPI", "Card", "Net banking", "Wallet" (`paymentModeLabel`); "Online" if absent. */
+      paymentMode?: string;
+    },
   ): Promise<{ id: string; receiptNumber: string }> {
     const [donation] = await tx
       .select({
@@ -106,6 +128,22 @@ export class ReceiptsService {
         donorFirst: donors.firstName,
         donorLast: donors.lastName,
         donorEmail: donors.email,
+        donorPhone: donors.phone,
+        addressLine1: donors.addressLine1,
+        addressLine2: donors.addressLine2,
+        city: donors.city,
+        state: donors.state,
+        postalCode: donors.postalCode,
+        taxIdType: donors.taxIdType,
+        taxIdNumber: donors.taxIdNumber,
+        // The 80G claim made with THIS donation (0039), which wins over the
+        // profile: it is what the donor gave for this gift.
+        claimPan: donations.taxIdNumber,
+        claimLine1: donations.taxAddressLine1,
+        claimLine2: donations.taxAddressLine2,
+        claimCity: donations.taxCity,
+        claimState: donations.taxState,
+        claimPostalCode: donations.taxPostalCode,
         campaignTitle: campaigns.title,
         programTitle: programs.title,
       })
@@ -144,6 +182,16 @@ export class ReceiptsService {
     const donorName =
       [donation.donorFirst, donation.donorLast].filter(Boolean).join(' ') || 'Donor';
 
+    /*
+      THE ORGANISATION AS IT STANDS NOW, frozen onto the receipt (0038). Read in
+      the capture's own transaction, once, for both the snapshot and the
+      registration number.
+    */
+    const organisationRows = await tx
+      .select({ key: settings.key, value: settings.value })
+      .from(settings)
+      .where(inArray(settings.key, [...ORGANISATION_SETTING_KEYS]));
+
     const [created] = await tx
       .insert(receipts)
       .values({
@@ -172,7 +220,45 @@ export class ReceiptsService {
          * Settings when the receipt is issued (Phase 13). Snapshotted like
          * everything else here; null until it has been supplied.
          */
-        registrationNumber: await this.registrationNumber(tx),
+        registrationNumber: registrationNumberFrom(organisationRows),
+        /*
+          What the receipt prints, frozen (0038; owner, 2026-11-23). The donor's
+          address, phone and PAN are printed on the donor's own copies only;
+          the PAN is stored MASKED and never in full — the database refuses a
+          value with a digit.
+        */
+        organisationSnapshot: organisationFromSettings(organisationRows),
+        /*
+          A donation that carries its own 80G claim (0039; owner, 2026-11-27)
+          prints THAT PAN and address — never the profile's in their place,
+          even if the claim's PAN cannot be read: a receipt showing a different
+          PAN from the one the donor gave would be worse than one showing none.
+        */
+        donorAddress: donation.claimPan
+          ? donorAddressLine({
+              line1: donation.claimLine1,
+              line2: donation.claimLine2,
+              city: donation.claimCity,
+              state: donation.claimState,
+              postalCode: donation.claimPostalCode,
+            })
+          : donorAddressLine({
+              line1: donation.addressLine1,
+              line2: donation.addressLine2,
+              city: donation.city,
+              state: donation.state,
+              postalCode: donation.postalCode,
+            }),
+        donorPhoneMasked: donation.donorPhone ? maskPhone(donation.donorPhone) : null,
+        donorPanMasked: donation.claimPan
+          ? this.maskedPan('pan', donation.claimPan, DONATION_TAX_ID_CONTEXT, input.donationId)
+          : this.maskedPan(
+              donation.taxIdType,
+              donation.taxIdNumber,
+              TAX_ID_CONTEXT,
+              input.donationId,
+            ),
+        paymentMode: input.paymentMode ?? 'Online',
         issuedAt,
       })
       .returning({ id: receipts.id, receiptNumber: receipts.receiptNumber });
@@ -181,15 +267,45 @@ export class ReceiptsService {
     return created;
   }
 
-  /** `registration_details.registrationNumber`, or null if unset or unreadable. */
-  private async registrationNumber(tx: Tx): Promise<string | null> {
-    const [row] = await tx
-      .select({ value: settings.value })
-      .from(settings)
-      .where(eq(settings.key, 'registration_details'))
-      .limit(1);
-    const parsed = registrationDetailsSchema.safeParse(row?.value);
-    return parsed.success ? parsed.data.registrationNumber : null;
+  /**
+   * The donor's PAN, MASKED, for the receipt — or null.
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * THIS MUST NEVER FAIL A CAPTURE. It runs inside the payment-capture
+   * transaction, and any throw here would roll back a donation that has been
+   * paid. Decryption is synchronous and in memory (no SQL statement that could
+   * abort the transaction), every failure is caught, and a missing key or an
+   * unreadable value simply means the receipt is issued without a PAN.
+   *
+   * The plaintext exists only inside this expression: it is never logged,
+   * returned, audited or stored. Only the masked form leaves, and only after
+   * matching the same shape the database's check enforces.
+   * ══════════════════════════════════════════════════════════════════════════
+   */
+  private maskedPan(
+    type: string | null,
+    stored: string | null,
+    context: string,
+    donationId: string,
+  ): string | null {
+    if (type !== 'pan' || !stored) return null;
+    if (stored.startsWith(ENCRYPTED_PREFIX) && !this.encryption.isConfigured) {
+      this.logger.warn(
+        `Receipt for donation ${donationId}: no FIELD_ENCRYPTION_KEY, so it is issued without the donor PAN`,
+      );
+      return null;
+    }
+    try {
+      const masked = maskPan(this.encryption.decrypt(stored, context));
+      return masked && MASKED_PAN.test(masked) ? masked : null;
+    } catch (error) {
+      this.logger.warn(
+        `Receipt for donation ${donationId}: the donor PAN could not be read (${
+          error instanceof Error ? error.name : 'unknown'
+        }), so it is issued without it`,
+      );
+      return null;
+    }
   }
 
   /**
@@ -253,6 +369,9 @@ export class ReceiptsService {
         amount: receipts.amount,
         currency: receipts.currency,
         lineItems: receipts.lineItems,
+        // The mode of payment, and nothing else of the 0038 snapshot: the
+        // donor's address, phone and PAN never travel on the public link.
+        paymentMode: receipts.paymentMode,
       })
       .from(receipts)
       .innerJoin(donations, eq(donations.id, receipts.donationId))
@@ -276,17 +395,7 @@ export class ReceiptsService {
    */
   async pdfByDonationReference(reference: string): Promise<{ filename: string; pdf: Buffer }> {
     const [row] = await this.database.db
-      .select({
-        receiptNumber: receipts.receiptNumber,
-        issuedAt: receipts.issuedAt,
-        donorName: receipts.donorName,
-        campaignTitle: receipts.campaignTitle,
-        programTitle: receipts.programTitle,
-        amount: receipts.amount,
-        lineItems: receipts.lineItems,
-        registrationNumber: receipts.registrationNumber,
-        donationReference: donations.reference,
-      })
+      .select(RECEIPT_DOCUMENT_COLUMNS)
       .from(receipts)
       .innerJoin(donations, eq(donations.id, receipts.donationId))
       .where(and(eq(donations.reference, reference), isNull(receipts.supersededById)))
@@ -294,32 +403,28 @@ export class ReceiptsService {
 
     if (!row) throw new NotFoundException('Receipt');
 
-    const organisationRows = await this.database.db
-      .select({ key: settings.key, value: settings.value })
-      .from(settings)
-      .where(inArray(settings.key, [...ORGANISATION_SETTING_KEYS]));
-    const pdf = await renderReceiptPdf({
-      receiptNumber: row.receiptNumber,
-      issuedAt: row.issuedAt,
-      // The donor's name only: no email, phone or place on a copy reached
-      // through a public link (owner, 2026-11-19).
-      donor: { name: row.donorName },
-      organisation: organisationFromSettings(organisationRows),
-      campaignTitle: row.campaignTitle,
-      programTitle: row.programTitle,
-      amount: row.amount,
-      lines: receiptLinesFrom(row.lineItems),
-      donationReference: row.donationReference,
-      paymentReference: null,
-      registrationNumber: row.registrationNumber,
-      verifyUrl: `${this.config.appPublicUrl}/donation/${row.donationReference}`,
-    });
+    const pdf = await renderReceiptPdf(
+      // The PUBLIC copy: the drawing itself keeps it to the donor's name, with
+      // no payment id, whatever the row holds (owner, 2026-11-19 / 11-23).
+      receiptPdfInput('public', row, {
+        verifyUrl: `${this.config.appPublicUrl}/donation/${row.donationReference}`,
+        // Read only for a receipt from before 0038, which has no snapshot.
+        liveOrganisation: row.organisationSnapshot
+          ? null
+          : await loadLiveOrganisation(this.database),
+      }),
+    );
 
-    return {
-      // Receipt numbers are `SFL-2026-000123`; anything else is replaced, so
-      // the header can never be split or quoted out of.
-      filename: `Donation-receipt-${row.receiptNumber.replace(/[^A-Za-z0-9-]/g, '-')}.pdf`,
-      pdf,
-    };
+    return { filename: receiptFilename(row.receiptNumber), pdf };
   }
+}
+
+/** The masked PAN the receipt may store: five letters, four dots, one letter. */
+const MASKED_PAN = /^[A-Z]{5}•{4}[A-Z]$/;
+
+/** `registration_details.registrationNumber` from the setting rows, or null if unset or unreadable. */
+function registrationNumberFrom(rows: { key: string; value: unknown }[]): string | null {
+  const row = rows.find((candidate) => candidate.key === 'registration_details');
+  const parsed = registrationDetailsSchema.safeParse(row?.value);
+  return parsed.success ? parsed.data.registrationNumber : null;
 }

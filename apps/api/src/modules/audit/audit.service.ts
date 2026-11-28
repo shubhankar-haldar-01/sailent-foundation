@@ -50,6 +50,9 @@ const REDACTED_KEYS = new Set([
   'taxidnumber',
   'tax_id_number',
   'pan',
+  // An 80G claim carries a PAN and a postal address (2026-11-27).
+  'taxclaim',
+  'tax_claim',
   'providersignature',
   'provider_signature',
   'cardnumber',

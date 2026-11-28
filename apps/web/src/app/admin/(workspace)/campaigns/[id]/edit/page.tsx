@@ -46,6 +46,11 @@ interface CampaignDetail extends AdminCampaign {
   internalNotes: string | null;
   state: string | null;
   slugHistory: { slug: string; changedAt: string }[];
+  /**
+   * An opaque fingerprint of what the edit form shows (2026-11-28). The form
+   * sends it back, so a save from a page opened before someone else's is refused.
+   */
+  editFingerprint: string;
 }
 
 const CAMPAIGN_LABELS = {

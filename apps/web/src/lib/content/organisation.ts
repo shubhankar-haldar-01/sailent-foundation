@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 
-import { phoneHref } from '@sailent/validation';
+import { indianFinancialYearOf, offers80GFrom, phoneHref } from '@sailent/validation';
 
 import { demoOrg } from '@/lib/demo-org';
 
@@ -34,6 +34,9 @@ interface ApiOrganisationSettings {
     pan: string | null;
     section12A: string | null;
     section80G: string | null;
+    /** The 80G approval's validity, as assessment years ("2022-23"). */
+    section80GValidFromAY?: string | null;
+    section80GValidUntilAY?: string | null;
     registeredAs?: string | null;
     trustDeedNumber?: string | null;
     registeredOn?: string | null;
@@ -82,6 +85,9 @@ export interface Organisation {
     pan: string | null;
     section12A: string | null;
     section80G: string | null;
+    /** As entered; never a demo value. */
+    section80GValidFromAY: string | null;
+    section80GValidUntilAY: string | null;
     csr1: string | null;
   };
   social: { label: string; url: string }[];
@@ -154,6 +160,8 @@ export function toOrganisation(settings: ApiOrganisationSettings, useDemo: boole
       pan: pick(reg.pan, demoOrg.registration.pan),
       section12A: pick(reg.section12A, demoOrg.registration.section12A),
       section80G: pick(reg.section80G, demoOrg.registration.section80G),
+      section80GValidFromAY: reg.section80GValidFromAY ?? null,
+      section80GValidUntilAY: reg.section80GValidUntilAY ?? null,
       csr1: pick(reg.csr1, demoOrg.registration.csr1),
     },
     social,
@@ -212,4 +220,14 @@ export function formatRegisteredOn(value: string | null): string | null {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${value}T00:00:00Z`));
+}
+
+/**
+ * Whether checkout may offer "I want to claim 80G tax relief" today (owner,
+ * 2026-11-27): an 80G number is entered and, when its validity is entered,
+ * it covers this financial year. Pass `getOrganisationRecords()` — never a
+ * demo 80G number. The API applies the same rule again.
+ */
+export function offers80GNow(organisation: Organisation, now: Date = new Date()): boolean {
+  return offers80GFrom(organisation.registration, indianFinancialYearOf(now));
 }

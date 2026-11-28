@@ -40,14 +40,23 @@ import {
   admittedEntries,
   canAdmitFrom,
   canAutoAdmit,
+  catchUpVerification,
   guestPasses,
+  mergeRegistrationChanges,
+  NO_CONNECTION_ADMIT,
+  NO_CONNECTION_LOOKUP,
   stampGuestPass,
 } from '@/lib/admin/gate';
 import { cameraProblem, createRepeatScanGuard, createScannerStopper } from '@/lib/admin/camera';
+import { eventGateWindow, GateWindowNotice, useClientNow } from './gate-window-notice';
+import { useGateCatchUp } from './use-gate-catch-up';
+import { useOnline } from './use-visible-poll';
 
 interface GateKioskViewProps {
   event: AdminEvent;
   initialRegistrations?: AdminEventRegistration[];
+  /** When the server read `initialRegistrations`; null when it could not read them. */
+  initialAsOf?: string | null;
 }
 
 /**
@@ -128,7 +137,11 @@ function admittedTimeLabel(at: string | null): string {
     : `${ADMITTED_DAY.format(when)}, ${time}`;
 }
 
-export function GateKioskView({ event, initialRegistrations = [] }: GateKioskViewProps) {
+export function GateKioskView({
+  event,
+  initialRegistrations = [],
+  initialAsOf = null,
+}: GateKioskViewProps) {
   // Navigation Tabs: 'scan' | 'guests' | 'history'
   const [activeTab, setActiveTab] = React.useState<'scan' | 'guests' | 'history'>('scan');
 
@@ -169,6 +182,43 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
   */
   const [justAdmittedId, setJustAdmittedId] = React.useState<string | null>(null);
 
+  /*
+    THE OTHER GATES (owner, 2026-11-27: every 5 seconds). Every other desk's
+    admissions and any cancellation reach this one by themselves: the guest
+    list, the counters and the lookup on screen all follow. `localWritesRef`
+    counts this desk's own check-ins (see use-gate-catch-up.ts for why).
+  */
+  const localWritesRef = React.useRef(0);
+  const verificationRef = React.useRef(verification);
+  React.useEffect(() => {
+    verificationRef.current = verification;
+  }, [verification]);
+  const applyOtherGates = React.useCallback((changes: AdminEventRegistration[]) => {
+    setRegistrations((previous) => mergeRegistrationChanges(previous, changes));
+    const shown = verificationRef.current;
+    const next = catchUpVerification(shown, changes);
+    if (next === shown) return;
+    // Another gate (or a cancellation) changed the lookup: not admitted HERE.
+    if (next?.status !== shown?.status) setJustAdmittedId(null);
+    setVerification((previous) => catchUpVerification(previous, changes));
+  }, []);
+  const online = useOnline();
+  /*
+    The admission window (owner, 2026-11-28), read in the browser once the desk
+    is running. While it is shut, nothing on the desk offers to admit anyone:
+    the server would refuse, and an offer it refuses is worse than none.
+  */
+  const gateNow = useClientNow();
+  const gate = eventGateWindow(event, gateNow);
+  const gateClosedMessage = gate && !gate.open ? gate.message : null;
+  const gateClosed = gateClosedMessage !== null;
+  const sync = useGateCatchUp({
+    eventId: event.id,
+    initialAsOf,
+    localWrites: localWritesRef,
+    onChanges: applyOtherGates,
+  });
+
   const html5QrCodeRef = React.useRef<Html5Qrcode | null>(null);
 
   // Every stop goes through this one: html5-qrcode THROWS on a second stop
@@ -204,14 +254,24 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
   const executeCheckIn = React.useCallback(
     async (regId: string, passNumber: string) => {
       setCheckingInId(passNumber);
-      const res = await checkInEventAttendeeAction(event.id, regId, passNumber);
-      setCheckingInId(null);
+      let res: Awaited<ReturnType<typeof checkInEventAttendeeAction>>;
+      try {
+        res = await checkInEventAttendeeAction(event.id, regId, passNumber);
+      } catch {
+        res = { ok: false, error: NO_CONNECTION_ADMIT };
+      } finally {
+        // A catch-up read under way meanwhile may predate this answer — and a
+        // request that failed in transit may still have been recorded.
+        localWritesRef.current += 1;
+        setCheckingInId(null);
+      }
 
       if (!res.ok || !res.data) {
         if (soundEnabled) playGateSound('error');
         setLookupError(res.error || 'Failed to record check-in.');
         return false;
       }
+      setLookupError(null);
 
       const result = res.data;
       const admittedAt = result.attendedAt ?? new Date().toISOString();
@@ -272,8 +332,14 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
       setVerification(null);
       setJustAdmittedId(null);
 
-      const res = await verifyEventPassAction(event.id, code);
-      setVerifying(false);
+      let res: Awaited<ReturnType<typeof verifyEventPassAction>>;
+      try {
+        res = await verifyEventPassAction(event.id, code);
+      } catch {
+        res = { ok: false, error: NO_CONNECTION_LOOKUP };
+      } finally {
+        setVerifying(false);
+      }
 
       if (!res.ok || !res.data) {
         setLookupError(res.error || 'Pass not found or invalid.');
@@ -367,10 +433,14 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                 // ignore
               }
             }
-            await handleVerifyRef.current(decodedText);
-            setTimeout(() => {
-              isHandlingRef.current = false;
-            }, 1200);
+            try {
+              await handleVerifyRef.current(decodedText);
+            } finally {
+              // Always ready for the next pass, whatever happened to this one.
+              setTimeout(() => {
+                isHandlingRef.current = false;
+              }, 1200);
+            }
           },
           () => {},
         );
@@ -465,11 +535,13 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
     (sum, r) => sum + passesFor(r).filter((p) => p.admitted).length,
     0,
   );
-  const totalCount =
-    liveGuests.reduce((sum, r) => sum + passesFor(r).length, 0) || event.registeredCount || 0;
+  const livePeople = liveGuests.reduce((sum, r) => sum + passesFor(r).length, 0);
+  const totalCount = livePeople || event.registeredCount || 0;
   const percentAdmitted = totalCount > 0 ? Math.round((attendedCount / totalCount) * 100) : 0;
-  const pendingGuests = liveGuests.filter((r) => !isFullyAdmitted(r)).length;
-  const admittedGuests = liveGuests.filter(isFullyAdmitted).length;
+  // The guest list's filter chips count PEOPLE too, like the tabs and the
+  // header (owner, 2026-11-28); they used to count bookings, "All" with the
+  // cancelled ones. Which cards each filter shows is unchanged.
+  const pendingPeople = Math.max(0, livePeople - attendedCount);
   // Everyone admitted, newest first: the Admitted tab (agrees with the header).
   const admitted = admittedEntries(registrations);
   // The lookup on screen is about someone THIS desk just admitted.
@@ -482,7 +554,11 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
   const filteredGuests = registrations.filter((r) => {
     const cancelled = r.status === 'cancelled';
     if (guestFilter === 'pending' && (cancelled || isFullyAdmitted(r))) return false;
-    if (guestFilter === 'attended' && (cancelled || !isFullyAdmitted(r))) return false;
+    // "Checked in" lists every booking with someone in, so each person its chip
+    // counts is on the list (a part-admitted group shows here and under Pending).
+    if (guestFilter === 'attended' && (cancelled || !passesFor(r).some((p) => p.admitted))) {
+      return false;
+    }
 
     if (!guestSearch.trim()) return true;
     const query = guestSearch.toLowerCase().trim();
@@ -645,6 +721,39 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
 
       {/* 3. Main Body */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-4 sm:p-6 lg:p-8">
+        {/* Whether the other gates' admissions are reaching this desk. */}
+        <p
+          className="text-2xs text-muted-foreground mb-4 flex flex-wrap items-center justify-center gap-x-1.5 tabular-nums"
+          data-testid="gate-sync-status"
+          data-sync-status={sync.status !== 'stopped' && !online ? 'offline' : sync.status}
+        >
+          <span
+            aria-hidden="true"
+            className={`size-1.5 rounded-full ${
+              sync.status === 'stopped'
+                ? 'bg-destructive'
+                : sync.status === 'retrying' || !online
+                  ? 'bg-warning'
+                  : 'bg-success'
+            }`}
+          />
+          <span role="status" className={sync.status === 'stopped' ? 'text-destructive' : ''}>
+            {sync.status === 'stopped'
+              ? sync.message
+              : !online
+                ? 'Offline: other gates’ admissions are not reaching this desk'
+                : sync.status === 'retrying'
+                  ? 'Reconnecting…'
+                  : 'Synced with other gates'}
+          </span>
+          {sync.updatedAt && sync.status !== 'stopped' ? (
+            <span>· updated {ADMITTED_TIME.format(sync.updatedAt)}</span>
+          ) : null}
+        </p>
+
+        {/* The admission window (owner, 2026-11-28): said before anyone scans. */}
+        <GateWindowNotice event={event} className="mx-auto mb-4 w-full max-w-lg" />
+
         {/* ============================================================== */}
         {/* TAB 1: QR CAMERA SCANNER */}
         {/* ============================================================== */}
@@ -816,6 +925,12 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                         EVENT CANCELLED
                       </span>
                     )}
+                    {verification.status === 'gate_closed' && (
+                      <span className="shadow-xs bg-destructive text-destructive-foreground flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black uppercase">
+                        <Clock className="size-4" />
+                        SCANNING CLOSED
+                      </span>
+                    )}
                     {admittedHere && (
                       <span className="shadow-xs bg-success text-success-foreground flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black uppercase">
                         <CheckCircle2 className="size-4" />
@@ -961,7 +1076,8 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                                 onClick={() =>
                                   executeCheckIn(verification.registration!.id, pass.passNumber)
                                 }
-                                disabled={checkingInId === pass.passNumber}
+                                disabled={gateClosed || checkingInId === pass.passNumber}
+                                title={gateClosedMessage ?? undefined}
                                 className="shadow-xs bg-success text-success-foreground hover:bg-success flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition-transform active:scale-95 disabled:opacity-50"
                               >
                                 <Check className="size-3.5" />
@@ -990,8 +1106,10 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                               )
                             }
                             disabled={
+                              gateClosed ||
                               checkingInId === verification.registration.matchedAttendee.passNumber
                             }
+                            title={gateClosedMessage ?? undefined}
                             className="active:scale-98 bg-success text-success-foreground hover:bg-success flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-black shadow-md transition-all disabled:opacity-50"
                           >
                             {checkingInId ===
@@ -1020,8 +1138,12 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
               </div>
             )}
 
-            {lookupError && !verification && (
-              <div className="shadow-xs border-destructive/30 bg-destructive-subtle text-destructive flex items-center justify-between rounded-2xl border p-4">
+            {/* Shown under a lookup too: a failed admission must be seen, not only heard. */}
+            {lookupError && (
+              <div
+                role="alert"
+                className="shadow-xs border-destructive/30 bg-destructive-subtle text-destructive flex items-center justify-between rounded-2xl border p-4"
+              >
                 <div className="flex items-center gap-2 text-xs font-semibold">
                   <XCircle className="text-destructive size-4 shrink-0" />
                   <span>{lookupError}</span>
@@ -1043,6 +1165,27 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
         {/* ============================================================== */}
         {activeTab === 'guests' && (
           <div className="space-y-4">
+            {/* A failed check-in from this list is said here, not only on the scanner tab. */}
+            {lookupError ? (
+              <div
+                role="alert"
+                className="shadow-xs border-destructive/30 bg-destructive-subtle text-destructive flex items-center justify-between rounded-2xl border p-4"
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <XCircle className="text-destructive size-4 shrink-0" />
+                  <span>{lookupError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLookupError(null)}
+                  aria-label="Dismiss"
+                  className="text-destructive hover:text-destructive"
+                >
+                  <XCircle className="size-4" />
+                </button>
+              </div>
+            ) : null}
+
             {/* Search & Filter Header */}
             <div className="shadow-xs border-border/90 bg-surface flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1">
@@ -1056,8 +1199,8 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                 />
               </div>
 
-              {/* Status Filter Chips */}
-              <div className="flex items-center gap-1.5">
+              {/* Status Filter Chips — whole chips wrap on a narrow phone, never their text. */}
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['all', 'pending', 'attended'] as const).map((filter) => {
                   const isActive = guestFilter === filter;
                   return (
@@ -1065,17 +1208,17 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                       key={filter}
                       type="button"
                       onClick={() => setGuestFilter(filter)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
+                      className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                         isActive
                           ? 'shadow-xs bg-primary text-primary-foreground'
                           : 'bg-muted text-muted-foreground hover:bg-border hover:text-foreground'
                       }`}
                     >
                       {filter === 'all'
-                        ? `All (${registrations.length})`
+                        ? `All (${livePeople})`
                         : filter === 'pending'
-                          ? `Pending (${pendingGuests})`
-                          : `Admitted (${admittedGuests})`}
+                          ? `Pending (${pendingPeople})`
+                          : `Checked in (${attendedCount})`}
                     </button>
                   );
                 })}
@@ -1189,7 +1332,8 @@ export function GateKioskView({ event, initialRegistrations = [] }: GateKioskVie
                                     <button
                                       type="button"
                                       onClick={() => executeCheckIn(guest.id, pass.passNumber)}
-                                      disabled={isCheckingIn}
+                                      disabled={gateClosed || isCheckingIn}
+                                      title={gateClosedMessage ?? undefined}
                                       className="shadow-xs bg-success text-success-foreground hover:bg-success flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition-transform active:scale-95 disabled:opacity-50"
                                     >
                                       {isCheckingIn ? (

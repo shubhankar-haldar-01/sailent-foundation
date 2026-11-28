@@ -11,7 +11,6 @@ import {
   Calendar,
   CircleDollarSign,
   FileCode2,
-  FileText,
   Heart,
   HelpCircle,
   History,
@@ -85,8 +84,13 @@ export const adminNav: AdminNavGroup[] = [
         icon: AlertTriangle,
         permission: 'payment.read',
       },
-      { label: 'Tax compliance', href: '/admin/tax', icon: Receipt, permission: 'tax.read' },
-      { label: 'Reports', href: '/admin/reports', icon: BarChart3, permission: 'report.view' },
+      /*
+        Both pages read the reports API, which needs `reports.read`. They named
+        `tax.read` and `report.view`, which do not exist, so the two items were
+        hidden from everyone (fixed 2026-11-28).
+      */
+      { label: 'Tax compliance', href: '/admin/tax', icon: Receipt, permission: 'reports.read' },
+      { label: 'Reports', href: '/admin/reports', icon: BarChart3, permission: 'reports.read' },
     ],
   },
   {
@@ -121,12 +125,8 @@ export const adminNav: AdminNavGroup[] = [
       { label: 'Blog', href: '/admin/blog', icon: BookOpen, permission: 'blog.read' },
       { label: 'Media library', href: '/admin/media', icon: Image, permission: 'media.read' },
       { label: 'FAQs', href: '/admin/faqs', icon: HelpCircle, permission: 'faq.read' },
-      {
-        label: 'Reports & documents',
-        href: '/admin/documents',
-        icon: FileText,
-        permission: 'document.read',
-      },
+      // "Reports & documents" (the document library) was removed by the owner on
+      // 2026-11-28. Reports stay, under Finance.
     ],
   },
   {
@@ -149,7 +149,9 @@ export const adminNav: AdminNavGroup[] = [
         label: 'Email templates',
         href: '/admin/notification-templates',
         icon: FileCode2,
-        permission: 'notification.manage',
+        // The page opens with `notification.read`; editing a template needs
+        // `notification.template.manage`. `notification.manage` does not exist.
+        permission: 'notification.read',
       },
       {
         label: 'Send log',

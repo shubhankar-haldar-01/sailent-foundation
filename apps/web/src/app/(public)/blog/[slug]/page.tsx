@@ -1,15 +1,10 @@
-import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { formatDate } from '@sailent/ui';
 
-import { PageShell, Section } from '@/components/layout/page-shell';
-import { Breadcrumbs } from '@/components/sections/breadcrumbs';
-import { MediaFrame } from '@/components/media/media-frame';
-import { PostCard } from '@/components/blog/post-card';
+import { ArticleView } from '@/components/blog/article-view';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { blogPostingSchema, jsonLd } from '@/lib/seo/structured-data';
-import { renderMarkdown, plainTextFrom } from '@/lib/blog/markdown';
+import { plainTextFrom } from '@/lib/blog/markdown';
 import { getBlogPost, type BlogPostDetail } from '@/lib/content';
 
 /*
@@ -103,102 +98,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />
       ) : null}
 
-      <Section className="pt-10 md:pt-14">
-        <PageShell>
-          <Breadcrumbs
-            entries={[
-              { name: 'Home', path: '/' },
-              { name: 'Blog', path: '/blog' },
-              { name: post.title, path: `/blog/${post.slug}` },
-            ]}
-          />
-
-          <article>
-            <header className="prose-measure">
-              {post.categoryName ? (
-                <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
-                  {post.categorySlug ? (
-                    <Link href={`/blog?category=${post.categorySlug}`} className="hover:underline">
-                      {post.categoryName}
-                    </Link>
-                  ) : (
-                    post.categoryName
-                  )}
-                </p>
-              ) : null}
-
-              <h1 className="font-display text-h1 mt-2 font-bold tracking-tight">{post.title}</h1>
-
-              {post.excerpt ? (
-                <p className="text-body-lg text-muted-foreground mt-4">{post.excerpt}</p>
-              ) : null}
-
-              <p className="text-body-sm text-muted-foreground mt-4">
-                {/*
-                  A NAME AND A DATE, and nothing else about the author. The API
-                  sends no id and no email, so there is nothing more to show
-                  even if this page wanted to.
-                */}
-                {post.authorName ? <span>{post.authorName}</span> : null}
-                {post.authorName && post.publishedAt ? <span aria-hidden="true"> · </span> : null}
-                {post.publishedAt ? (
-                  <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                ) : null}
-              </p>
-            </header>
-
-            {post.featuredImageUrl ? (
-              <MediaFrame
-                media={{
-                  seed: `blog-${post.slug}`,
-                  alt: post.featuredImageAlt ?? post.title,
-                  url: post.featuredImageUrl,
-                }}
-                aspect="video"
-                className="mt-8"
-              />
-            ) : null}
-
-            {/*
-              The article body. `renderMarkdown` returns React ELEMENTS and
-              never HTML, so nothing an author typed can become markup — see
-              `lib/blog/markdown.tsx` for why that is the whole safety argument.
-            */}
-            <div className="prose-measure mt-10">{renderMarkdown(post.content)}</div>
-
-            {post.tags.length > 0 ? (
-              <footer className="border-border prose-measure mt-12 border-t pt-6">
-                <h2 className="text-body-sm font-medium">Tagged</h2>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {post.tags.map((tag) => (
-                    <li key={tag.slug}>
-                      <Link
-                        href={`/blog?tag=${tag.slug}`}
-                        className="border-border-strong text-caption hover:border-primary rounded-md border px-3 py-1.5"
-                      >
-                        {tag.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </footer>
-            ) : null}
-          </article>
-        </PageShell>
-      </Section>
-
-      {post.related.length > 0 ? (
-        <Section className="bg-surface-sunken">
-          <PageShell>
-            <h2 className="text-h3 mb-6 font-semibold">More from the blog</h2>
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {post.related.map((related) => (
-                <PostCard key={related.slug} post={related} layout="vertical" />
-              ))}
-            </div>
-          </PageShell>
-        </Section>
-      ) : null}
+      {/*
+        The article itself — one centred reading column (owner, 2026-11-27;
+        AGENTS.md §11 item 32). `ArticleView` is shared with the development
+        preview, so the markup checked there is the markup that ships.
+      */}
+      <ArticleView post={post} />
     </>
   );
 }

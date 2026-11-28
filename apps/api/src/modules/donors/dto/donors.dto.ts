@@ -3,6 +3,7 @@ import { panSchema } from '@sailent/validation';
 import { z } from 'zod';
 
 import { paginationQuerySchema } from '../../../common/dto/pagination.dto.js';
+import { editFingerprintSchema } from '../../../common/security/edit-fingerprint.service.js';
 
 export const adminDonorListQuerySchema = paginationQuerySchema.extend({
   /** Donors with at least one confirmed donation, or all records. */
@@ -74,6 +75,18 @@ export const updateDonorSchema = z
      * row.
      */
     reason: z.string().trim().min(5, 'Say why this record is being corrected').max(500),
+
+    /**
+     * The `editFingerprint` the form was opened with (2026-11-28).
+     *
+     * The form sends every field, so without it a form opened before a
+     * colleague's correction, the donor's own profile edit or a verified email
+     * change would quietly put the older values back. With it, the service
+     * refuses that save (409 STALE_EDIT) and writes nothing. Optional, so a
+     * script or a page that does not send it saves exactly as before; a
+     * malformed one is refused here, before anything is read.
+     */
+    expectedFingerprint: editFingerprintSchema.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -119,4 +132,10 @@ export class UpdateDonorDto {
   @ApiPropertyOptional({ description: 'Staff-only. Never shown to the donor.' })
   internalNotes?: string;
   @ApiPropertyOptional({ description: 'Required. Goes into the audit row.' }) reason?: string;
+  @ApiPropertyOptional({
+    description:
+      'The `editFingerprint` from GET /admin/donors/:id when the form was opened. When sent, a save made after anyone else changed these fields (a colleague, another tab or the donor) is refused with 409 STALE_EDIT and nothing is written. Optional: without it the save is not checked.',
+    pattern: '^[A-Za-z0-9_-]{43}$',
+  })
+  expectedFingerprint?: string;
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Alert, Input } from '@sailent/ui';
 
 import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
+import { useFingerprintedForm } from '@/components/admin/use-fingerprinted-form';
 import { updateSettings, type ActionState } from '@/lib/admin/actions';
 import type { AdminSettings } from '@/lib/admin/api';
 import { SOCIAL_NETWORKS } from '@sailent/validation';
@@ -32,10 +33,21 @@ import { SOCIAL_NETWORKS } from '@sailent/validation';
  * a different piece of work — and for FCRA a legal question first, since the
  * organisation is not registered and accepting a foreign contribution without
  * registration is unlawful rather than merely unbuilt.
+ *
+ * A SAVE FROM AN OLDER PAGE IS REFUSED (owner, 2026-11-28). The form sends
+ * every section, so it carries the fingerprints of the settings it was opened
+ * with. If anyone saved since, the save is refused and the form keeps what was
+ * typed (`useFingerprintedForm`).
  * ══════════════════════════════════════════════════════════════════════════
  */
 export function SettingsForm({ settings }: { settings: AdminSettings }) {
   const [state, action, pending] = React.useActionState<ActionState, FormData>(updateSettings, {});
+  // Settings counts as one page: one hidden field holds every setting's fingerprint.
+  const { formRef, onSubmit, fingerprint } = useFingerprintedForm(
+    settings.editFingerprints ? JSON.stringify(settings.editFingerprints) : '',
+    state,
+    action,
+  );
   const router = useRouter();
 
   React.useEffect(() => {
@@ -47,7 +59,8 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
   const social = new Map(settings.organization_social.map((link) => [link.label, link.url]));
 
   return (
-    <form action={action} className="max-w-2xl space-y-8">
+    <form ref={formRef} action={action} onSubmit={onSubmit} className="max-w-2xl space-y-8">
+      <input type="hidden" name="settingsFingerprints" value={fingerprint} />
       <FormStatus state={state} success="Settings saved" />
 
       <section className="space-y-4">
@@ -162,9 +175,11 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
           rather than for us.
         */}
         <Alert>
-          These identifiers are shown on the About page, and the registration number is printed on
-          every new donation receipt. Leave a field blank if it has not been issued yet — a blank
-          reads as “not supplied”, which is accurate, while a placeholder would read as real.
+          These identifiers are shown on the About page and printed on every new donation receipt —
+          the PAN, the 80G number with its validity, the 12A number and the registration number. A
+          receipt keeps what it printed when it was issued, so a later change here affects only new
+          receipts. Leave a field blank if it has not been issued yet — a blank reads as “not
+          supplied”, which is accurate, while a placeholder would read as real.
         </Alert>
 
         <Field
@@ -235,6 +250,44 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
             defaultValue={settings.registration_details.section80G ?? ''}
           />
         </Field>
+        {/*
+          The 80G approval's validity, worded as the approval order words it —
+          assessment years (owner, 2026-11-23). Printed beside the 80G number.
+        */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="80G valid from (assessment year)"
+            name="section80GValidFromAY"
+            errors={state.fieldErrors}
+            hint="As on your approval order (Form 10AC / 10AD), e.g. 2022-23."
+          >
+            <Input
+              id="section80GValidFromAY"
+              name="section80GValidFromAY"
+              placeholder="2022-23"
+              inputMode="numeric"
+              pattern="\d{4}-\d{2}"
+              maxLength={7}
+              defaultValue={registration.section80GValidFromAY ?? ''}
+            />
+          </Field>
+          <Field
+            label="80G valid until (assessment year)"
+            name="section80GValidUntilAY"
+            errors={state.fieldErrors}
+            hint="Printed on new receipts; issued receipts keep what they printed."
+          >
+            <Input
+              id="section80GValidUntilAY"
+              name="section80GValidUntilAY"
+              placeholder="2026-27"
+              inputMode="numeric"
+              pattern="\d{4}-\d{2}"
+              maxLength={7}
+              defaultValue={registration.section80GValidUntilAY ?? ''}
+            />
+          </Field>
+        </div>
         <Field label="CSR-1 registration" name="csr1" errors={state.fieldErrors}>
           <Input id="csr1" name="csr1" defaultValue={registration.csr1 ?? ''} />
         </Field>

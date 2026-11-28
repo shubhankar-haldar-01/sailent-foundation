@@ -1,11 +1,14 @@
 'use client';
 
 import * as React from 'react';
+import { Image as ImageIcon } from 'lucide-react';
 
 import { Input } from '@sailent/ui';
 
+import { CoverImagePicker } from '@/components/admin/cover-image-picker';
 import { Field, FormStatus, SubmitButton, TextArea } from '@/components/admin/form-shell';
 import { createProduct, updateProduct, type ActionState } from '@/lib/admin/actions';
+import type { AdminMedia } from '@/lib/admin/api';
 
 import type { CatalogueProduct } from './types';
 
@@ -26,8 +29,20 @@ import type { CatalogueProduct } from './types';
  * Money is entered in RUPEES and travels as paise. That conversion happens once,
  * in the server action, and this is the only surface in the system where a
  * monetary value is a decimal.
+ *
+ * THE PRODUCT IMAGE (owner, 2026-11-22: "the same upload section" as the
+ * campaign's hero cover). The shared `CoverImagePicker` — choose from the
+ * media library or upload from this device — in the campaign form's boxed
+ * layout, saved with the rest of the form as the image's URL. The API accepts
+ * only a public media-library image, as it does for campaign covers.
  */
-export function ProductForm({ product }: { product?: CatalogueProduct }) {
+export function ProductForm({
+  product,
+  mediaOptions = [],
+}: {
+  product?: CatalogueProduct;
+  mediaOptions?: AdminMedia[];
+}) {
   const isEdit = Boolean(product);
   const [state, action, pending] = React.useActionState<ActionState, FormData>(
     isEdit ? updateProduct : createProduct,
@@ -38,6 +53,34 @@ export function ProductForm({ product }: { product?: CatalogueProduct }) {
     <form action={action} className="space-y-6">
       {isEdit ? <input type="hidden" name="id" value={product?.id} /> : null}
       <FormStatus state={state} success="Product saved" />
+
+      <section
+        aria-labelledby="product-image-heading"
+        className="border-border/80 bg-muted/20 space-y-4 rounded-xl border p-4"
+      >
+        <div className="border-border/60 border-b pb-3">
+          <h4
+            id="product-image-heading"
+            className="text-foreground flex items-center gap-2 text-sm font-semibold"
+          >
+            <ImageIcon className="text-primary size-4" aria-hidden="true" />
+            Product image
+          </h4>
+          <p className="text-muted-foreground mt-0.5 text-xs">
+            Shown on this product’s card on every campaign that offers it.
+          </p>
+        </div>
+
+        <CoverImagePicker
+          name="image"
+          label=""
+          hint=""
+          value={product?.image ?? null}
+          options={mediaOptions}
+          error={state.fieldErrors?.image}
+          activeBadge="Active product image"
+        />
+      </section>
 
       <Field
         label="Name"

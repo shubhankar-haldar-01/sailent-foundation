@@ -10,6 +10,7 @@ import {
   ReauthRequiredException,
   UnauthenticatedException,
 } from '../exceptions.js';
+import { extractBearer } from '../security/bearer.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import {
   AUDIENCE_KEY,
@@ -123,11 +124,4 @@ export class AuthGuard implements CanActivate {
     request[ACTOR] = actor;
     return true;
   }
-}
-
-function extractBearer(request: Request): string | null {
-  const header = request.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return null;
-  const token = header.slice(7).trim();
-  return token.length > 0 ? token : null;
 }

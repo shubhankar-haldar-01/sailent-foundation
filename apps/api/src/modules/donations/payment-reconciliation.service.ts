@@ -5,6 +5,7 @@ import type { DatabaseClient } from '@sailent/database';
 
 import { DATABASE } from '../database/database.module.js';
 import { DonationCaptureService } from './donation-capture.service.js';
+import { PaymentOrderHandlers, type OrderReconciliation } from './payment-order-handlers.js';
 import {
   PaymentMismatchException,
   PaymentVerificationService,
@@ -40,6 +41,11 @@ export interface ReconciliationSummary {
   skipped: number;
   /** Razorpay or the database could not be reached for this donation. */
   errors: number;
+  /**
+   * Paid event orders still waiting for a payment (2026-11-27): booked from
+   * Razorpay's record, flagged for a refund, or abandoned. Scheduled runs only.
+   */
+  eventOrders?: OrderReconciliation;
 }
 
 interface Candidate {
@@ -97,6 +103,7 @@ export class PaymentReconciliationService {
     private readonly razorpay: RazorpayClient,
     private readonly verification: PaymentVerificationService,
     private readonly capture: DonationCaptureService,
+    private readonly orderHandlers: PaymentOrderHandlers,
   ) {}
 
   /**
@@ -133,6 +140,25 @@ export class PaymentReconciliationService {
         summary.errors += 1;
         this.logger.error(
           `Reconciliation of donation ${donation.reference} failed: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
+    }
+
+    /*
+      PAID EVENT ORDERS (2026-11-27). A guest whose browser closed after paying,
+      with the webhook lost too, is booked here from Razorpay's own record — or
+      the payment is flagged for a refund. A targeted run (`donationIds`) is
+      about particular donations and leaves them alone.
+    */
+    if (!options.donationIds) {
+      try {
+        summary.eventOrders = await this.orderHandlers.reconcileWaiting(now);
+      } catch (error) {
+        summary.errors += 1;
+        this.logger.error(
+          `Reconciliation of paid event orders failed: ${
             error instanceof Error ? error.message : 'unknown error'
           }`,
         );

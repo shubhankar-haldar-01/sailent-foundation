@@ -5,6 +5,7 @@ import * as React from 'react';
 import { Alert, Button, Input, Label, cn, toast } from '@sailent/ui';
 
 import type { ActionState } from '@/lib/admin/actions';
+import { STALE_EDIT_HINT } from '@/lib/admin/edit-fingerprint';
 import { useRevealResult } from '@/lib/ui/reveal-result';
 
 /**
@@ -180,6 +181,11 @@ const announced = new WeakSet<ActionState>();
  * FAILURE STAYS A BANNER beside the form, announced (`role="alert"`) and
  * brought into view with focus (`useRevealResult`), listing each field's
  * problem, because it is something to read and fix, not to glance at.
+ *
+ * A STALE REFUSAL (someone else saved since the form was opened, 2026-11-28)
+ * adds a second line to that banner, `STALE_EDIT_HINT`: the changes were not
+ * saved, are still in the form, and how to keep them. Words only, with no
+ * Reload button, because reloading would throw away what was typed.
  */
 export function FormStatus({
   state,
@@ -205,6 +211,7 @@ export function FormStatus({
     return (
       <Alert ref={ref} variant="destructive" role="alert" className="space-y-1.5">
         <p className="font-semibold">{state.error}</p>
+        {state.stale ? <p className="mt-1">{STALE_EDIT_HINT}</p> : null}
         {errorDetails.length > 0 ? (
           <ul className="text-caption list-inside list-disc space-y-0.5">
             {errorDetails.map((msg, i) => (

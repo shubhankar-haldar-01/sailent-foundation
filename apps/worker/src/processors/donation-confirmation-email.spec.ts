@@ -119,4 +119,36 @@ describe('donationEmail', () => {
     expect(without.html).not.toContain('attached');
     expect(without.text).not.toContain('attached as a PDF');
   });
+
+  /*
+    "Claiming 80G? Add your PAN" (owner, 2026-11-27): only when the processor
+    says a PAN can still be added, with the last day and the claim page.
+  */
+  it('offers to add a PAN for 80G, with the last day, only when asked to', () => {
+    const offered = donationEmail(
+      data({
+        taxDetails: {
+          url: 'https://sailent.example/donation/DON-7K2MPQ4X/claim-80g?a=1&b=2',
+          deadline: '31 May 2027',
+        },
+      }),
+    );
+    expect(offered.html).toContain('Claiming 80G?');
+    expect(offered.html).toContain('<strong>31 May 2027</strong>');
+    // The link is escaped like every other value.
+    expect(offered.html).toContain(
+      'href="https://sailent.example/donation/DON-7K2MPQ4X/claim-80g?a=1&amp;b=2"',
+    );
+    expect(offered.text).toContain('CLAIMING 80G?');
+    expect(offered.text).toContain('by 31 May 2027');
+    expect(offered.text).toContain(
+      'https://sailent.example/donation/DON-7K2MPQ4X/claim-80g?a=1&b=2',
+    );
+
+    for (const absent of [data(), data({ taxDetails: null })]) {
+      const { html, text } = donationEmail(absent);
+      expect(html).not.toContain('Claiming 80G?');
+      expect(text).not.toContain('CLAIMING 80G?');
+    }
+  });
 });

@@ -515,6 +515,140 @@ describe('Catalog (integration)', () => {
     });
   });
 
+  /**
+   * A product's image (the admin's "Product image" panel, 2026-11-22).
+   *
+   * Shown on the product's card on every campaign that offers it, so it
+   * follows the campaign-cover rule: a PUBLIC image from the media library —
+   * bytes sniffed, EXIF stripped — never a typed-in link. The refusals are the
+   * point: a URL from elsewhere, a private image, and deleting an image a
+   * product still shows.
+   */
+  describe('a product image', () => {
+    const PUBLIC_URL = 'https://media.example.test/spec-product-image.webp';
+    let database: { db: { execute(q: unknown): Promise<{ rows?: unknown[] }> } };
+    let publicMediaId: string;
+    let productId: string;
+
+    const product = (id: string) =>
+      request(server).get(`${PREFIX}/admin/products/${id}`).set(auth(superAdmin));
+    const patch = (id: string, body: Record<string, unknown>) =>
+      request(server).patch(`${PREFIX}/admin/products/${id}`).set(auth(superAdmin)).send(body);
+
+    beforeAll(async () => {
+      database = app.get(DATABASE);
+      const inserted = await database.db.execute(sql`
+        INSERT INTO media (storage_key, url, alt_text, mime_type, size_bytes, visibility)
+        VALUES
+          ('spec/product-image-public.webp', ${PUBLIC_URL}, 'Spec product photograph', 'image/webp', 1024, 'public'),
+          ('spec/product-image-private.webp', NULL, 'Spec private scan', 'image/webp', 1024, 'private')
+        RETURNING id, visibility
+      `);
+      publicMediaId = (inserted.rows as { id: string; visibility: string }[]).find(
+        (row) => row.visibility === 'public',
+      )!.id;
+
+      const created = await request(server)
+        .post(`${PREFIX}/admin/products`)
+        .set(auth(superAdmin))
+        .send({
+          name: 'Spec Image Kit',
+          slug: 'spec-image-kit',
+          description: 'x',
+          defaultPrice: 50_000,
+        });
+      productId = (created.body as Envelope<{ id: string }>).data!.id;
+    });
+
+    afterAll(async () => {
+      // Products first: the library would rightly refuse while one uses it.
+      await database.db.execute(sql`DELETE FROM products WHERE slug LIKE 'spec-image-%'`);
+      await database.db.execute(
+        sql`DELETE FROM media WHERE storage_key LIKE 'spec/product-image-%'`,
+      );
+    });
+
+    it('refuses a link that is not a media-library image', async () => {
+      const response = await patch(productId, { image: 'https://elsewhere.example/kit.jpg' });
+
+      expect(response.status).toBe(422);
+      expect(JSON.stringify(response.body)).toContain('"field":"image"');
+      expect((await product(productId)).body.data.image).toBeNull();
+    });
+
+    it('refuses one on create, before any row is written', async () => {
+      const response = await request(server)
+        .post(`${PREFIX}/admin/products`)
+        .set(auth(superAdmin))
+        .send({
+          name: 'Spec Image Refused',
+          slug: 'spec-image-refused',
+          description: 'x',
+          defaultPrice: 50_000,
+          image: 'https://elsewhere.example/kit.jpg',
+        });
+
+      expect(response.status).toBe(422);
+      const rows = await database.db.execute(
+        sql`SELECT id FROM products WHERE slug = 'spec-image-refused'`,
+      );
+      expect(rows.rows).toHaveLength(0);
+    });
+
+    it('refuses a private image, which has no public URL to show', async () => {
+      // A private row's URL is NULL by constraint, so the only URL anyone
+      // could send for it is a guess; whatever it is, it is not a public row.
+      const response = await patch(productId, {
+        image: 'https://media.example.test/spec/product-image-private.webp',
+      });
+      expect(response.status).toBe(422);
+    });
+
+    it('accepts a public media-library image, and null removes it', async () => {
+      const set = await patch(productId, { image: PUBLIC_URL });
+      expect(set.status).toBe(200);
+      expect((set.body as Envelope<{ image: string | null }>).data!.image).toBe(PUBLIC_URL);
+
+      const cleared = await patch(productId, { image: null });
+      expect(cleared.status).toBe(200);
+      expect((cleared.body as Envelope<{ image: string | null }>).data!.image).toBeNull();
+    });
+
+    it('still saves a product holding an image from before the rule, if the image is untouched', async () => {
+      await database.db.execute(
+        sql`UPDATE products SET image = '/images/product-legacy.webp' WHERE id = ${productId}::uuid`,
+      );
+
+      const response = await patch(productId, {
+        name: 'Spec Image Kit',
+        image: '/images/product-legacy.webp',
+      });
+      expect(response.status).toBe(200);
+
+      await database.db.execute(
+        sql`UPDATE products SET image = NULL WHERE id = ${productId}::uuid`,
+      );
+    });
+
+    it('makes the library refuse to delete an image a product shows', async () => {
+      await patch(productId, { image: PUBLIC_URL }).expect(200);
+
+      const detail = await request(server)
+        .get(`${PREFIX}/admin/media/${publicMediaId}`)
+        .set(auth(superAdmin));
+      const references = (detail.body as Envelope<{ references: { kind: string }[] }>).data!
+        .references;
+      expect(references.map((reference) => reference.kind)).toContain('product image');
+
+      await reauth(superAdmin);
+      const deleted = await request(server)
+        .delete(`${PREFIX}/admin/media/${publicMediaId}`)
+        .set(auth(superAdmin));
+      expect(deleted.status).toBe(409);
+      expect(JSON.stringify(deleted.body)).toMatch(/in use/i);
+    });
+  });
+
   describe('the product catalogue', () => {
     let campaignId: string;
     let otherCampaignId: string;
@@ -830,14 +964,20 @@ describe('Catalog (integration)', () => {
     });
 
     it('refuses to archive a product live campaigns still offer', async () => {
-      await reauth(superAdmin);
       const response = await request(server)
         .post(`${PREFIX}/admin/products/${productId}/archive`)
         .set(auth(superAdmin))
-        .send({ reason: 'Spec cleanup' });
+        .send({});
 
       expect(response.status).toBe(409);
       expect((response.body as Envelope).error?.message).toMatch(/Spec Products|Spec Other/);
+    });
+
+    it('refuses to archive a product without a staff session', async () => {
+      const response = await request(server)
+        .post(`${PREFIX}/admin/products/${productId}/archive`)
+        .send({});
+      expect(response.status).toBe(401);
     });
 
     /**
@@ -872,14 +1012,31 @@ describe('Catalog (integration)', () => {
           .send({ isActive: false, reason: 'Spec cleanup' });
       }
 
-      await reauth(superAdmin);
+      /*
+        "Delete" on the product page is direct (owner, 2026-11-23): no reason
+        and no re-authentication. A FRESH session, deliberately — earlier tests
+        opened a re-auth window on `superAdmin`, and succeeding through that
+        window would prove nothing about whether one is required.
+      */
+      const freshLogin = await request(server)
+        .post(`${PREFIX}/auth/staff/login`)
+        .send({ email: TEST_USERS.superAdmin, password: TEST_PASSWORD, totpCode: devTotpCode() });
+      const freshToken = (freshLogin.body as Envelope<{ accessToken: string }>).data!.accessToken;
+
       const archived = await request(server)
         .post(`${PREFIX}/admin/products/${productId}/archive`)
-        .set(auth(superAdmin))
-        .send({ reason: 'Spec cleanup' });
+        .set(auth(freshToken))
+        .send({});
 
       expect(archived.status).toBe(200);
       expect((archived.body as Envelope<{ status: string }>).data!.status).toBe('archived');
+
+      const audit = await request(server)
+        .get(`${PREFIX}/admin/audit-logs?action=product.archive&entityId=${productId}&limit=1`)
+        .set(auth(superAdmin));
+      expect(
+        (audit.body as Envelope<{ items: { severity: string }[] }>).data!.items[0]?.severity,
+      ).toBe('critical');
 
       const readded = await request(server)
         .post(`${PREFIX}/admin/campaigns/${campaignId}/products`)

@@ -88,8 +88,17 @@ export class AdminMediaController {
   @Get('media/:id')
   @ApiOperation({
     summary: 'One media item, with where it is used',
-    description: 'Returns `references`, so the UI can explain why deletion is unavailable.',
+    description:
+      'Returns `usages`: one entry per record and place that uses the image — `{ kind, ' +
+      'entityType, entityId, title, status, public, description }`, where `public` is false ' +
+      'only for a staff-only campaign gallery item — so the UI can list each use with a link ' +
+      'and explain why deletion or making it private is refused. An impact update has no admin ' +
+      'page of its own, so its entries also carry `parentType` (campaign, program or event) and ' +
+      '`parentId`, the record to link to instead. Drafts and archived records ' +
+      'count; deleted campaigns and programmes do not. `references` is the older summary, ' +
+      '`{ kind, count }` per place, kept for compatibility.',
   })
+  @ApiResponse({ status: 200, description: 'The media item, with `usages` and `references`' })
   @ApiResponse({ status: 404, description: 'No such media' })
   get(@Param('id') id: string) {
     return this.media.getById(id);
@@ -184,9 +193,19 @@ export class AdminMediaController {
     description:
       'Changing visibility MOVES the object between the public and private buckets — the two ' +
       'differ in whether they have a public hostname, so the column alone would not make an ' +
-      'image private.',
+      'image private. Making an image private is refused while the site shows it anywhere ' +
+      '(every use except a staff-only campaign gallery item); making it public is never refused.',
   })
   @ApiResponse({ status: 200, description: 'The updated media item' })
+  @ApiResponse({
+    status: 409,
+    description:
+      '"This image is shown on the site, so it can\'t be made private." `details` holds a ' +
+      "`{ field: 'visibility', code: 'media_shown' }` entry, then one " +
+      "`{ code: 'media_in_use', message, entityType, entityId }` per use the site shows. Or " +
+      '"This image is being changed. Try again in a moment." when another change held the ' +
+      'image for more than five seconds.',
+  })
   update(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(updateMediaSchema)) body: UpdateMediaInput,
@@ -202,12 +221,21 @@ export class AdminMediaController {
   @ApiOperation({
     summary: 'Delete media and its object',
     description:
-      'Irreversible — there is no archived state. Refused with 409 when the image is in use, ' +
-      'because deleting it would leave a broken image on a public page.',
+      'Irreversible — there is no archived state. Refused with 409 when anything uses the ' +
+      'image, drafts and archived records included, because deleting it would leave a broken ' +
+      'image behind.',
   })
   @ApiResponse({ status: 200, description: 'Deleted' })
   @ApiResponse({ status: 403, description: 'Missing media.delete, or REAUTH_REQUIRED' })
-  @ApiResponse({ status: 409, description: 'In use — remove the references first' })
+  @ApiResponse({
+    status: 409,
+    description:
+      '"This image is in use, so it can\'t be deleted." `details` holds one ' +
+      "`{ code: 'media_in_use', message, entityType, entityId }` per use, the message a " +
+      "sentence such as 'The cover of campaign “X”'. Titles appear only in `details`, never " +
+      'in the message, which is logged. Or "This image is being changed. Try again in a ' +
+      'moment." when another change held the image for more than five seconds.',
+  })
   remove(
     @Param('id') id: string,
     @CurrentActor() actor: AuthenticatedActor,

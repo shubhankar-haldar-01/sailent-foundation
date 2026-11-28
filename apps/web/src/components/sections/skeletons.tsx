@@ -53,3 +53,29 @@ export function ArticleSkeleton() {
     </div>
   );
 }
+
+/**
+ * A blog article while it loads: the shape of `ArticleView` — the trail, a
+ * two-line title, the standfirst, the line of record, the photograph at the
+ * column's width (4:3, then 3:2) and the first lines of the body — on the same
+ * centred column, so nothing moves when the article arrives. `ArticleSkeleton`
+ * stays as it is for programmes, campaigns and events.
+ */
+export function BlogArticleSkeleton() {
+  return (
+    <div className="prose-measure mx-auto" aria-busy="true">
+      <Skeleton className="mb-6 h-4 w-24 md:mb-8" />
+      <Skeleton className="h-8 w-full md:h-10" />
+      <Skeleton className="mt-2 h-8 w-3/4 md:h-10" />
+      <Skeleton className="mt-4 h-5 w-full" />
+      <Skeleton className="mt-2 h-5 w-5/6" />
+      <Skeleton className="mt-5 h-4 w-56" />
+      <Skeleton className="mt-10 aspect-[4/3] w-full rounded-xl md:mt-12 md:aspect-[3/2]" />
+      <div className="mt-10 space-y-3 md:mt-12">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <Skeleton key={index} className="h-4 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}

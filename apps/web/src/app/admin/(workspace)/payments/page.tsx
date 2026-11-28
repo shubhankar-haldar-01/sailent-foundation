@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, Webhook } from 'lucide-react';
+import { AlertTriangle, Clock, Ticket, Webhook } from 'lucide-react';
 
 import {
   Badge,
@@ -91,7 +91,77 @@ export default async function AdminPaymentExceptionsPage() {
           value={summary.cancelledLast7Days}
           hint="Expired unpaid checkouts"
         />
+        <Stat
+          label="Event payments to refund"
+          value={summary.eventPaymentsToRefund}
+          hint="Paid, but no place could be booked"
+        />
       </div>
+
+      {/*
+        Paid event orders the server could not book (owner, 2026-11-27: "Book
+        it, else flag for refund"). A person refunds each one by its payment id
+        in the Razorpay dashboard; nothing here moves money.
+      */}
+      <Card className="border-border">
+        <CardHeader className="border-border border-b pb-4">
+          <div className="flex items-center gap-2">
+            <Ticket className="text-primary size-5" aria-hidden="true" />
+            <CardTitle className="text-base font-semibold">Event payments to refund</CardTitle>
+          </div>
+          <p className="text-caption text-muted-foreground mt-1">
+            A guest paid for an event, but no place could be booked. Refund each by its payment ID
+            in the Razorpay dashboard.
+          </p>
+        </CardHeader>
+        <CardContent className="p-0">
+          {report.eventPayments.length === 0 ? (
+            <p className="text-body-sm text-muted-foreground p-8 text-center">
+              Every paid event order was booked. Nothing to refund.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Event</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Payment / Order ID</TableHead>
+                    <TableHead>Why it was not booked</TableHead>
+                    <TableHead>Flagged</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.eventPayments.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell className="text-foreground font-medium">
+                        {row.eventTitle ?? '—'}
+                      </TableCell>
+                      <TableCell className="text-foreground text-right font-semibold tabular-nums">
+                        {formatCurrency(row.amount)}
+                      </TableCell>
+                      <TableCell className="text-caption font-mono">
+                        <span className="text-foreground block">
+                          {row.providerPaymentId ?? '—'}
+                        </span>
+                        <span className="text-muted-foreground block text-xs">
+                          {row.providerOrderId}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-caption text-destructive max-w-xs break-words">
+                        {row.reason ?? '—'}
+                      </TableCell>
+                      <TableCell className="text-caption text-muted-foreground">
+                        {formatDate(row.flaggedAt)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {summary.overdueDonations > 0 ? (
         <Card className="border-destructive/40 bg-destructive/5 p-4">

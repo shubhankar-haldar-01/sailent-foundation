@@ -50,6 +50,15 @@ describe('Media (integration)', () => {
 
   const created: string[] = [];
 
+  /**
+   * The suite's OWN campaign, a live draft, for the gallery tests. Not a
+   * seeded one: `SELECT id FROM campaigns LIMIT 1` returned a soft-deleted
+   * campaign locally (which no longer counts as a use), and a live seeded one
+   * would put test images into a real public gallery that other suites read.
+   */
+  let campaignId: string;
+  const CAMPAIGN_SLUG = `media-spec-${randomUUID().slice(0, 8)}`;
+
   const db = () =>
     app.get<{ db: { execute(q: unknown): Promise<{ rows?: Record<string, unknown>[] }> } }>(
       DATABASE,
@@ -91,9 +100,18 @@ describe('Media (integration)', () => {
       .post(`${PREFIX}/auth/staff/login`)
       .send({ email: TEST_USERS.superAdmin, password: TEST_PASSWORD });
     staff = (login.body as Envelope<{ accessToken: string }>).data!.accessToken;
+
+    const campaign = await db().execute(sql`
+      INSERT INTO campaigns (title, slug, fundraising_goal)
+      VALUES (${`Media spec campaign ${CAMPAIGN_SLUG}`}, ${CAMPAIGN_SLUG}, 100000)
+      RETURNING id
+    `);
+    campaignId = String(campaign.rows![0]!.id);
   }, 60_000);
 
   afterAll(async () => {
+    // The campaign first: its gallery rows go with it (ON DELETE CASCADE).
+    if (campaignId) await db().execute(sql`DELETE FROM campaigns WHERE id = ${campaignId}::uuid`);
     for (const id of created) {
       await db().execute(sql`DELETE FROM campaign_gallery WHERE media_id = ${id}::uuid`);
       await db().execute(sql`DELETE FROM media WHERE id = ${id}::uuid`);
@@ -379,10 +397,10 @@ describe('Media (integration)', () => {
         ══════════════════════════════════════════════════════════════════════
         THE REGRESSION TEST THIS PHASE MOST NEEDS.
 
-        `campaign_gallery.media_id` is ON DELETE CASCADE. The database would
-        not stop this delete — it would quietly remove the gallery row too, and
-        a campaign page would lose an image with nothing anywhere recording
-        why.
+        `campaign_gallery.media_id` is ON DELETE RESTRICT (not CASCADE, as
+        this comment once said), so the database would refuse this delete
+        with a foreign-key error — a 500 rather than an explanation — and the
+        other uses (covers, photos, article bodies) have no key at all.
 
         So the protection is in the service, and this proves it is there.
         ══════════════════════════════════════════════════════════════════════
@@ -390,13 +408,9 @@ describe('Media (integration)', () => {
       const media = await upload();
       const id = (media.body as Envelope<{ id: string }>).data!.id;
 
-      const [campaign] = (await db().execute(sql`SELECT id FROM campaigns LIMIT 1`)).rows as {
-        id: string;
-      }[];
-
       await db().execute(sql`
         INSERT INTO campaign_gallery (campaign_id, media_id, display_order)
-        VALUES (${campaign!.id}::uuid, ${id}::uuid, 99)
+        VALUES (${campaignId}::uuid, ${id}::uuid, 99)
       `);
 
       await reauth();
@@ -418,20 +432,31 @@ describe('Media (integration)', () => {
       const media = await upload();
       const id = (media.body as Envelope<{ id: string }>).data!.id;
 
-      const [campaign] = (await db().execute(sql`SELECT id FROM campaigns LIMIT 1`)).rows as {
-        id: string;
-      }[];
       await db().execute(sql`
         INSERT INTO campaign_gallery (campaign_id, media_id, display_order)
-        VALUES (${campaign!.id}::uuid, ${id}::uuid, 98)
+        VALUES (${campaignId}::uuid, ${id}::uuid, 98)
       `);
 
       const response = await request(server).get(`${PREFIX}/admin/media/${id}`).set(auth(staff));
-      const references = (response.body as Envelope<{ references: { kind: string }[] }>).data!
-        .references;
+      const data = (
+        response.body as Envelope<{
+          references: { kind: string; count: number }[];
+          usages: Record<string, unknown>[];
+        }>
+      ).data!;
 
-      expect(references.length).toBeGreaterThan(0);
-      expect(references[0]!.kind).toContain('campaign gallery');
+      expect(data.references.length).toBeGreaterThan(0);
+      expect(data.references[0]!.kind).toContain('campaign gallery');
+      // And per record, so the page can link to it.
+      expect(data.usages).toEqual([
+        expect.objectContaining({
+          kind: 'campaign gallery',
+          entityType: 'campaign',
+          entityId: campaignId,
+          status: 'draft',
+          public: true,
+        }),
+      ]);
     });
   });
 

@@ -118,6 +118,8 @@ export type RegistrationAvailability =
   | { state: 'full'; reason: string }
   | { state: 'deadline-passed'; reason: string };
 
+import { hasEnded } from './lifecycle.js';
+
 function asDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
@@ -181,6 +183,133 @@ export function registrationAvailability(
 
 export function canRegister(event: EventRegistrationState, now: Date = new Date()): boolean {
   return registrationAvailability(event, now).state === 'open';
+}
+
+// ---------------------------------------------------------------------------
+// The gate's admission window (owner, 2026-11-28)
+// ---------------------------------------------------------------------------
+
+/** The gate opens this long before an event starts (owner, 2026-11-28: two hours). */
+export const GATE_OPENS_BEFORE_START_MS = 2 * 60 * 60_000;
+
+export type GateWindow =
+  | { open: true }
+  | { open: false; reason: 'not_published' | 'cancelled' | 'completed'; message: string }
+  | { open: false; reason: 'not_yet'; opensAt: Date; message: string }
+  | { open: false; reason: 'over'; endedOn: Date; message: string };
+
+const GATE_TIME = new Intl.DateTimeFormat('en-IN', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Asia/Kolkata',
+});
+const GATE_DAY = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Asia/Kolkata',
+});
+const GATE_DAY_AND_YEAR = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Asia/Kolkata',
+});
+
+/** India has one offset and no daylight saving. */
+const IST_OFFSET_MS = 330 * 60_000;
+
+/** The calendar date in India, as YYYY-MM-DD: what "the same day" means. */
+function indiaDate(date: Date): string {
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** "9 December" — with the year when it is not this year's ("9 December 2027"). */
+function gateDay(date: Date, now: Date): string {
+  return indiaDate(date).slice(0, 4) === indiaDate(now).slice(0, 4)
+    ? GATE_DAY.format(date)
+    : GATE_DAY_AND_YEAR.format(date);
+}
+
+/**
+ * May the gate admit people to this event at `now`? (owner, 2026-11-28)
+ *
+ * ══════════════════════════════════════════════════════════════════════════
+ * FROM TWO HOURS BEFORE THE START UNTIL THE END OF THE DAY THE EVENT ENDS,
+ * India time — for a published event that is not cancelled or completed.
+ *
+ *   • Two hours early covers the queue at the doors.
+ *   • "The end of the day the event ends" is `hasEnded`, the rule campaign
+ *     deadlines use: an event ending on 1 December closes at 23:59:59.999 IST
+ *     that day, late arrivals included, and a multi-day event stays open
+ *     through its last day. With no end date, the start date's day.
+ *   • Before 2026-11-28 a pass could be admitted at any time — a week before
+ *     the event or a month after — and a test scan counted as a real
+ *     admission that the attendance sheet (which refuses anything before the
+ *     start) could not undo.
+ *
+ * The ONE rule: the API refuses an admission outside it (verify-pass answers
+ * `gate_closed`, check-in a 409), and the desk shows the same words before
+ * anyone scans. The attendance sheet keeps its own rule — nothing before the
+ * start, any time after — because it records who came, after the fact.
+ * ══════════════════════════════════════════════════════════════════════════
+ */
+export function gateWindow(
+  event: {
+    status: string;
+    lifecycle: string;
+    startDate: Date | string;
+    endDate?: Date | string | null;
+  },
+  now: Date = new Date(),
+): GateWindow {
+  if (event.lifecycle === 'cancelled') {
+    return {
+      open: false,
+      reason: 'cancelled',
+      message: 'This event has been cancelled. Entry denied.',
+    };
+  }
+  if (event.status !== 'published') {
+    return {
+      open: false,
+      reason: 'not_published',
+      message: 'This event is not published, so the gate cannot admit anyone.',
+    };
+  }
+  if (event.lifecycle === 'completed') {
+    return {
+      open: false,
+      reason: 'completed',
+      message: 'This event has been marked completed, so the gate has closed.',
+    };
+  }
+
+  const opensAt = new Date(asDate(event.startDate).getTime() - GATE_OPENS_BEFORE_START_MS);
+  if (now.getTime() < opensAt.getTime()) {
+    // The full India date, year included: "the same day" a year apart is not today.
+    const sameDay = indiaDate(opensAt) === indiaDate(now);
+    const when = sameDay
+      ? `at ${GATE_TIME.format(opensAt)} IST`
+      : `on ${gateDay(opensAt, now)} at ${GATE_TIME.format(opensAt)} IST`;
+    return {
+      open: false,
+      reason: 'not_yet',
+      opensAt,
+      message: `Scanning opens ${when}, two hours before the start.`,
+    };
+  }
+
+  const lastDay = asDate(event.endDate ?? event.startDate);
+  if (hasEnded(lastDay, now)) {
+    return {
+      open: false,
+      reason: 'over',
+      endedOn: lastDay,
+      message: `Scanning has closed: this event ended on ${gateDay(lastDay, now)}.`,
+    };
+  }
+
+  return { open: true };
 }
 
 // ---------------------------------------------------------------------------

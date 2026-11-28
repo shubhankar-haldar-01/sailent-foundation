@@ -264,6 +264,56 @@ export function ProfileForm({ profile }: { profile: DonorProfile }) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* ──────── Card 4: PAN (optional; owner, 2026-11-23) ──────── */}
+        <div className="card-standard rounded-2xl p-6">
+          <h2 className="font-display text-foreground text-lg font-bold sm:text-xl">
+            PAN <span className="text-muted-foreground text-base font-normal">(optional)</span>
+          </h2>
+          <p className="text-body-sm text-muted-foreground mt-0.5">
+            For 80G relief: we report your PAN in our annual Form 10BD, so the Income Tax Department
+            can issue your Form 10BE. Your own copies of future receipts show it masked
+            (ABCDE••••F); receipts already issued don’t change.
+          </p>
+
+          {profile.hasTaxId ? (
+            <p className="text-body-sm text-foreground mt-4">
+              On file:{' '}
+              <span data-numeric="" className="font-mono font-semibold">
+                {profile.taxIdNumberMasked}
+              </span>
+            </p>
+          ) : null}
+
+          <div className="mt-4">
+            <Label htmlFor="taxIdNumber" className="text-body-sm text-foreground font-medium">
+              {profile.hasTaxId ? 'Replace it with' : 'Your PAN'}
+            </Label>
+            {/*
+              Never pre-filled: the number on file is shown masked above and
+              is not sent back to the browser (SECURITY.md).
+            */}
+            <Input
+              id="taxIdNumber"
+              name="taxIdNumber"
+              maxLength={10}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]"
+              title="Five letters, four digits and a letter, like ABCDE1234F"
+              placeholder="ABCDE1234F"
+              className="mt-1.5 rounded-xl uppercase"
+            />
+          </div>
+
+          {profile.hasTaxId ? (
+            <label className="text-body-sm text-foreground mt-3 flex items-center gap-2">
+              <input type="checkbox" name="removeTaxId" className="accent-primary size-4" />
+              Remove my PAN
+            </label>
+          ) : null}
 
           <div className="mt-6">
             <SaveButton />
@@ -271,7 +321,7 @@ export function ProfileForm({ profile }: { profile: DonorProfile }) {
         </div>
       </form>
 
-      {/* ──────── Card 4: Change your email address ──────── */}
+      {/* ──────── Card 5: Change your email address ──────── */}
       <EmailChangeCard currentEmail={profile.email} />
     </div>
   );

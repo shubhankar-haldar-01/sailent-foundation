@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Download, Info, Lock, Share2 } from 'lucide-react';
+import { ArrowLeft, Check, Info, Lock, Share2 } from 'lucide-react';
 
 import { Button, Card, formatCurrency, toast } from '@sailent/ui';
 import { rupeesInWords } from '@sailent/validation';
 
-import { useAsyncAction } from '@/lib/feedback/use-async-action';
+import { DownloadReceiptButton } from '@/components/donations/download-receipt-button';
 
 /**
  * A successful donation: the page a donor lands on after paying.
@@ -39,6 +39,11 @@ export interface SuccessDonation {
   donorName: string | null;
   completedAt: string | null;
   items: { itemType: string; itemName: string; quantity: number; totalPrice: number }[];
+  /**
+   * The 80G claim's state (owner, 2026-11-27): a PAN is recorded with this
+   * donation, or one can still be added. Never the PAN itself.
+   */
+  taxDetails?: { recorded: boolean; canAdd: boolean; deadline: string } | null;
 }
 
 export interface SuccessReceipt {
@@ -46,6 +51,8 @@ export interface SuccessReceipt {
   issuedAt: string;
   donorName: string | null;
   programTitle: string | null;
+  /** The mode of payment the receipt recorded (owner, 2026-11-23); absent before 0038. */
+  paymentMode?: string | null;
 }
 
 /** The organisation's details as entered in Admin → Settings; null where none was. */
@@ -76,6 +83,13 @@ const IST_TIME = new Intl.DateTimeFormat('en-IN', {
   hour: 'numeric',
   minute: '2-digit',
   hour12: true,
+  timeZone: 'Asia/Kolkata',
+});
+
+const DEADLINE_DATE = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
   timeZone: 'Asia/Kolkata',
 });
 
@@ -143,59 +157,6 @@ function ShareCampaign({ slug, title }: { slug: string; title: string }) {
     >
       <Share2 aria-hidden="true" />
       Share this campaign
-    </Button>
-  );
-}
-
-/**
- * Downloads the receipt PDF with a loading state and a toast either way
- * (Phase 3 of the UI feedback system), instead of a plain link that gives no
- * sign of progress or failure.
- */
-function DownloadReceipt({
-  reference,
-  receiptNumber,
-}: {
-  reference: string;
-  receiptNumber: string;
-}) {
-  const download = useAsyncAction(
-    async () => {
-      const response = await fetch(
-        `/api/bff/donations/${encodeURIComponent(reference)}/receipt/pdf`,
-        {
-          cache: 'no-store',
-        },
-      );
-      if (!response.ok) {
-        throw Object.assign(new Error('receipt download failed'), {
-          code: response.status === 404 ? 'NOT_FOUND' : 'SERVICE_UNAVAILABLE',
-          status: response.status,
-        });
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Donation-receipt-${receiptNumber}.pdf`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    },
-    { success: 'Receipt downloaded', errorTitle: 'Couldn’t download the receipt' },
-  );
-
-  return (
-    <Button
-      type="button"
-      className="w-full"
-      isLoading={download.pending}
-      loadingText="Preparing receipt…"
-      onClick={() => void download.run()}
-    >
-      <Download aria-hidden="true" />
-      Download receipt (PDF)
     </Button>
   );
 }
@@ -277,7 +238,9 @@ export function DonationSuccess({
             <Field label="Status">
               <span className="text-success">Successful</span>
             </Field>
-            <Field label="Payment method">Online · Razorpay</Field>
+            <Field label="Payment method">
+              {receipt?.paymentMode ? `${receipt.paymentMode} · Razorpay` : 'Online · Razorpay'}
+            </Field>
             <Field label="Donation type">
               {DONATION_TYPE[donation.donationType] ?? 'One-time'}
             </Field>
@@ -361,7 +324,8 @@ export function DonationSuccess({
 
           <div className="mt-3.5 space-y-2">
             {receipt ? (
-              <DownloadReceipt
+              <DownloadReceiptButton
+                className="w-full"
                 reference={donation.reference}
                 receiptNumber={receipt.receiptNumber}
               />
@@ -384,11 +348,33 @@ export function DonationSuccess({
         */}
         <Card className="border-warning/40 bg-warning-subtle flex gap-2.5 p-4">
           <Info className="text-warning-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p className="text-caption text-warning-foreground">
-            <strong>About tax benefits.</strong> This receipt acknowledges your payment; it is not a
-            tax-exemption certificate. If you are claiming relief under Section 80G, Form 10BE
-            reaches you separately after our annual Form 10BD filing.
-          </p>
+          <div className="text-caption text-warning-foreground">
+            <p>
+              <strong>About tax benefits.</strong> This receipt acknowledges your payment; it is not
+              a tax-exemption certificate. If you are claiming relief under Section 80G, Form 10BE
+              reaches you separately after our annual Form 10BD filing.
+            </p>
+            {/*
+              One line, so the page still fits a laptop screen (AGENTS.md §11
+              item 15). The form is on its own page; this page never shows a
+              PAN (owner, 2026-11-27).
+            */}
+            {donation.taxDetails?.recorded ? (
+              <p className="mt-1.5 font-semibold">
+                Your PAN is recorded for our Form 10BD filing; your receipt stays as issued.
+              </p>
+            ) : donation.taxDetails?.canAdd ? (
+              <p className="mt-1.5">
+                <Link
+                  href={`/donation/${encodeURIComponent(donation.reference)}/claim-80g`}
+                  className="font-semibold underline underline-offset-2"
+                >
+                  Claiming 80G? Add your PAN
+                </Link>{' '}
+                by {DEADLINE_DATE.format(new Date(donation.taxDetails.deadline))}.
+              </p>
+            ) : null}
+          </div>
         </Card>
 
         <Card className="text-caption text-muted-foreground p-4">
