@@ -657,8 +657,16 @@ The likely cause is WebKit keyboard behaviour; this was **not investigated**.
 ### IN PROGRESS — point 7 of the owner's decisions, and the owner's requests of 2026-11-28 (local, uncommitted)
 
 A working checkpoint, written mid-task so nothing depends on temporary files (the machine restarted on 2026-11-28
-and cleared `/tmp`, including the working notes). Nothing here is committed. The full write-up (AGENTS.md §11
-items, SECURITY.md, ARCHITECTURE.md, CHANGELOG.md) follows when the work is finished and reviewed.
+and cleared `/tmp`, including the working notes). The full write-up (AGENTS.md §11 items, SECURITY.md,
+ARCHITECTURE.md, CHANGELOG.md) follows when the work is finished and reviewed.
+
+**Git, 2026-11-28 23:02:** the owner committed the whole working tree as `d78266e` "fix the payment gateway and ui
+issues" (320 files, work in progress included) and created the branch `ui-chnages` at the same commit; `main` points
+there too; **not pushed** (1 ahead of `origin/main`). Uncommitted since: the fix for
+`apps/web/src/components/donations/__tests__/donation-checkout.test.tsx` (the committed copy's `next/navigation` mock
+returns a new router each render and hangs the web test run — do not push `d78266e` without the fix),
+`apps/web/e2e/payment-outcomes.spec.ts` (the not-completed screen's e2e), and this file. The commit also carries
+design-review screenshots under `apps/web/.impeccable/review/` (~1.7 MB) that probably do not belong in the repo.
 
 **The approved plan** (owner: "go ahead with all", plan approved 2026-11-28): five steps.
 
@@ -700,7 +708,16 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   every value, the PAN included); a "Contact us" link (no WhatsApp: no number in Settings); shown on a cancel AND a
   bank decline (other errors keep their messages). Adapted to the site: sentence case, the Donate orange for "Retry
   payment securely", no purple, no "CAMPAIGN"/"NEED HELP?" labels, plus a quiet "Change your details" link back to
-  the form. Being built. AGENTS.md §11 item 30 needs an amendment.
+  the form. Built (in `donation-checkout.tsx`): web 1040/1040; e2e `payment-outcomes.spec.ts` updated (not run).
+  AGENTS.md §11 item 30, `apps/web/DESIGN.md` "Checkout Dialog" and `docs/ui-feedback.md` §3 (rows "Failed" and
+  "Closed Razorpay") need updating.
+- **Campaign story as chapter cards** (owner compared trueimpactfoundation.org's campaign story and liked its cards:
+  "i like the cards design of the competitor only"). Proposed and accepted: the story is written in the blog editor;
+  each heading the writer adds starts a card; text before the first heading is the opening under the media; bold and
+  quotes (with the person's name) styled; the warm wash of our product cards (`surface` → `surface-warm`), hairline
+  border, 16px corners; the "Our goal" card stays after the chapters. Owner chose: **centred heading, left-aligned
+  text**; **no corner mark** (no sparkle); **video first** when the campaign has one (otherwise the photo gallery
+  leads as now). Not built yet.
 - **Admin dashboard date filter** (to build after steps 4–5): only period figures follow the period (donations amount
   and count, donors who gave, new newsletter subscribers, messages received, recent donations); campaigns open,
   programmes, upcoming events and "Needs attention" stay live, labelled "Right now". Picker: presets (Today, Last 7

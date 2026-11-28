@@ -14,9 +14,10 @@ beforeAll(() => {
   };
 });
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-}));
+// One router for every render, as Next's is: a new object each render would
+// re-run the checkout's arrival effect on every render once a donor is saved.
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 // A stand-in for Razorpay's window: what it reports when it closes.
 const razorpay = vi.hoisted(() => ({
@@ -310,7 +311,9 @@ describe('DonationCheckout', () => {
 
       expect(dialog).toHaveTextContent('Clean Water for Rural Communities');
       expect(dialog).toHaveTextContent('₹4,500 · One-time');
-      expect(dialog).toHaveTextContent(/^Hi Ravi Kumar, your payment could not be completed/m);
+      expect(dialog).toHaveAccessibleDescription(
+        /^Hi Ravi Kumar, your payment could not be completed/,
+      );
       expect(screen.getByRole('heading', { name: 'What can you do now?' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Need help?' })).toBeInTheDocument();
       expect(dialog).toHaveTextContent('Our team can assist you.');

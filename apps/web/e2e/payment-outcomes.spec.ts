@@ -32,6 +32,7 @@ const FAKE_CHECKOUT = `
     return {
       on: function (event, handler) { if (event === 'payment.failed') failed.push(handler); },
       open: function () {
+        window.__razorpayOpens = (window.__razorpayOpens || 0) + 1;
         var outcome = window.__razorpayOutcome || 'paid';
         setTimeout(function () {
           if (outcome === 'paid') {
@@ -177,29 +178,56 @@ test.describe('payment outcomes', () => {
     });
   });
 
-  test('failure: the reason and the reference, and the details are kept', async ({ page }) => {
+  /*
+    "Your donation was not completed" (owner, 2026-11-28): closing Razorpay, or
+    a failure it reports, turns the checkout into this screen, with "Retry
+    payment securely", "Go to home" and "Change your details".
+  */
+  const notCompleted = (page: Page) =>
+    page.getByRole('heading', { name: 'Your donation was not completed' });
+
+  test('failure: Razorpay’s reason and the reference, and the details are kept', async ({
+    page,
+  }) => {
     await stubPayments(page, 'failed');
     await (await reachCheckout(page)).click();
 
-    const alert = page.getByRole('alert').filter({ hasText: 'Your bank declined the payment.' });
-    await expect(alert).toBeVisible();
-    await expect(alert).toContainText(REFERENCE);
-    await expect(alert).not.toContainText(/refund/i);
+    await expect(notCompleted(page)).toBeVisible();
+    const status = page.locator('[role="status"]', { has: notCompleted(page) });
+    await expect(status).toContainText('Razorpay said: Your bank declined the payment.');
+    await expect(status).toContainText(REFERENCE);
+    await expect(page.getByRole('dialog')).not.toContainText(/refund/i);
+
+    await page.getByRole('button', { name: 'Change your details' }).click();
     await expect(page.getByLabel(/Full name/i)).toHaveValue('Asha Verma');
+    await expect(page.getByLabel(/Full name/i)).toBeFocused();
     await expect(page.getByRole('button', { name: /^Pay ₹/ })).toBeEnabled();
   });
 
-  test('cancellation: closing Razorpay is "cancelled", not an error', async ({ page }) => {
+  test('cancellation: closing Razorpay is "not completed", not an error', async ({ page }) => {
     await stubPayments(page, 'dismiss');
     await (await reachCheckout(page)).click();
 
-    const notice = page.getByText(/Payment cancelled\./);
-    await expect(notice).toBeVisible();
-    // Information, not an error. (Next.js's route announcer is always role="alert".)
-    await expect(page.locator('[role="status"]', { has: notice })).toHaveCount(1);
+    const heading = notCompleted(page);
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
     await expect(
-      page.locator('[role="alert"]', { hasText: /cancel|declined|could not|couldn’t/i }),
+      page.getByRole('dialog', { name: 'Your donation was not completed' }),
+    ).toBeVisible();
+    // Information, not an error. (Next.js's route announcer is always role="alert".)
+    await expect(page.locator('[role="status"]', { has: heading })).toHaveCount(1);
+    await expect(
+      page.locator('[role="alert"]', {
+        hasText: /cancel|declined|could not|couldn’t|not completed/i,
+      }),
     ).toHaveCount(0);
+    await expect(page.getByText('Payment not completed')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to home' })).toHaveAttribute('href', '/');
+    const contact = page.getByRole('link', { name: /^Contact us/ });
+    await expect(contact).toHaveAttribute('href', '/contact');
+    await expect(contact).toHaveAttribute('target', '_blank');
+
+    await page.getByRole('button', { name: 'Change your details' }).click();
     await expect(page.getByLabel(/^Email\s*\*?$/i)).toHaveValue('asha@example.org');
   });
 
@@ -209,7 +237,25 @@ test.describe('payment outcomes', () => {
 
     await pay.dblclick();
 
-    await expect(page.getByText(/Payment cancelled\./)).toBeVisible();
+    await expect(notCompleted(page)).toBeVisible();
+    expect(stubs.creates).toBe(1);
+  });
+
+  test('retry: Razorpay opens again on the same donation, never a second one', async ({ page }) => {
+    // The order is still open when the retry asks the server about it.
+    const stubs = await stubPayments(page, 'dismiss', ['pending']);
+    await (await reachCheckout(page)).click();
+    await expect(notCompleted(page)).toBeVisible();
+
+    await page.getByRole('button', { name: /Retry payment securely/ }).dblclick();
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { __razorpayOpens?: number }).__razorpayOpens),
+      )
+      .toBe(2);
+    // Closed again: the screen is back, and there is still one donation.
+    await expect(notCompleted(page)).toBeVisible();
     expect(stubs.creates).toBe(1);
   });
 
