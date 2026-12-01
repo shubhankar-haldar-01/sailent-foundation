@@ -23,9 +23,15 @@ import {
  * record does not hold one.
  * ══════════════════════════════════════════════════════════════════════════
  */
-export type ClosedState = 'paused' | 'ended';
+export type ClosedState = 'paused' | 'ended' | 'goal-met';
 
 const COPY: Record<ClosedState, { title: string; body: string }> = {
+  // Set to stop at its goal, and the goal is reached (2026-12-01): the
+  // checkout refuses, so the page says so instead of "still accepting".
+  'goal-met': {
+    title: 'This campaign has reached its goal',
+    body: 'Thank you to everyone who gave. It is no longer accepting donations. Its story and results stay here.',
+  },
   paused: {
     title: 'Donations are paused for now',
     body: 'This campaign isn’t accepting donations at the moment. Its story stays here.',
@@ -49,7 +55,7 @@ export function CampaignClosedCard({
   return (
     <Card className={cn('rounded-xl px-4 py-3 shadow-sm', className)}>
       <Banner
-        tone={state === 'paused' ? 'warning' : 'info'}
+        tone={state === 'paused' ? 'warning' : state === 'goal-met' ? 'success' : 'info'}
         title={copy.title}
         action={
           <Button asChild size="sm" variant="secondary" className="touch-target relative">

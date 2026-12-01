@@ -92,7 +92,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${siteConfig.name} on ${link.label}`}
-                    className="border-border text-muted-foreground hover:border-border-strong hover:bg-muted hover:text-foreground duration-(--duration-fast) flex size-10 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="border-border text-muted-foreground sweep-fill flex size-10 items-center justify-center rounded-full border transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                   >
                     {Icon ? (
                       <Icon className="size-4" aria-hidden="true" />

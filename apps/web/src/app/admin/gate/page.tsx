@@ -45,7 +45,7 @@ export default async function GateHubPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/events"
-            className="border-border bg-background text-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+            className="border-border bg-background text-foreground sweep-fill flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all duration-300 motion-reduce:transition-none"
           >
             <ArrowLeft className="size-3.5" />
             <span className="hidden sm:inline">Admin dashboard</span>

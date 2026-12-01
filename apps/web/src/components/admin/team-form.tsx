@@ -38,6 +38,8 @@ import {
   toast,
 } from '@sailent/ui';
 
+import { UploadSpecNote } from '@/components/admin/upload-spec-note';
+import { IMAGE_ACCEPT, uploadProblem } from '@/lib/admin/upload-specs';
 import { createTeamMember, updateTeamMember, type ActionState } from '@/lib/admin/actions';
 import type { AdminTeamMember } from '@/lib/admin/api';
 import {
@@ -342,6 +344,14 @@ export function TeamForm({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // JPG, PNG or WebP up to 10 MB, said before it is sent (2026-12-01).
+    const problem = uploadProblem(file, 'image');
+    if (problem) {
+      setUploadError(problem);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     setIsUploading(true);
     setUploadError(null);
@@ -827,7 +837,9 @@ export function TeamForm({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    // The formats the server accepts; it was "image/*", which let
+                    // a HEIC or GIF be chosen and then refused.
+                    accept={IMAGE_ACCEPT}
                     className="hidden"
                     onChange={handleFileChange}
                   />
@@ -885,6 +897,7 @@ export function TeamForm({
                   <p className="text-muted-foreground text-[11px]">
                     Upload a photograph from your device or paste a public HTTPS photo URL.
                   </p>
+                  <UploadSpecNote spec="portrait" />
                 </div>
 
                 {uploadError ? (

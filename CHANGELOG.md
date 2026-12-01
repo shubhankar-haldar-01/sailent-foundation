@@ -10,6 +10,153 @@ Newest first.
 
 ---
 
+## 2026-12-02 — Payment marks colourful again, no hover effect (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The donation card's payment marks in their own colours at all times; the grey `quiet` tone (and its colour-on-hover) removed from `PaymentLogos` | Owner, 2026-12-02, with a screenshot of the coloured row: "kindly remove the hower from this it should be look like same clourful" | Razorpay, UPI, Visa, Mastercard and RuPay as before the redesign; one line at 1440 and 390px; nothing changes under the pointer |
+
+Donation tests pass; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Donation card redesigned: "Clean and focused" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| One large "raised" figure with "of ₹… goal", the bar and "N donors · N% complete"; amounts as a 3-across (or 2-across) grid of 44px chips with no repeated figure; "Total amount" only with products; 48px Donate; "Secure payment via Razorpay" over grey payment marks (`PaymentLogos tone="quiet"`); "Share"; two assurances (80G, email receipt); no dividers but one; title kept for screen readers | Owner, 2026-12-02: "doest it look good and modern? the design you can take refrence from the internet best design"; chose "Clean and focused" | The chosen amount appeared four times, there were four headings and three rules, the coloured marks out-shouted everything but Donate, and "secure" was said twice. Same information, calmer. Not shorter, despite the option's estimate: the roomier grid, the 48px Donate and the padding take back the space saved (545px tall at 1440px for an amount-only campaign, about as before); it still fits a laptop window |
+
+Web 1222/1222; tsc, eslint, Prettier clean. Seen at 1440 and 390px: an amount-only campaign, a product campaign, a basket with items, and dark mode. Browser tests: the three that found the card by its title now find `[data-donation-card]`; the payment marks are grey but not faded (faded, they failed the contrast check); what still fails predates this change (`DEVELOPMENT_STATUS.md`).
+
+## 2026-12-02 — Donation card: WhatsApp, Facebook and Instagram share buttons (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The "Share campaign" pill replaced by "Share this campaign" and three round buttons — WhatsApp, Facebook, Instagram (`campaign-share.tsx`); `ShareButton` removed | Owner, 2026-12-02, with a screenshot: "instead of the Share campaign it should be the icon for share cmapign whatsapp, facebook, insta" | WhatsApp and Facebook open their own share pages with the campaign's public address; Instagram, which has no share link, opens the phone's share sheet, or copies the link and says to paste it into Instagram |
+
+Tests: new `campaign-share.test.tsx` (9: order and labels, links and new tab, encoding, Instagram on a computer, on a phone, a closed sheet, no sheet, a blocked clipboard, the card's public address); web 1222/1222; tsc, eslint, Prettier clean. Seen on the campaign page at 1440 and 390px: one line, under the payment methods.
+
+## 2026-12-02 — Checkout: violet consent links, no underline (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "By donating, you agree to our Terms of use and Privacy policy": both links violet (`text-primary`) and semibold, no underline at rest (underlined on hover), each kept on one line (`CONSENT_LINK`, `donation-checkout.tsx`) | Owner, 2026-12-02, with a screenshot: "kindly remove the underlone of the term of use and privacy policy and also make the color voilet" | The weight, not the colour alone, sets the links apart from the grey line. Seen in the open checkout at 1440 and 390px. **Then, the same day ("remove the underline on hover for both"):** no underline on hover either; the pointer darkens the violet (`hover:text-primary-hover`) |
+
+Donation tests 79/79; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Donation policy page removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `app/(public)/donation-policy/` (page and test) deleted; `/donation-policy` → `/terms` (permanent redirect); removed from the footer's legal row (`legalNav`), the sitemap, the terms' §3 ("What we can accept … set out in our donation policy") and the donation success page ("Read our donation policy"); the plain `LegalPage` template, used by nothing else, removed | Owner, 2026-12-02: "remove this page donation-policy" | Legal pages: privacy policy and terms of use. The terms (§3–§5) still cover giving, receipts and 80G; the page's FCRA and restricted-gift lines are on no page now |
+
+Web 1213/1213 (the page's 3 tests went with it; the terms test now checks there is no donation-policy link); tsc, eslint, Prettier clean. Checked on the dev server: the redirect (308 → `/terms`), the footer's legal row at 1440 and 390px, the sitemap.
+
+## 2026-12-01 — Upload edge cases tested; four fixed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Page check: an empty file is refused; a photograph with no declared type is judged by its extension (none: left to the server); a name that is only ".mp4" reads as having no extension, as on the server (`extensionOf`) | Owner, 2026-12-01: "now test all the edge cases" — the page must never refuse what the server takes, nor pass what it refuses | A real JPG from an app that sends no type is no longer wrongly refused |
+| Video: a QuickTime MOV renamed `.mp4` (`ftyp` brand `qt  `) is refused | It passed the first-bytes check and does not play in every browser | — |
+| Tests: page check +18, video upload +17, component behaviour +9 (`upload-edge-cases.test.tsx`), API media +2 (10 MB + 1 byte → 413; empty → 422), browser `e2e/admin-upload-specs.spec.ts` 25 on every upload form | Edge cases, at every layer | Web 1216/1216; API media/storage 71; browser 50/50 (25 × 2) in the isolated copy |
+
+Found, not changed: `e2e/admin-media.spec.ts` "refuses an upload clearly when storage is not configured" fails — outside production the API now stores uploads on local disk (`StorageService.isConfigured`, commit `c0c8c25`), so the 503 it expects never comes (`DEVELOPMENT_STATUS.md` §9 #66).
+
+## 2026-12-01 — Admin uploads say their formats, size limit and best dimensions (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `lib/admin/upload-specs.ts` and `UploadSpecNote`: under every admin upload, the formats, the limit and the best size for where the file is shown (landscape 1920 × 1080 / product 1200 × 900 / portrait 1200 × 1500 / video 1920 × 1080, under 2 min); a refused file is said in the browser before it is sent | Owner, 2026-12-01: "kindly mention the size and the type of format also you decide the size and format that will good fit" | Media library, cover picker (story, programme, blog, event, product), campaign cover, gallery and video, team photo. A dropped file of the wrong type is now said, not silently ignored |
+| Campaign video: MP4 or WebM only (was MP4, WebM, OGG, MOV, or any `video/*`), checked by the file's first bytes; stored extension follows the content | The two formats that play in every current browser; the content was not inspected | MOV and OGG uploads are refused with a line on exporting as MP4 |
+| Team photo field accepts JPG, PNG or WebP (was any image type, which the server then refused) | Matches the server | — |
+
+Tests: new `upload-specs.test.ts` (20, including a check against the API's limits), video upload 13 (6 new refusals), product form +3, campaign form +2, team form +3; web 1172/1172; tsc, eslint, Prettier clean. Not seen in a browser: the admin needs a staff sign-in.
+
+## 2026-12-01 — Stories page: no disc or leaf spray beside the featured story (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The pale disc and the outlined leaf spray behind the featured story's text (shown from 1408px) removed from `featured-story.tsx`; the unused `OutlineLeaves` drawing removed from `stories-decor.tsx` | Owner, 2026-12-01, with a screenshot of them: "remove this from the stories page" | The panel is the badge, title, summary, place and date, and "Read full story" only. Seen at 1440 and 1536px |
+
+Story tests 6/6; tsc, eslint, Prettier clean.
+
+## 2026-12-01 — "View all / View more campaigns" and the pause control get the hover fill (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `sweep-fill` on the home page's "View all campaigns" pill, `ViewMoreLink` ("View more campaigns", home and campaigns page) and `RailPauseToggle` (the rails' keyboard-only pause control, now a brand-outline pill when shown). `hover:brightness-95` removed from the pills; the arrow inherits the label colour | Owner, 2026-12-01: "View more campaigns and Pause featured campaigns / View all campaigns — these button have the same animation" | Left-to-right brand fill, white label and arrow, on each. Hovered in the browser (the pause control after tabbing to it) |
+
+Web 1138/1138; tsc, eslint, Prettier clean.
+
+## 2026-12-01 — The hover fill runs left to right (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `sweep-fill` anchored left (`background-position: left center`): the brand fill now grows from the left edge to the right | Owner, 2026-12-01: "animation should be left to right in button" | Every button with the sweep; nothing else changes. Seen mid-sweep in the browser |
+
+## 2026-12-01 — Every unfilled bordered button fills from the right on hover (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `sweep-fill` utility (`tokens.css`); `Button` `secondary` and `outline` use it; 27 hand-made buttons too (About ×4, "Read full story", "Share campaign", footer ×2 and contact social buttons, blog share buttons, donor dashboard ×9, event pass, admin upload ×5 and gate ×2) | Owner, 2026-12-01, with screenshots of "Explore our programs" and "Meet all team members": "all the background are not colored have the same hover effect like doantion button" | The same right-to-left brand fill, white label and icon, on every unfilled bordered button. Selection controls (chips, tiles, filters, tabs) keep their own hover. Three snapshots updated |
+
+Found by loading the public pages at 1440 and 390px and listing every bordered link or button with no fill; the donor dashboard and admin, which need a sign-in, from the source. Each public one hovered in the browser: filled 100%, label and icons white. Web 1138/1138; tsc, eslint, Prettier clean.
+
+## 2026-12-01 — Brand outline buttons fill from the right on hover (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `Button` `secondary`: on hover the brand colour sweeps in from the right edge to the left (300ms, `background-size` on a right-anchored background image) and the label turns white; instant under reduced motion. The campaign card's `CTA_MOTION` now transitions `background-size`, `color` and `border-color` too | Owner, 2026-12-01, with a screenshot of "Donate now": "background change from right to left on every this kind of button" | Every brand-outline button (about 65 places, public and admin). Two snapshots updated for the classes |
+
+Web 1138/1138; tsc, eslint, Prettier clean; axe on `/` and `/campaigns`: only the known orange Donate label. Seen mid-sweep and filled in light and dark at 1440px.
+
+## 2026-12-01 — Admin dashboard: a campaign stopped at its goal is not counted as open (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaigns.open` on `GET /admin/dashboard` excludes active campaigns stopped at their goal; new `campaigns.stoppedAtGoal`; a "needs attention" line for them | Owner, 2026-12-01: "change this also" | The dashboard's "Campaigns open for donations" matches the public Active list |
+
+Tests: `donations.spec.ts` 93/93 (1 new), web 1138/1138.
+
+## 2026-12-01 — A campaign stopped at its goal now says so; foreign-payment line softened (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `goalStopReached` and `GOAL_MET_REASON` in `@sailent/validation`; `donationAvailability` gains a `goal` argument and a `goal-met` state. The API's campaign detail and list (which now carries `stopAtGoal`), the `status=open`/`closed` filters and the programmes' open-campaign counts all use it; the checkout's refusal calls the same function (same condition, same words) | Owner, 2026-12-01: "you foundout a bug fix it". A campaign set to stop at its goal said "Goal reached — This campaign is still accepting donations" and offered Donate, while the checkout refused | Its page shows "This campaign has reached its goal" (green banner, progress kept, "See open campaigns") instead of the donation card; its card has no Donate button; it is listed under Closed, not Active; programmes do not count it as open |
+| Donation policy: "A payment made from a foreign card or account is marked as international in our records for our finance team to review." (no promise to return it) | Owner, same day: "we are not return any donationa fater donation kindly re write and make soften" | — |
+
+Tests: validation 355 (5 new), web 1138 (3 new), API `public-api.spec` + `donations.spec` 143 (5 new: detail state, open/closed lists, the list field, the checkout refusal with no payment order). The admin dashboard's count followed the same day (entry above).
+
+## 2026-12-01 — Donation policy: four statements rewritten to what the platform does (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "What we cannot accept": give only with an Indian UPI ID, card, netbanking account or wallet; a foreign payment is marked as international and the donor is contacted to return it (was "disabled at checkout") | Owner, 2026-12-01: "yes you can rewrite the statmenet that you point out". The checkout blocks no foreign instrument | The returning of a foreign payment is a commitment the text now makes |
+| "How funds are allocated": the page says when a goal is reached; a campaign may stay open; one set to stop at its goal refuses further gifts before payment (was "the campaign page states in advance what happens to additional funds") | No page states that; `stopAtGoal` refuses before the Razorpay order | — |
+| "Restricted gifts": a gift goes to the chosen campaign and items, no further restriction (was "restricted to a program or a district") | There is no restricted-gift option | — |
+| "Receipts and 80G": PAN and postal address, the donation's name matching the PAN, at checkout or later from the donation's page (was "PAN or another accepted identification number") | Checkout and the claim page take a PAN only | Date now 1 December 2026 |
+
+Found, not fixed: a stop-at-goal campaign that has reached its goal still shows "This campaign is still accepting donations". Donation policy tests 3/3.
+
+## 2026-12-01 — Account line, "Last updated" promise and Donation policy notice corrected (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Privacy policy "Your account": "…or with your first donation" (event registration removed); same in `apps/web/PRODUCT.md`, AGENTS.md §11 items 27/43 and the `/sign-up` comment | Owner, 2026-12-01: "kindy correct these 1, 2,3 points". A guest event registration creates no account | The policy says only what the platform does |
+| Privacy policy §11 and terms §12: "The new version will be posted on this page." (no "revised 'Last updated' date") | Same; the pages show no date since earlier that day | No promise the pages do not keep |
+| Donation policy approved: no draft notice (`LegalPage` `approved` prop); its date stays | Same | Four of its statements are not made true by the platform; reported to the owner (`DEVELOPMENT_STATUS.md` §9 #65) |
+
+Tests: privacy 9/9, terms 6/6 (both now check the whole page), new Donation policy 2/2.
+
+## 2026-12-01 — Palette and type: violet leads, marigold highlights, Bricolage Grotesque headings (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Brand colour green → violet (`--brand-*`, `--brand-600` #6A3CC4); marigold highlight tokens; orange soft/ink tokens; violet-tinted neutrals; dark theme on violet-black | Owner, 2026-12-01: "only green color use the most my prefernce is yellow, voilet, orange … make the website looking good user trusthworthy"; chose "Violet leads" | Every primary role (buttons, links, tabs, focus, admin) is violet; Donate stays orange; green only in the logo and success marks (`AGENTS.md` §11 item 45) |
+| Headings in Bricolage Grotesque, body in Inter (`app/layout.tsx`) | Owner chose "Distinct heading font" | h1–h6 and `font-display` change face site-wide; the admin keeps Inter |
+| 12px corners, a soft violet-tinted card shadow at rest, 3px hover lift | "the cards edges fonts you hava analise" | Cards read as lifted surfaces rather than flat outlines |
+| Progress bars, the `brand` badge and eyebrow pills marigold; home hero text panel and newsletter band deep violet; icon rows cycle violet / marigold / orange; campaigns banner and "Active" badge off mint | Bring the three chosen colours into the page | Snapshots updated for the colour classes; `lib/brand-colours.ts` mirrors the new values |
+
+Web unit 1132/1132; tsc, eslint clean; axe on 13 pages (light) and 7 (dark): only the known orange Donate label. Isolated e2e not run.
+
 ## 2026-12-01 — Privacy policy and terms: no "Last updated" date (uncommitted)
 
 | Change | Reason | Impact |

@@ -422,15 +422,8 @@ export function DonationSuccess({
                 </Link>
                 .
               </>
-            )}{' '}
-            Read our{' '}
-            <Link
-              href="/donation-policy"
-              className="text-info-action font-medium underline-offset-4 hover:underline"
-            >
-              donation policy
-            </Link>
-            .
+            )}
+            {/* No "Read our donation policy": that page was removed (owner, 2026-12-02). */}
           </p>
         </Card>
       </aside>

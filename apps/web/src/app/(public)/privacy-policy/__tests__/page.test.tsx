@@ -54,8 +54,10 @@ describe('PrivacyPolicyPage', () => {
     const intro = document.querySelector('[data-legal-intro]') as HTMLElement;
     expect(intro).toBeTruthy();
     expect(within(intro).getByText('Privacy policy')).toBeDefined();
-    // No "Last updated" date (owner, 2026-12-01: "remove this from both page").
+    // No "Last updated" date (owner, 2026-12-01: "remove this from both page"),
+    // and nothing on the page promises one (owner's approval, the same day).
     expect(intro.textContent).not.toMatch(/last updated/i);
+    expect(document.body.textContent).not.toMatch(/last updated/i);
     expect(within(intro).getByRole('heading', { level: 1 }).textContent).toBe(
       'We collect only what we need.',
     );
@@ -100,9 +102,11 @@ describe('PrivacyPolicyPage', () => {
       'when you write to us through the contact form, your name, email address, mobile number and message',
     );
     // The sign-up form (owner, 2026-12-01; the owner approved this line the same day).
+    // An event registration opens no account (corrected with the owner's approval, 2026-12-01).
     expect(text).toContain(
-      'an account is opened when you sign up with your name, email address and mobile number, or with your first donation or event registration',
+      'an account is opened when you sign up with your name, email address and mobile number, or with your first donation.',
     );
+    expect(text).not.toContain('event registration.');
     // Removed by the owner, 2026-12-01 ("remove this").
     expect(text).not.toContain('Past volunteer applications');
     expect(text).not.toContain('Hosting, database, file-storage and error-monitoring providers');

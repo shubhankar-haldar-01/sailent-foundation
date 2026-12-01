@@ -59,6 +59,8 @@ interface ApiCampaignSummary {
   endDate: string | null;
   status: 'active' | 'paused' | 'completed' | 'archived';
   isFeatured: boolean;
+  /** Set to stop taking donations once the goal is reached. */
+  stopAtGoal?: boolean;
   hasProducts?: boolean;
   programTitle: string | null;
   programSlug: string | null;
@@ -99,8 +101,11 @@ export interface CampaignProgressDto {
 }
 
 export interface DonationAvailabilityDto {
-  /** `ended`: active, but past its end date — closed by the deadline, not by a person. */
-  state: 'open' | 'not-open' | 'paused' | 'completed' | 'ended' | 'unavailable';
+  /**
+   * `ended`: active, but past its end date — closed by the deadline, not by a person.
+   * `goal-met`: active, set to stop at its goal, and the goal is reached.
+   */
+  state: 'open' | 'not-open' | 'paused' | 'completed' | 'ended' | 'goal-met' | 'unavailable';
   reason?: string;
 }
 
@@ -233,12 +238,18 @@ function toCampaign(row: ApiCampaignSummary | ApiCampaignDetail): Campaign {
      * discrepancy a donor screenshots.
      *
      * A detail carries `donation`; a LIST row does not, so it is worked out
-     * here by the same shared rule the API and the checkout use — status, then
-     * end date. Without it every card would offer "Donate Now" on a campaign
-     * whose deadline has passed and whose checkout already refuses.
+     * here by the same shared rule the API and the checkout use — status, end
+     * date, then the goal for a campaign set to stop there. Without it every
+     * card would offer "Donate Now" on a campaign whose checkout refuses.
      */
     progress: row.progress,
-    donation: row.donation ?? donationAvailability(row.status, row.endDate),
+    donation:
+      row.donation ??
+      donationAvailability(row.status, row.endDate, undefined, {
+        stopAtGoal: row.stopAtGoal ?? false,
+        raised: row.amountRaised,
+        goal: row.fundraisingGoal,
+      }),
     daysLeft: row.daysRemaining ?? daysUntil(row.endDate),
 
     startsAt: row.startDate ?? new Date().toISOString(),

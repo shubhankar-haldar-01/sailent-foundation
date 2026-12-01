@@ -14,8 +14,10 @@ import type { Campaign } from '@/lib/mock/types';
  * when tapped, and its arrow leans the way it is going. The lift and lean are
  * movement, so they stand down under reduced motion; the colour change stays.
  */
+// `background-size`, `color` and `border-color` too: the secondary button's
+// fill sweeps in from the left with its label turning white (2026-12-01).
 const CTA_MOTION = cn(
-  'group/cta duration-(--duration-base) ease-(--ease-out-soft) transition-[translate,scale,box-shadow,background-color]',
+  'group/cta duration-(--duration-slow) ease-(--ease-out-soft) transition-[translate,scale,box-shadow,background-color,background-size,color,border-color]',
   'active:scale-[0.98]',
 );
 const CTA_ARROW =
@@ -137,7 +139,7 @@ export function CampaignCard({
                 <span
                   aria-hidden="true"
                   // Grows from empty to its value as the card lands.
-                  className="fill-in bg-primary block h-full rounded-full"
+                  className="fill-in bg-highlight block h-full rounded-full"
                   style={{ width: `${barWidth}%` }}
                 />
               </div>

@@ -20,8 +20,9 @@ export const STATUS_VISUALS: Record<
 > = {
   active: {
     icon: HandHeart,
-    wash: 'bg-wash-mint',
-    ink: 'text-wash-mint-ink-strong',
+    // Violet, the brand's colour (was mint until 2026-12-01: "violet leads").
+    wash: 'bg-accent',
+    ink: 'text-primary',
     description: 'Running now',
   },
   closed: {
@@ -54,8 +55,8 @@ export const CAMPAIGN_STATE_NAMES = {
 export type CampaignState = keyof typeof CAMPAIGN_STATE_NAMES;
 
 /**
- * Whether a campaign takes donations right now: `active`, and not past its
- * end date.
+ * Whether a campaign takes donations right now: `active`, not past its end
+ * date, and not stopped at its goal.
  *
  * `donation` is the shared rule's answer (`donationAvailability` in
  * @sailent/validation) — sent by the API on a detail page, worked out from the
@@ -79,7 +80,10 @@ export function acceptsDonationsNow(campaign: {
  * listing never returns) has no badge rather than a guessed one.
  */
 export function campaignState(status: string, donationState?: string): CampaignState | null {
-  if (status === 'active') return donationState === 'ended' ? 'closed' : 'active';
+  // Past its end date, or stopped at its goal: active, but taking no donations.
+  if (status === 'active') {
+    return donationState === 'ended' || donationState === 'goal-met' ? 'closed' : 'active';
+  }
   if (status === 'paused') return 'closed';
   if (status === 'completed') return 'completed';
   return null;

@@ -43,6 +43,8 @@ import {
 
 import { errorText } from '@/lib/feedback/error-messages';
 import { uploadMediaDirect, type DirectUploadResult } from '@/lib/admin/actions';
+import { IMAGE_ACCEPT, uploadProblem, type UploadSpecName } from '@/lib/admin/upload-specs';
+import { UploadSpecNote } from '@/components/admin/upload-spec-note';
 import type { AdminMedia } from '@/lib/admin/api';
 
 function fileExtension(mimeType: string, url: string | null | undefined): string {
@@ -121,6 +123,12 @@ export interface CoverImagePickerProps {
   required?: boolean;
   activeBadge?: string;
   onSelect?: (media: AdminMedia | null) => void;
+  /**
+   * The formats, size limit and best dimensions shown under the buttons
+   * (`lib/admin/upload-specs.ts`). Landscape by default; the product form
+   * passes `product`.
+   */
+  spec?: UploadSpecName;
 }
 
 export function CoverImagePicker({
@@ -133,7 +141,9 @@ export function CoverImagePicker({
   required,
   activeBadge = 'Active program cover image',
   onSelect,
+  spec = 'landscape',
 }: CoverImagePickerProps) {
+  const specId = React.useId();
   const [allOptions, setAllOptions] = React.useState<AdminMedia[]>(options);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
@@ -312,6 +322,13 @@ export function CoverImagePicker({
   };
 
   const handleSelectUploadFile = (file: File) => {
+    // Said before it is sent, in the server's own terms (2026-12-01).
+    const problem = uploadProblem(file, 'image');
+    if (problem) {
+      setUploadError(problem);
+      if (modalFileInputRef.current) modalFileInputRef.current.value = '';
+      return;
+    }
     setUploadFile(file);
     if (uploadPreviewUrl) {
       URL.revokeObjectURL(uploadPreviewUrl);
@@ -368,6 +385,13 @@ export function CoverImagePicker({
   const handleDirectFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const problem = uploadProblem(file, 'image');
+    if (problem) {
+      setUploadError(problem);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     setIsUploading(true);
     setUploadError(null);
@@ -444,7 +468,7 @@ export function CoverImagePicker({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         className="sr-only"
         disabled={isUploading}
         onChange={handleDirectFileChange}
@@ -548,6 +572,7 @@ export function CoverImagePicker({
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
+            aria-describedby={specId}
             className="w-full gap-2 whitespace-nowrap font-medium"
           >
             {isUploading ? (
@@ -558,6 +583,7 @@ export function CoverImagePicker({
             <span>{isUploading ? 'Uploading…' : 'Upload from device'}</span>
           </Button>
         </div>
+        <UploadSpecNote spec={spec} id={specId} className="mt-2 max-w-md" />
       </div>
 
       {uploadError ? <p className="text-destructive text-xs font-medium">{uploadError}</p> : null}
@@ -611,7 +637,7 @@ export function CoverImagePicker({
                 <input
                   ref={modalFileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={IMAGE_ACCEPT}
                   className="sr-only"
                   disabled={isUploading}
                   onChange={(e) => {
@@ -631,9 +657,8 @@ export function CoverImagePicker({
                       e.preventDefault();
                       setIsDragOver(false);
                       const file = e.dataTransfer.files?.[0];
-                      if (file && file.type.startsWith('image/')) {
-                        handleSelectUploadFile(file);
-                      }
+                      // Any file: a refused one is said, not silently ignored.
+                      if (file) handleSelectUploadFile(file);
                     }}
                     onClick={() => modalFileInputRef.current?.click()}
                     className={cn(
@@ -648,9 +673,7 @@ export function CoverImagePicker({
                       Drag and drop your image here, or{' '}
                       <span className="text-primary underline">browse</span>
                     </p>
-                    <p className="text-caption text-muted-foreground mt-0.5">
-                      Supports PNG, JPG, or WEBP up to 10 MB.
-                    </p>
+                    <UploadSpecNote spec={spec} className="mt-1 max-w-sm" />
                   </div>
                 ) : (
                   <div className="border-border bg-surface shadow-xs space-y-3 rounded-xl border p-4">

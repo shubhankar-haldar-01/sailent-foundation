@@ -49,6 +49,53 @@ describe('a campaign not taking donations', () => {
     expect(screen.queryByRole('button', { name: DONATE })).toBeNull();
   });
 
+  /*
+    Set to stop at its goal, and the goal is reached (2026-12-01). The page
+    said "Goal reached — This campaign is still accepting donations" and kept
+    Donate, while the checkout refused the gift.
+  */
+  it('stopped at its goal: says the goal is reached, and has no Donate button', () => {
+    renderWith({
+      status: 'active',
+      donation: { state: 'goal-met' },
+      progress: {
+        goal: 100000,
+        raised: 120000,
+        remaining: 0,
+        percent: 100,
+        rawPercent: 120,
+        goalReached: true,
+        surplus: 20000,
+      },
+    } as Partial<Campaign>);
+
+    expect(screen.getAllByText('This campaign has reached its goal').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/It is no longer accepting donations/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/still accepting donations/)).toBeNull();
+    expect(screen.queryByRole('button', { name: DONATE })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: /How would you like to give/ })).toBeNull();
+  });
+
+  it('past its goal but not set to stop: "Goal reached", still taking donations', () => {
+    renderWith({
+      status: 'active',
+      donation: { state: 'open' },
+      progress: {
+        goal: 100000,
+        raised: 120000,
+        remaining: 0,
+        percent: 100,
+        rawPercent: 120,
+        goalReached: true,
+        surplus: 20000,
+      },
+    } as Partial<Campaign>);
+
+    expect(screen.getByText(/This campaign is still accepting donations/)).toBeDefined();
+    expect(screen.queryByText('This campaign has reached its goal')).toBeNull();
+    expect(screen.getAllByRole('button', { name: DONATE }).length).toBeGreaterThan(0);
+  });
+
   it('paused: says donations are paused, with no reason invented, and no Donate button', () => {
     renderWith({ status: 'paused' });
 

@@ -90,7 +90,7 @@ export default async function PrivacyPolicyPage() {
             },
             {
               label: 'Your account',
-              text: 'an account is opened when you sign up with your name, email address and mobile number, or with your first donation or event registration. You sign in with a six-digit code sent to your email address; there is no password. Your account holds your donations, receipts, saved campaigns and event passes, and a profile photograph if you add one.',
+              text: 'an account is opened when you sign up with your name, email address and mobile number, or with your first donation. You sign in with a six-digit code sent to your email address; there is no password. Your account holds your donations, receipts, saved campaigns and event passes, and a profile photograph if you add one.',
             },
             {
               label: 'Event registrations',
@@ -202,7 +202,7 @@ export default async function PrivacyPolicyPage() {
         {
           heading: '11. Updates to this policy',
           paragraphs: [
-            'We may update this policy when our services, technology, the law or our practices change. The new version will be posted on this page with a revised “Last updated” date. If you keep using the website after an update, the revised policy applies.',
+            'We may update this policy when our services, technology, the law or our practices change. The new version will be posted on this page. If you keep using the website after an update, the revised policy applies.',
           ],
         },
       ]}

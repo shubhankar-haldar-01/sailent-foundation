@@ -194,7 +194,7 @@ export default async function SavedCampaignsPage({
                                 className="bg-muted h-2 flex-1 overflow-hidden rounded-full sm:h-2.5"
                               >
                                 <div
-                                  className="bg-primary h-full rounded-full transition-all duration-300"
+                                  className="bg-highlight h-full rounded-full transition-all duration-300"
                                   style={{ width: `${percent}%` }}
                                 />
                               </div>

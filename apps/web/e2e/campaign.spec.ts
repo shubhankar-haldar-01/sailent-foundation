@@ -66,7 +66,9 @@ test.describe('campaign page', () => {
     // Below `lg` the donation card is in the page itself, straight after the
     // ways of giving and before the story.
     if ((page.viewportSize()?.width ?? 1280) < 1024) {
-      const card = page.getByRole('heading', { name: 'Your donation' }).filter({ visible: true });
+      // The card itself: its title is for screen readers only since the "Clean and
+      // focused" card (2026-12-02).
+      const card = page.locator('[data-donation-card]').filter({ visible: true });
       const cardTop = (await card.boundingBox())!.y;
       expect(cardTop).toBeGreaterThan(tops[1]!);
       expect(cardTop).toBeLessThan(tops[2]!);
@@ -130,7 +132,9 @@ test.describe('campaign page', () => {
     await page.goto(CAMPAIGN);
     await page.waitForLoadState('networkidle');
 
-    const card = page.getByRole('heading', { name: 'Your donation' }).filter({ visible: true });
+    // The card itself: its title is for screen readers only since the "Clean and
+    // focused" card (2026-12-02).
+    const card = page.locator('[data-donation-card]').filter({ visible: true });
     const donate = page
       .getByRole('button', { name: /^Donate( ₹[\d,.]+)?$/ })
       .filter({ visible: true });
@@ -172,7 +176,12 @@ test.describe('campaign page', () => {
     test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the rail exists only at lg and up');
 
     await page.goto(CAMPAIGN);
-    const title = page.getByRole('heading', { name: 'Your donation' }).locator('visible=true');
+    // The card's top line, "₹… raised": its title is for screen readers only
+    // since the "Clean and focused" card (2026-12-02).
+    const title = page
+      .locator('[data-donation-card]')
+      .locator('visible=true')
+      .getByText('raised', { exact: true });
     const donate = page
       .getByRole('button', { name: /^Donate( ₹[\d,.]+)?$/ })
       .locator('visible=true');
@@ -324,9 +333,9 @@ test.describe('campaign page', () => {
     await expect(sections.getByRole('link').first()).toHaveText('Donate');
 
     // The same card, open on "Donate ₹500" — not a progress card with a link to /donate.
-    await expect(
-      page.getByRole('heading', { name: 'Your donation' }).filter({ visible: true }),
-    ).toBeVisible();
+    await expect(page.locator('[data-donation-card]').filter({ visible: true })).toBeVisible();
+    // Still named for screen readers.
+    await expect(page.getByRole('heading', { name: 'Your donation' }).first()).toBeAttached();
     await expect(
       page.getByRole('button', { name: 'Donate ₹500', exact: true }).filter({ visible: true }),
     ).toBeEnabled();
@@ -467,7 +476,9 @@ test.describe('phone Donate bar', () => {
     await page.goto(CAMPAIGN);
 
     const bar = page.getByTestId('mobile-donate-bar');
-    const card = page.getByRole('heading', { name: 'Your donation' }).filter({ visible: true });
+    // The card itself: its title is for screen readers only since the "Clean and
+    // focused" card (2026-12-02).
+    const card = page.locator('[data-donation-card]').filter({ visible: true });
 
     // On arrival the card is further down the page: the bar offers the way to it.
     await expect(bar).toBeVisible();

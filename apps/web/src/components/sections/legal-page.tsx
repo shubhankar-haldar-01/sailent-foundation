@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { Card, cn } from '@sailent/ui';
 
-import { PageShell, Section } from '@/components/layout/page-shell';
-import { PageHero } from '@/components/sections/page-hero';
+import { PageShell } from '@/components/layout/page-shell';
 import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
 
 /** One line of a list: plain, or led by a label ("Donor details: …") set in ink. */
@@ -84,13 +83,12 @@ function DraftNotice({ className }: { className?: string }) {
 }
 
 /**
- * A section's paragraphs, list and closing paragraphs.
- *
- * `bulleted` is the plain pages' disc list. Without it (the card layout, from
- * the owner's reference) a list is an indented stack with no markers, each
- * labelled item led by its label in ink.
+ * A section's paragraphs, list and closing paragraphs. A list is an indented
+ * stack with no markers (the owner's reference), each labelled item led by its
+ * label in ink. (The plain template's disc list went with the Donation policy,
+ * owner, 2026-12-02: "remove this page donation-policy".)
  */
-function SectionBody({ section, bulleted }: { section: LegalSection; bulleted: boolean }) {
+function SectionBody({ section }: { section: LegalSection }) {
   return (
     <>
       {section.paragraphs?.map((paragraph, index) => (
@@ -99,12 +97,7 @@ function SectionBody({ section, bulleted }: { section: LegalSection; bulleted: b
         </p>
       ))}
       {section.list ? (
-        <ul
-          className={cn(
-            'text-body text-muted-foreground mt-3 leading-relaxed',
-            bulleted ? 'list-disc space-y-2 pl-5' : 'space-y-3 sm:pl-4',
-          )}
-        >
+        <ul className="text-body text-muted-foreground mt-3 space-y-3 leading-relaxed sm:pl-4">
           {section.list.map((item) =>
             typeof item === 'string' ? (
               <li key={item}>{item}</li>
@@ -121,57 +114,6 @@ function SectionBody({ section, bulleted }: { section: LegalSection; bulleted: b
           {paragraph}
         </p>
       ))}
-    </>
-  );
-}
-
-/**
- * Shared legal page template (Terms of use, Donation policy).
- *
- * The copy below each page supplies is a DRAFT describing how the platform is
- * designed to behave. Final legal text is reviewed and approved by the
- * organization before launch — the notice at the top says so on every page.
- */
-export function LegalPage({
-  title,
-  lead,
-  updated,
-  sections,
-  path,
-}: {
-  title: string;
-  lead: string;
-  updated: string;
-  sections: LegalSection[];
-  path: string;
-}) {
-  return (
-    <>
-      <PageHero eyebrow="Legal" title={title} lead={lead} />
-      <Section>
-        <PageShell width="content">
-          {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
-          <BreadcrumbData
-            entries={[
-              { name: 'Home', path: '/' },
-              { name: title, path },
-            ]}
-          />
-
-          <DraftNotice />
-
-          <p className="text-caption text-muted-foreground mt-6">Last updated: {updated}</p>
-
-          <div className="mt-8 space-y-10">
-            {sections.map((section) => (
-              <section key={section.heading}>
-                <h2 className="text-h2 font-bold">{section.heading}</h2>
-                <SectionBody section={section} bulleted />
-              </section>
-            ))}
-          </div>
-        </PageShell>
-      </Section>
     </>
   );
 }
@@ -258,7 +200,7 @@ export function LegalCardsPage({
             <Card key={section.heading} data-legal-section="" className="p-6 sm:p-8">
               <section aria-label={section.heading}>
                 <h2 className="text-h4 text-primary font-semibold">{section.heading}</h2>
-                <SectionBody section={section} bulleted={false} />
+                <SectionBody section={section} />
               </section>
             </Card>
           ))}

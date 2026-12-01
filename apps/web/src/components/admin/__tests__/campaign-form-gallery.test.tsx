@@ -188,3 +188,38 @@ describe('CampaignForm: the gallery', () => {
     expect(data.get('galleryMediaIds')).toBe('');
   });
 });
+
+/*
+  The formats, the limit and the best size beside each upload (owner,
+  2026-12-01: "kindly mention the size and the type of format ... you decide
+  the size and format that will good fit").
+*/
+describe('CampaignForm: what to upload', () => {
+  it('names MP4 or WebM up to 100 MB for the video, and refuses a MOV before sending it', async () => {
+    const { uploadCampaignVideo } = await import('@/lib/admin/actions');
+    const { container } = render(
+      <CampaignForm programs={PROGRAMS} campaign={CAMPAIGN} initialGallery={GALLERY} />,
+    );
+
+    expect(screen.getByText('MP4 (H.264) or WebM')).toBeInTheDocument();
+    expect(screen.getByText('100 MB')).toBeInTheDocument();
+
+    const video = container.querySelector<HTMLInputElement>('input[type="file"][accept*="video"]')!;
+    expect(video.accept).not.toMatch(/quicktime|ogg/);
+    fireEvent.change(video, {
+      target: { files: [new File(['x'], 'IMG_0042.MOV', { type: 'video/quicktime' })] },
+    });
+
+    expect(screen.getByText(/not MP4 or WebM/)).toBeInTheDocument();
+    expect(uploadCampaignVideo).not.toHaveBeenCalled();
+  });
+
+  it('gives the best landscape size for the cover and the gallery photographs', () => {
+    render(<CampaignForm programs={PROGRAMS} campaign={CAMPAIGN} initialGallery={GALLERY} />);
+
+    expect(screen.getAllByText('1920 × 1080 px, landscape (16:9)').length).toBeGreaterThanOrEqual(
+      2,
+    );
+    expect(screen.getAllByText('JPG, PNG or WebP').length).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -177,12 +177,16 @@ export const footerCampaignsGroup: NavGroup = {
  * exists so that whoever is asked knows why it is absent rather than assuming
  * it was forgotten.
  *
- * `/donation-policy` remains, and answers the other question a donor has: what
- * happens to the money.
+ * Since 2026-12-01 the terms of use carry the owner's refund terms (§7), so
+ * that gap is closed there.
+ *
+ * NO DONATION POLICY either (owner, 2026-12-02: "remove this page
+ * donation-policy"). The page is gone and `/donation-policy` redirects to the
+ * terms of use (`next.config.ts`); how gifts are taken, receipted and claimed
+ * under 80G is in the terms (§3–§5).
  * ══════════════════════════════════════════════════════════════════════════
  */
 export const legalNav: NavItem[] = [
   { label: 'Privacy policy', href: '/privacy-policy' },
   { label: 'Terms of use', href: '/terms' },
-  { label: 'Donation policy', href: '/donation-policy' },
 ];

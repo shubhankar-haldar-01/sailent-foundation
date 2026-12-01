@@ -23,6 +23,10 @@ describe('campaignState', () => {
     expect(campaignState('active', 'open')).toBe('active');
   });
 
+  it('calls an active campaign stopped at its goal "Closed" — it takes no donations', () => {
+    expect(campaignState('active', 'goal-met')).toBe('closed');
+  });
+
   it('badges nothing it does not recognise rather than guessing', () => {
     expect(campaignState('archived')).toBeNull();
     expect(campaignState('draft')).toBeNull();
@@ -43,6 +47,7 @@ describe('acceptsDonationsNow', () => {
 
   it('is closed once the end date has passed, or the campaign is not active', () => {
     expect(acceptsDonationsNow({ status: 'active', donation: { state: 'ended' } })).toBe(false);
+    expect(acceptsDonationsNow({ status: 'active', donation: { state: 'goal-met' } })).toBe(false);
     expect(acceptsDonationsNow({ status: 'paused' })).toBe(false);
     expect(acceptsDonationsNow({ status: 'completed' })).toBe(false);
   });

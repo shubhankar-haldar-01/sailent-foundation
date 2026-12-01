@@ -1,8 +1,10 @@
 import { cn } from '@sailent/ui';
 
 /**
- * The Stories page's decorations (owner's page design, 2026-10-08): an
- * outlined leaf spray, a filled sprig and three short rays.
+ * The Stories page's decorations (owner's page design, 2026-10-08): a filled
+ * sprig and three short rays. (The outlined leaf spray beside the featured
+ * story was removed at the owner's request, 2026-12-01: "remove this from the
+ * stories page".)
  *
  * All decorative — `aria-hidden`, no pointer events — and coloured by the
  * caller (`currentColor`), so the same shapes serve the orange line art, the
@@ -12,39 +14,6 @@ import { cn } from '@sailent/ui';
 /** One almond leaf along +x, length `l`, half-width `w`, starting at the origin. */
 const leaf = (l: number, w: number) =>
   `M0 0 C ${l * 0.3} ${-w}, ${l * 0.75} ${-w}, ${l} 0 C ${l * 0.75} ${w}, ${l * 0.3} ${w}, 0 0 Z`;
-
-/** A stem with leaves either side, drawn as OUTLINES — the orange line art. */
-export function OutlineLeaves({ className }: { className?: string }) {
-  // [x, y, rotation°, length, half-width] — each leaf starts on the stem.
-  const leaves: [number, number, number, number, number][] = [
-    [44, 12, -96, 34, 10],
-    [46, 40, -148, 40, 12],
-    [50, 52, -38, 38, 11.5],
-    [55, 82, -156, 40, 12],
-    [59, 94, -30, 36, 11],
-  ];
-  return (
-    <svg
-      aria-hidden="true"
-      // Starts above 0: the top leaf rises to y = -22, and a box from 0 cut it off.
-      viewBox="0 -24 110 164"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-      className={cn('pointer-events-none', className)}
-    >
-      <path d="M66 138 C 60 100, 52 56, 44 12" strokeLinecap="round" />
-      {leaves.map(([x, y, r, l, w]) => (
-        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`}>
-          <path d={leaf(l, w)} />
-          {/* The midrib, so it reads as a leaf rather than a lozenge. */}
-          <path d={`M2 0 L${l - 5} 0`} strokeLinecap="round" />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 /** A filled sprig — green or blue, at the caller's colour. */
 export function FilledSprig({ className, flip = false }: { className?: string; flip?: boolean }) {

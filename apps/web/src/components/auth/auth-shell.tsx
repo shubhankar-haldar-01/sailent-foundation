@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import { cn } from '@sailent/ui';
+
 import { PageShell } from '@/components/layout/page-shell';
 import { siteConfig } from '@/lib/site-config';
 
@@ -19,8 +21,10 @@ import { siteConfig } from '@/lib/site-config';
  * "remove the logo from the both page design this text"; chose "Big heading
  * + 3 pills"). The round mark added that morning is gone (the header carries
  * the logo). "Welcome to" is small and grey, "Sailent Foundation" large and
- * bold — two lines from `lg` — and the tagline is three soft green pills,
- * each led by a dot: the system's shape for tags.
+ * bold — two lines from `lg` — and the tagline is three soft pills, each led
+ * by a dot: the system's shape for tags. Since the 2026-12-01 palette ("violet
+ * leads", with yellow and orange) the name is set in the heading face and the
+ * pills are violet, marigold and orange, one each.
  *
  * ONE SCREEN, NO SCROLLING (owner, 2026-12-01: "both login and signup screen
  * should be in same screen dont need to scroll"). Stacked, sign-up's three
@@ -63,6 +67,12 @@ export function AuthShell({
 
 function AuthWelcome() {
   const words = siteConfig.tagline.split('•').map((word) => word.trim());
+  // Tint, ink and dot per pill: the brand's three colours, in turn.
+  const tones = [
+    'bg-accent text-primary border-primary/15 [--dot:var(--color-primary)]',
+    'bg-highlight-soft text-highlight-ink border-highlight/40 [--dot:var(--color-highlight-ink)]',
+    'bg-action-soft text-action-ink border-action/25 [--dot:var(--color-action-ink)]',
+  ];
   const [first, ...rest] = siteConfig.name.split(' ');
 
   return (
@@ -72,19 +82,22 @@ function AuthWelcome() {
           Welcome to
         </span>
         {/* One line on a phone; from `lg` the two words stand one above the other. */}
-        <span className="text-foreground mt-1 block text-[clamp(1.875rem,1.4rem+1.6vw,2.25rem)] font-bold leading-[1.05] lg:mt-2 lg:text-[3.5rem]">
+        <span className="font-display text-foreground mt-1 block text-[clamp(1.875rem,1.4rem+1.6vw,2.25rem)] font-bold leading-[1.05] lg:mt-2 lg:text-[3.5rem]">
           <span className="lg:block">{first}</span>{' '}
           <span className="lg:block">{rest.join(' ')}</span>
         </span>
       </p>
-      {/* The tagline as three soft pills, each led by a green dot (owner, 2026-12-01). */}
+      {/* The tagline as three soft pills, each led by a dot (owner, 2026-12-01). */}
       <ul className="mt-3 flex flex-wrap items-center justify-center gap-2 lg:mt-6 lg:justify-start">
-        {words.map((word) => (
+        {words.map((word, index) => (
           <li
             key={word}
-            className="bg-accent text-accent-foreground border-primary/15 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.8125rem] font-medium lg:px-3.5 lg:py-1.5 lg:text-[0.9375rem]"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.8125rem] font-medium lg:px-3.5 lg:py-1.5 lg:text-[0.9375rem]',
+              tones[index % tones.length],
+            )}
           >
-            <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
+            <span aria-hidden="true" className="bg-(--dot) size-1.5 rounded-full" />
             {word}
           </li>
         ))}

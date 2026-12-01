@@ -346,7 +346,7 @@ export default async function AboutPage() {
             <div className="mt-8">
               <Link
                 href="/programs"
-                className="border-primary/30 text-primary hover:bg-primary/5 inline-flex items-center gap-2 rounded-full border-2 px-6 py-2.5 text-sm font-semibold transition-colors duration-200 sm:px-7 sm:py-3 sm:text-base"
+                className="border-primary/30 text-primary sweep-fill inline-flex items-center gap-2 rounded-full border-2 px-6 py-2.5 text-sm font-semibold transition-all duration-300 motion-reduce:transition-none sm:px-7 sm:py-3 sm:text-base"
               >
                 Explore our programs
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -465,7 +465,7 @@ export default async function AboutPage() {
             <div className="mt-5">
               <Link
                 href="/programs"
-                className="border-primary/30 text-primary hover:bg-primary/5 inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-sm font-semibold transition-colors duration-200 sm:px-6 sm:py-2.5"
+                className="border-primary/30 text-primary sweep-fill inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-sm font-semibold transition-all duration-300 motion-reduce:transition-none sm:px-6 sm:py-2.5"
               >
                 Explore our programs
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -524,7 +524,7 @@ export default async function AboutPage() {
               <div>
                 <Link
                   href="/team"
-                  className="border-primary/30 text-primary hover:bg-primary/5 inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-sm font-semibold transition-colors duration-200"
+                  className="border-primary/30 text-primary sweep-fill inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-sm font-semibold transition-all duration-300 motion-reduce:transition-none"
                 >
                   Meet all team members
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -621,7 +621,7 @@ export default async function AboutPage() {
               </Link>
               <Link
                 href="/contact"
-                className="border-primary/30 text-primary hover:bg-primary/5 inline-flex items-center justify-center rounded-full border-2 px-5 py-2 text-sm font-semibold transition-colors duration-200 sm:px-6 sm:py-2.5"
+                className="border-primary/30 text-primary sweep-fill inline-flex items-center justify-center rounded-full border-2 px-5 py-2 text-sm font-semibold transition-all duration-300 motion-reduce:transition-none sm:px-6 sm:py-2.5"
               >
                 Ask us anything
               </Link>

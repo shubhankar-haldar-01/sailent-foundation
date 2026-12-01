@@ -26,25 +26,36 @@ import type { ImpactMetric } from '@/lib/content';
  * reference has without leaving the icon set.
  * ══════════════════════════════════════════════════════════════════════════
  */
+/*
+  ONE BRAND COLOUR PER FIGURE (owner, 2026-12-01: "my prefernce is yellow,
+  voilet, orange"): violet, marigold, violet, orange, so the three figures
+  the home page shows today (no campaigns count) read violet, marigold,
+  orange. Each wash is that colour's soft tint with its ink-strength mark,
+  so no mark is a pale colour on a pale ground.
+*/
+const VIOLET = 'bg-accent text-primary';
+const MARIGOLD = 'bg-highlight-soft text-highlight-ink';
+const ORANGE = 'bg-action-soft text-action-ink';
+
 const ICONS = {
   beneficiaries: {
     icon: PeopleSolid,
-    wash: 'bg-accent text-primary',
+    wash: VIOLET,
     stroke: false,
   },
   communities: {
     icon: PinSolid,
-    wash: 'bg-accent text-primary',
+    wash: MARIGOLD,
     stroke: false,
   },
   campaigns: {
     icon: Heart,
-    wash: 'bg-accent text-primary',
+    wash: VIOLET,
     stroke: true,
   },
   years: {
     icon: Star,
-    wash: 'bg-accent text-primary',
+    wash: ORANGE,
     stroke: true,
   },
 } as const;

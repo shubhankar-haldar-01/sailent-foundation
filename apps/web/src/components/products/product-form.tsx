@@ -79,6 +79,8 @@ export function ProductForm({
           options={mediaOptions}
           error={state.fieldErrors?.image}
           activeBadge="Active product image"
+          // Shown at 4:3 on the campaign page (`lib/admin/upload-specs.ts`).
+          spec="product"
         />
       </section>
 

@@ -23,36 +23,41 @@
 
 :root {
   /* ---------------------------------------------------------------------
-     BRAND INPUTS (owner, 2026-11-21: visual polish, direction 2).
+     BRAND INPUTS (owner, 2026-12-01: "the website color grading is looking
+     dull only green color use the most my prefernce is yellow, voilet,
+     orange"; chose "Violet leads"). It replaces the green of 2026-11-21.
 
-     TWO colours, each with a job (`AGENTS.md` §11 item 12):
-       green   the brand      #1E7B24   links, focus, selected, active,
-                                        progress, Login, tabs, badges, admin
-       orange  action         #EB6A1F   Donate, and one primary conversion
-                                        call to action per page — nothing else
+     THREE colours, each with a job (`AGENTS.md` §11 item 12):
+       violet    the brand   links, focus, selected, active, the default
+                             button, Login, tabs, the admin
+       orange    action      Donate, and one primary conversion call to
+                             action per page — nothing else (unchanged)
+       marigold  highlight   progress, badges and small accents; never text
+                             on white (see --highlight-ink)
 
-     The green is the logo's #38A02C deepened until white text on it and it
-     as text on white both clear 4.5:1 (5.4:1). Neutrals are a plain grey.
+     The logo stays green and blue (owner, the same day): green appears in it
+     and nowhere else on the site, so the two read as a deliberate pair.
+     Neutrals carry a faint violet tint so the greys belong to the palette.
      --------------------------------------------------------------------- */
-  --brand-hue: 144; /* also seeds media-frame's placeholder gradients */
+  --brand-hue: 293; /* also seeds media-frame's placeholder gradients */
 
-  /* The brand scale, anchored on the approved values: 600 is the brand,
-     700 its hover, 800 its ink on a tint, 400 the dark-mode brand. */
-  --brand-50: oklch(0.975 0.018 145);
-  --brand-100: oklch(0.945 0.04 145);
-  --brand-200: oklch(0.89 0.075 145);
-  --brand-300: oklch(0.83 0.11 145);
-  /* #5CC461: the brand on dark grounds. */
-  --brand-400: oklch(0.735 0.168 144.5);
-  --brand-500: oklch(0.62 0.16 144);
-  /* #1E7B24: 5.4:1 with white, either way round. */
-  --brand-600: oklch(0.511 0.149 143.8);
-  /* #18661D: hover. */
-  --brand-700: oklch(0.448 0.13 143.8);
-  /* #155A19: ink on the brand tint. */
-  --brand-800: oklch(0.411 0.119 143.8);
-  --brand-900: oklch(0.33 0.09 145);
-  --brand-950: oklch(0.26 0.06 148);
+  /* The brand scale: 600 is the brand, 700 its hover, 800 its ink on a tint,
+     400 the dark-mode brand. */
+  --brand-50: oklch(0.975 0.014 300);
+  --brand-100: oklch(0.945 0.032 300);
+  --brand-200: oklch(0.89 0.064 299);
+  --brand-300: oklch(0.81 0.105 297);
+  /* The brand on dark grounds. */
+  --brand-400: oklch(0.74 0.14 296);
+  --brand-500: oklch(0.6 0.2 294);
+  /* Deep royal violet: about 6:1 with white, either way round. */
+  --brand-600: oklch(0.49 0.2 293);
+  /* Hover. */
+  --brand-700: oklch(0.43 0.19 293);
+  /* Ink on the brand tint. */
+  --brand-800: oklch(0.38 0.16 293);
+  --brand-900: oklch(0.31 0.12 295);
+  --brand-950: oklch(0.24 0.08 297);
 
   /* LEGACY: the old blue/navy scale's names, now neutral, until the
      hard-coded colour sweep (Phase 2, step C) replaces their few uses
@@ -102,26 +107,44 @@
   --action-active: oklch(0.5337 0.155 41.74); /* #B3450E */
   /* Large display text only (3.18:1 on white). */
   --cta-bright: var(--cta);
+  /* The orange tint behind an icon or soft panel, and orange marks on it (2026-12-01). */
+  --action-soft: var(--cta-50);
+  --action-ink: var(--cta-ink);
 
-  /* A plain grey (Tailwind's gray, by value), not the old blue-tinted one. */
+  /* ---------------------------------------------------------------------
+     MARIGOLD — highlight (owner, 2026-12-01). Fills and marks: progress,
+     badges, small accents. A marigold FILL carries dark text
+     (--highlight-foreground); marigold TEXT is --highlight-ink, never the
+     fill colour on white.
+     --------------------------------------------------------------------- */
+  --highlight: oklch(0.83 0.165 82);
+  --highlight-hover: oklch(0.78 0.165 76);
+  /* Dark text on a marigold fill (about 9:1). */
+  --highlight-foreground: oklch(0.25 0.05 70);
+  /* The marigold tint behind badges and soft panels. */
+  --highlight-soft: oklch(0.97 0.045 92);
+  /* Gold TEXT on white or on the tint (above 6:1). */
+  --highlight-ink: oklch(0.47 0.1 70);
+
+  /* Greys with a faint violet tint (2026-12-01), so they belong to the palette. */
   --neutral-0: oklch(1 0 0);
-  --neutral-50: oklch(0.985 0.002 247.8); /* #F9FAFB */
-  --neutral-100: oklch(0.967 0.003 264.5); /* #F3F4F6 */
-  --neutral-200: oklch(0.928 0.006 264.5); /* #E5E7EB */
-  --neutral-300: oklch(0.872 0.009 258.3); /* #D1D5DB */
-  --neutral-400: oklch(0.714 0.019 261.3); /* #9CA3AF */
-  --neutral-500: oklch(0.551 0.023 264.4); /* #6B7280 */
-  --neutral-600: oklch(0.446 0.026 256.8); /* #4B5563 */
-  --neutral-700: oklch(0.373 0.031 259.7); /* #374151 */
-  --neutral-800: oklch(0.278 0.03 256.8); /* #1F2937 */
-  --neutral-900: oklch(0.21 0.032 264.7); /* #111827 */
-  --neutral-950: oklch(0.13 0.027 261.7); /* #030712 */
+  --neutral-50: oklch(0.984 0.004 290);
+  --neutral-100: oklch(0.965 0.006 290);
+  --neutral-200: oklch(0.925 0.009 290);
+  --neutral-300: oklch(0.87 0.012 288);
+  --neutral-400: oklch(0.71 0.02 286);
+  --neutral-500: oklch(0.55 0.025 286);
+  --neutral-600: oklch(0.445 0.028 286);
+  --neutral-700: oklch(0.37 0.032 286);
+  --neutral-800: oklch(0.28 0.032 288);
+  --neutral-900: oklch(0.21 0.035 290);
+  --neutral-950: oklch(0.14 0.03 290);
 
   /* ---------------------------------------------------------------------
      SEMANTIC TOKENS — what components actually reference.
      No component ever contains a raw colour value.
      --------------------------------------------------------------------- */
-  /* The page ground (#F9FAFB), a step off the white cards (--surface). */
+  /* The page ground: a violet-tinted near-white, a step off the white cards. */
   --background: var(--neutral-50);
   --foreground: var(--neutral-900);
   /* Formerly a warm cream and a blue tint; both are the plain sunken grey
@@ -167,7 +190,7 @@
   --input: var(--neutral-500);
 
   /**
-   * PRIMARY IS THE BRAND GREEN (owner, 2026-11-21, reversing 2026-10-23).
+   * PRIMARY IS THE BRAND VIOLET (owner, 2026-12-01; green before, from 2026-11-21).
    *
    * Everything "primary" that is not Donate: the default button, Login, the
    * active nav link and tab, badges, progress, selected states, the admin.
@@ -178,7 +201,7 @@
   --primary-hover: var(--brand-700);
   --primary-active: var(--brand-800);
   --primary-active-foreground: #ffffff;
-  /* Brand TEXT on light grounds: the brand itself passes (5.4:1). */
+  /* Brand TEXT on light grounds: the brand itself passes (about 6:1). */
   --primary-ink: var(--brand-600);
   --primary-light: var(--brand-100);
   --primary-soft: var(--brand-50);
@@ -275,23 +298,23 @@
   /* One focus ring everywhere: the brand, 2px, offset 2px (base layer). */
   --ring: var(--brand-600);
 
-  /* Radius. Public defaults to `lg`. Nothing larger than 2xl —
-     the pill-shaped-everything look is the template aesthetic we avoid. */
-  --radius: 0.5rem;
+  /* Radius (2026-12-01): 12px controls, 16px small cards, 20px large cards —
+     softer edges for the premium feel the owner asked for. Admin keeps 6px. */
+  --radius: 0.75rem;
 
   /* ---------------------------------------------------------------------
-     Elevation. Border first; neutral shadows only (no orange tint, owner
-     2026-11-21).
+     Elevation (2026-12-01, "the cards edges"). Cards REST on a soft,
+     violet-tinted shadow with a faint hairline, and lift further when they
+     are a link. Layered: a tight contact shadow and a wide soft one.
      --------------------------------------------------------------------- */
-  --border-card: var(--border);
+  --border-card: oklch(0.92 0.012 290 / 0.9);
   --transition-card: 200ms var(--ease-out-soft);
 
-  --shadow-card:
-    0 1px 2px oklch(0.21 0.032 264.7 / 0.04), 0 4px 12px oklch(0.21 0.032 264.7 / 0.04);
+  --shadow-card: 0 1px 2px oklch(0.25 0.05 290 / 0.05), 0 6px 20px -6px oklch(0.25 0.06 290 / 0.1);
   --shadow-card-hover:
-    0 2px 4px oklch(0.21 0.032 264.7 / 0.05), 0 8px 20px oklch(0.21 0.032 264.7 / 0.08);
+    0 2px 6px oklch(0.25 0.05 290 / 0.06), 0 18px 36px -10px oklch(0.25 0.08 290 / 0.18);
   --shadow-elevated:
-    0 4px 14px oklch(0.21 0.032 264.7 / 0.05), 0 12px 32px oklch(0.21 0.032 264.7 / 0.08);
+    0 4px 12px -2px oklch(0.25 0.05 290 / 0.08), 0 24px 48px -12px oklch(0.25 0.08 290 / 0.18);
   --shadow-featured: var(--shadow-elevated);
 }
 
@@ -303,6 +326,8 @@
    in temperature between the two experiences.
    ----------------------------------------------------------------------- */
 [data-surface='admin'] {
+  /* The admin is a working tool: Inter for headings too. */
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --radius: 0.375rem;
   --background: var(--neutral-100);
   --surface: var(--neutral-0);
@@ -312,8 +337,8 @@
    the admin root, below <html>, so without this they would override the
    dark theme's and leave white panels under light text (1.09:1). */
 .dark [data-surface='admin'] {
-  --background: oklch(0.158 0.007 258.4);
-  --surface: oklch(0.19 0.007 258.4);
+  --background: oklch(0.16 0.014 290);
+  --surface: oklch(0.2 0.018 290);
 }
 
 /* -----------------------------------------------------------------------
@@ -323,42 +348,42 @@
    directions.
    ----------------------------------------------------------------------- */
 .dark {
-  /* Direction 2's dark: near-black page #0B0D10, card #121417. */
-  --background: oklch(0.158 0.007 258.4);
+  /* A violet-black page and card (2026-12-01). */
+  --background: oklch(0.16 0.014 290);
   --foreground: var(--neutral-200);
 
-  --surface: oklch(0.19 0.007 258.4);
+  --surface: oklch(0.2 0.018 290);
   --surface-foreground: var(--neutral-200);
-  --surface-raised: oklch(0.234 0.011 260.7);
-  --surface-sunken: oklch(0.158 0.007 258.4);
+  --surface-raised: oklch(0.245 0.02 290);
+  --surface-sunken: oklch(0.16 0.014 290);
 
-  --muted: oklch(0.234 0.011 260.7);
+  --muted: oklch(0.245 0.02 290);
   --muted-foreground: var(--neutral-400);
   /* Inverted: on a dark ground the strong variant is LIGHTER, not darker. */
   --muted-foreground-strong: var(--neutral-200);
 
-  --border: oklch(0.3 0.014 261.7);
-  --border-strong: oklch(0.373 0.031 259.7);
+  --border: oklch(0.32 0.022 290);
+  --border-strong: oklch(0.4 0.03 290);
   --input: var(--neutral-500);
 
   /* The brand lightens on dark grounds, with a near-black label. */
   --primary: var(--brand-400);
-  --primary-foreground: oklch(0.158 0.007 258.4);
-  --primary-hover: oklch(0.788 0.145 145);
+  --primary-foreground: oklch(0.16 0.014 290);
+  --primary-hover: oklch(0.8 0.11 298);
   --primary-active: var(--brand-300);
-  --primary-active-foreground: oklch(0.158 0.007 258.4);
+  --primary-active-foreground: oklch(0.16 0.014 290);
   --primary-ink: var(--brand-400);
-  --primary-light: oklch(0.28 0.053 149);
-  --primary-soft: oklch(0.24 0.04 149);
+  --primary-light: oklch(0.3 0.07 298);
+  --primary-soft: oklch(0.26 0.06 298);
 
   --info-action: var(--brand-400);
-  --info-action-foreground: oklch(0.158 0.007 258.4);
-  --info-action-hover: oklch(0.788 0.145 145);
+  --info-action-foreground: oklch(0.16 0.014 290);
+  --info-action-hover: oklch(0.8 0.11 298);
 
   --accent-emphasis: var(--brand-400);
   --accent-rule: var(--brand-400);
-  --surface-warm: oklch(0.234 0.011 260.7);
-  --surface-tint: oklch(0.234 0.011 260.7);
+  --surface-warm: oklch(0.245 0.02 290);
+  --surface-tint: oklch(0.245 0.02 290);
   --surface-cream: oklch(0.27 0.022 65);
 
   --wash-blue: oklch(0.32 0.04 250);
@@ -382,11 +407,11 @@
      here — it exists for the light theme's text floor, not for this one. */
   --wash-mint-ink-strong: oklch(0.82 0.12 155);
 
-  --secondary: oklch(0.234 0.011 260.7);
+  --secondary: oklch(0.245 0.02 290);
   --secondary-foreground: var(--neutral-200);
 
-  --accent: oklch(0.28 0.053 149);
-  --accent-foreground: oklch(0.859 0.101 145.8);
+  --accent: oklch(0.29 0.07 298);
+  --accent-foreground: oklch(0.88 0.07 300);
 
   /* #2DD4BF: teal, distinct from the brand green. */
   --success: oklch(0.785 0.133 181.9);
@@ -410,12 +435,19 @@
   --info-foreground: oklch(0.15 0.02 250);
   --info-subtle: oklch(0.28 0.05 250);
 
+  /* Marigold on dark grounds: the fill is unchanged; tint and ink invert. */
+  --highlight-soft: oklch(0.3 0.06 80);
+  --highlight-ink: oklch(0.86 0.12 85);
+  /* Orange tint and ink on dark grounds, likewise. */
+  --action-soft: oklch(0.3 0.07 50);
+  --action-ink: oklch(0.8 0.13 55);
+
   --ring: var(--brand-400);
 
   /* Elevation tokens in dark mode */
   --border-card: oklch(1 0 0 / 12%);
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
-  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 36px -10px rgba(0, 0, 0, 0.6);
   --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-featured: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -473,9 +505,16 @@
   --color-accent-900: var(--accent-900);
   --color-accent-950: var(--accent-950);
   --color-action: var(--action);
+  --color-highlight: var(--highlight);
+  --color-highlight-hover: var(--highlight-hover);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-ink: var(--highlight-ink);
   --color-action-foreground: var(--action-foreground);
   --color-action-hover: var(--action-hover);
   --color-action-active: var(--action-active);
+  --color-action-soft: var(--action-soft);
+  --color-action-ink: var(--action-ink);
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-200: var(--brand-200);
@@ -542,9 +581,10 @@
      Both stacks must carry a Devanagari companion — retrofitting Hindi onto a
      Latin-only stack later is far more expensive than choosing well now. */
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* ONE family (owner, 2026-11-21): headings are Inter too. `font-display`
-     stays as a name so existing call sites keep working. */
-  --font-display: var(--font-sans);
+  /* Headings in Bricolage Grotesque (owner, 2026-12-01: "Distinct heading
+     font"), text in Inter. Loaded by the web app as --font-heading. The admin
+     keeps Inter for headings too (below). */
+  --font-display: var(--font-heading, var(--font-body)), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* The handwritten accent (Caveat) is gone with "Inter only"; the few
      accents left render as quiet Inter captions (`ScriptAccent`). */
@@ -753,8 +793,8 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Headings: Inter 600 with slight negative tracking (owner, 2026-11-21).
-     A weight or tracking class on the element still wins. */
+  /* Headings: Bricolage Grotesque 600 with negative tracking (owner,
+     2026-12-01). A weight or tracking class on the element still wins. */
   h1,
   h2,
   h3,
@@ -768,11 +808,11 @@
 
   h1,
   h2 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   h3 {
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   /* Visible focus everywhere. `outline: none` without a replacement is a
@@ -933,13 +973,14 @@
   box-shadow: none;
 }
 
-/* Cards are border-first (visual polish Phase 3, 2026-11-21): a hairline and
-   no shadow at rest. Only a CLICKABLE card (card-interactive) lifts on hover;
-   card-elevated is for overlays. Never put a card inside a card. */
+/* Cards rest on a soft shadow with a faint hairline (2026-12-01, replacing
+   the border-only cards of 2026-11-21): a CLICKABLE card (card-interactive)
+   lifts further on hover; card-elevated is for overlays. Never put a card
+   inside a card. */
 @utility card-standard {
   background-color: var(--surface);
   border: 1px solid var(--border-card);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 
 @utility card-elevated {
@@ -951,7 +992,7 @@
 @utility card-interactive {
   background-color: var(--surface);
   border: 1px solid var(--border-card);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
   transition:
     transform var(--transition-card),
     box-shadow var(--transition-card),
@@ -959,8 +1000,8 @@
 
   @media (hover: hover) {
     &:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
+      transform: translateY(-3px);
+      border-color: var(--border-card);
       box-shadow: var(--shadow-card-hover);
     }
   }
@@ -976,8 +1017,8 @@
 
 @utility card-featured {
   background-color: var(--surface);
-  border: 1px solid var(--border-strong);
-  box-shadow: none;
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-elevated);
 }
 
 /**
@@ -1164,6 +1205,44 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
     scale: 1;
+  }
+}
+
+/**
+ * The brand fill sweeping in from the LEFT on hover (owner, 2026-12-01: first
+ * "the button background change from right to left on every this kind of
+ * button"; then "all the background are not colored have the same hover
+ * effect"; then "animation should be left to right in button").
+ *
+ * For every bordered button with no fill of its own: the `secondary` and
+ * `outline` variants of `Button`, and the hand-made outline buttons and round
+ * icon buttons. Not for selection controls (amount chips, cause tiles,
+ * filters), where a brand fill would read as "selected".
+ *
+ * ══════════════════════════════════════════════════════════════════════════
+ * A BACKGROUND IMAGE, NOT A PSEUDO-ELEMENT. The brand colour is painted as a
+ * left-anchored image whose width grows from 0 to 100%, so the element's
+ * own corners clip it and `touch-target`'s `::before` hit area is untouched.
+ * The label and border turn with it.
+ *
+ * THE ELEMENT BRINGS ITS OWN TRANSITION — `transition-all duration-300` (the
+ * `Button` base already transitions everything) — so this utility never
+ * fights a `transition-*` class for the same property. Under reduced motion
+ * that transition is off and the fill simply appears.
+ * ══════════════════════════════════════════════════════════════════════════
+ */
+@utility sweep-fill {
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-size: 100% 100%;
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
   }
 }
 

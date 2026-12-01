@@ -7,40 +7,41 @@
  *     stylesheet.
  *
  * Everything else uses the tokens in `packages/ui/src/styles/tokens.css`
- * (light theme values mirrored here; visual polish Phase 2, 2026-11-21).
+ * (light theme values mirrored here; visual polish Phase 2, 2026-11-21;
+ * violet from 2026-12-01, owner: "violet leads").
  * Change a colour there first, then here.
  */
 export const BRAND_COLOURS = {
-  /** The brand green (`--brand-600`). */
-  brand: '#1E7B24',
+  /** The brand violet (`--brand-600`). */
+  brand: '#6A3CC4',
   /** `--brand-700`. */
-  brandHover: '#18661D',
+  brandHover: '#592BAB',
   /** `--brand-800`: brand text on the tint. */
-  brandInk: '#155A19',
+  brandInk: '#4A268D',
   /** `--brand-50`. */
-  brandTint: '#F0FAF0',
+  brandTint: '#F8F5FF',
   /** `--brand-200`. */
-  brandTintStrong: '#BDE9BD',
+  brandTintStrong: '#E0D2FF',
   /** The Donate orange (`--action`): Donate and the one conversion step only. */
   action: '#EB6A1F',
   /** `--foreground`. */
-  text: '#111827',
+  text: '#181527',
   /** `--muted-foreground`. */
-  textMuted: '#4B5563',
+  textMuted: '#525263',
   /** `--neutral-500`: captions and icons. */
-  textSubtle: '#6B7280',
+  textSubtle: '#707080',
   /** `--neutral-400`: faint marks only, never text. */
-  textFaint: '#9CA3AF',
+  textFaint: '#A0A0AE',
   /** `--neutral-700`. */
-  textStrong: '#374151',
+  textStrong: '#3E3D50',
   /** `--border`. */
-  border: '#E5E7EB',
+  border: '#E6E5EC',
   /** `--border-strong`. */
-  borderStrong: '#D1D5DB',
+  borderStrong: '#D3D3DC',
   /** `--background`. */
-  page: '#F9FAFB',
+  page: '#FAF9FC',
   /** `--muted`. */
-  sunken: '#F3F4F6',
+  sunken: '#F3F3F7',
   /** `--surface`. */
   surface: '#FFFFFF',
   /** `--success` (teal). */

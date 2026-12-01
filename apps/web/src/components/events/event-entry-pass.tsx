@@ -317,7 +317,7 @@ export function EventEntryPass({
               <button
                 type="button"
                 onClick={copyPassCode}
-                className="shadow-2xs border-primary/30 bg-surface text-foreground hover:bg-accent hover:text-primary inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition print:hidden"
+                className="shadow-2xs border-primary/30 bg-surface text-foreground sweep-fill inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all duration-300 motion-reduce:transition-none print:hidden"
               >
                 {copied ? (
                   <>

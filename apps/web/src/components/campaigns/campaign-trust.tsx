@@ -1,4 +1,4 @@
-import { Gift, ReceiptText, ShieldCheck } from 'lucide-react';
+import { Gift, ReceiptText } from 'lucide-react';
 
 import { cn } from '@sailent/ui';
 
@@ -29,23 +29,14 @@ export function CampaignAssurances() {
   return (
     <ul
       aria-label="Why give here"
-      className="border-border/70 divide-border/70 grid grid-cols-3 divide-x border-t pt-3"
+      className="border-border/70 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t pt-4"
     >
-      <Assurance
-        icon={Gift}
-        tone="bg-wash-mint text-wash-mint-ink-strong"
-        label="Tax relief (80G)"
-      />
-      <Assurance
-        icon={ShieldCheck}
-        tone="bg-wash-blue text-wash-blue-ink"
-        label="Secure payments"
-      />
-      <Assurance
-        icon={ReceiptText}
-        tone="bg-wash-amber text-wash-amber-ink"
-        label="Email receipt"
-      />
+      <Assurance icon={Gift} tone="bg-highlight-soft text-highlight-ink" label="Tax relief (80G)" />
+      {/*
+        No "Secure payments" (2026-12-02, "Clean and focused"): the line under
+        the Donate button already says the payment is secure, via Razorpay.
+      */}
+      <Assurance icon={ReceiptText} tone="bg-action-soft text-action-ink" label="Email receipt" />
     </ul>
   );
 }
@@ -60,14 +51,14 @@ function Assurance({
   label: string;
 }) {
   return (
-    <li className="flex flex-col items-center gap-1.5 px-1 text-center">
+    <li className="flex items-center gap-2">
       <span
         aria-hidden="true"
         className={cn('grid size-7 shrink-0 place-items-center rounded-full', tone)}
       >
         <Icon className="size-3.5" />
       </span>
-      <span className="text-foreground/85 text-[0.75rem] font-semibold leading-tight">{label}</span>
+      <span className="text-foreground/85 text-caption font-semibold leading-tight">{label}</span>
     </li>
   );
 }

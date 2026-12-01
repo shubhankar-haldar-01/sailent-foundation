@@ -29,7 +29,7 @@ export const metadata: Metadata = buildMetadata({
       analytics services; the source organisation's name and contacts.
     • CHANGED for AGENTS.md §10: "Your 80G certificate" became "Your 80G
       claim" — a receipt is not an 80G certificate; Form 10BE follows the
-      annual statement (the Donation policy's wording).
+      annual statement.
     • REFUNDS (section 7) are the owner's own terms, given with this text:
       §10's "no refund terms until the owner provides them" is met. One true
       line is added: a paid event that cannot give a place is refunded
@@ -88,15 +88,8 @@ export default async function TermsPage() {
             'A donation is complete only when we have confirmed the payment with the payment gateway, not when your browser shows success. Until then it is shown as pending.',
             'A campaign page lists recent supporters by name and amount. If you give anonymously, your name is not shown.',
           ],
-          after: [
-            <>
-              What we can accept, and how donated funds are allocated, are set out in our{' '}
-              <Link href="/donation-policy" className={LEGAL_LINK}>
-                donation policy
-              </Link>
-              .
-            </>,
-          ],
+          // No line to a donation policy: that page was removed (owner,
+          // 2026-12-02: "remove this page donation-policy").
         },
         {
           heading: '4. Payments and confirmations',
@@ -172,7 +165,7 @@ export default async function TermsPage() {
         {
           heading: '12. Changes to these terms',
           paragraphs: [
-            'We may update these terms. The new version will be posted on this page with a revised “Last updated” date. If you keep using the website after an update, the revised terms apply.',
+            'We may update these terms. The new version will be posted on this page. If you keep using the website after an update, the revised terms apply.',
           ],
         },
         {

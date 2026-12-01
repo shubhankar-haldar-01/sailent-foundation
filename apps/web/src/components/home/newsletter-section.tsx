@@ -23,6 +23,12 @@ import { useRevealResult } from '@/lib/ui/reveal-result';
  * - Far-Right: Rich origami paper airplane with 3D faceted folds, 3 celebration ray bursts,
  *   and a smooth dashed loop flight trail.
  * - Bottom-Left: Subtle botanical leaf watermark.
+ *
+ * THE DEEP VIOLET BAND (owner, 2026-12-01: "violet leads", with yellow and
+ * orange): the hero's violet, so the home page opens and closes in the brand
+ * colour. On it the type is white and light violet, the marks marigold, and
+ * the form stays a white pill; its success and error lines sit on their own
+ * tinted chips, so neither is coloured text on violet.
  */
 export function NewsletterSection() {
   const inputId = React.useId();
@@ -54,10 +60,10 @@ export function NewsletterSection() {
   return (
     <section aria-labelledby="newsletter-title" className="relative py-8 lg:py-10">
       <PageShell>
-        <div className="shadow-xs border-border-card bg-surface-warm dark:border-border dark:bg-surface relative overflow-hidden rounded-[28px] border px-6 py-8 sm:px-8 sm:py-9 lg:px-12 lg:py-10">
+        <div className="bg-brand-900 shadow-elevated relative overflow-hidden rounded-[28px] px-6 py-8 sm:px-8 sm:py-9 lg:px-12 lg:py-10">
           {/* Subtle botanical watermark in bottom-left corner */}
           <div
-            className="text-muted-foreground pointer-events-none absolute -bottom-6 -left-6 select-none opacity-30 dark:opacity-10"
+            className="pointer-events-none absolute -bottom-6 -left-6 select-none text-white opacity-[0.07]"
             aria-hidden="true"
           >
             <svg width="200" height="150" viewBox="0 0 220 160" fill="currentColor">
@@ -72,12 +78,12 @@ export function NewsletterSection() {
             <div className="flex items-center gap-5 sm:gap-6 lg:col-span-6 xl:col-span-5">
               {/* Circular envelope icon with 3 radiating sun rays at 1 o'clock */}
               <div className="relative shrink-0">
-                <span className="sm:size-18 shadow-xs text-primary border-border bg-muted flex size-16 items-center justify-center rounded-full border">
+                <span className="sm:size-18 text-highlight flex size-16 items-center justify-center rounded-full border border-white/15 bg-white/10">
                   <Mail className="size-8 stroke-[2.2] sm:size-9" aria-hidden="true" />
                 </span>
                 {/* 3 Radiating ray bursts at top-right */}
                 <svg
-                  className="text-primary pointer-events-none absolute -right-2 -top-2 size-7"
+                  className="text-highlight pointer-events-none absolute -right-2 -top-2 size-7"
                   viewBox="0 0 28 28"
                   fill="none"
                   stroke="currentColor"
@@ -93,16 +99,16 @@ export function NewsletterSection() {
 
               {/* Text content */}
               <div className="min-w-0 flex-1">
-                <p className="text-primary font-sans text-xs font-bold uppercase tracking-wider">
+                <p className="text-highlight font-sans text-xs font-bold uppercase tracking-wider">
                   STAY CONNECTED
                 </p>
                 <h2
                   id="newsletter-title"
-                  className="font-display text-foreground mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl lg:text-[32px] lg:leading-tight"
+                  className="font-display mt-0.5 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-tight"
                 >
                   Join our newsletter
                 </h2>
-                <p className="text-muted-foreground mt-1.5 max-w-[420px] text-xs leading-relaxed sm:text-sm">
+                <p className="text-brand-100 mt-1.5 max-w-[420px] text-xs leading-relaxed sm:text-sm">
                   Get the latest stories, updates and events delivered directly to your inbox. Be a
                   part of the change.
                 </p>
@@ -170,7 +176,7 @@ export function NewsletterSection() {
                   <p
                     id={`${inputId}-error`}
                     role="alert"
-                    className="text-destructive mt-2 px-1 text-xs font-medium"
+                    className="bg-destructive-subtle text-destructive mt-3 rounded-xl px-4 py-2 text-xs font-medium"
                   >
                     {error}
                   </p>
@@ -181,23 +187,23 @@ export function NewsletterSection() {
               <div className="mt-4 flex flex-wrap items-center gap-y-3 sm:gap-x-4 lg:gap-x-5">
                 {/* Benefit 1 */}
                 <div className="flex items-center gap-2.5">
-                  <span className="size-7.5 text-primary bg-muted flex shrink-0 items-center justify-center rounded-full">
+                  <span className="size-7.5 text-highlight flex shrink-0 items-center justify-center rounded-full bg-white/10">
                     <FileText className="size-4 stroke-[2.2]" aria-hidden="true" />
                   </span>
-                  <span className="text-foreground text-xs font-semibold leading-tight">
+                  <span className="text-xs font-semibold leading-tight text-white">
                     Latest stories
                     <br className="hidden sm:inline" /> &amp; updates
                   </span>
                 </div>
 
-                <div className="bg-muted hidden h-7 w-px sm:block" aria-hidden="true" />
+                <div className="hidden h-7 w-px bg-white/20 sm:block" aria-hidden="true" />
 
                 {/* Benefit 2 */}
                 <div className="flex items-center gap-2.5">
-                  <span className="size-7.5 text-primary bg-muted flex shrink-0 items-center justify-center rounded-full">
+                  <span className="size-7.5 text-highlight flex shrink-0 items-center justify-center rounded-full bg-white/10">
                     <Calendar className="size-4 stroke-[2.2]" aria-hidden="true" />
                   </span>
-                  <span className="text-foreground text-xs font-semibold leading-tight">
+                  <span className="text-xs font-semibold leading-tight text-white">
                     Upcoming
                     <br className="hidden sm:inline" /> events
                   </span>
@@ -214,7 +220,7 @@ export function NewsletterSection() {
                   height="120"
                   viewBox="0 0 130 120"
                   fill="none"
-                  className="text-primary overflow-visible"
+                  className="text-highlight overflow-visible"
                 >
                   {/* Dashed flight trail curve */}
                   <path

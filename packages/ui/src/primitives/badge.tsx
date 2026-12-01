@@ -18,7 +18,8 @@ const badgeVariants = cva(
       variant: {
         neutral: 'bg-muted text-muted-foreground',
         accent: 'bg-accent text-accent-foreground',
-        brand: 'bg-accent text-accent-foreground',
+        // Marigold: badges are a highlight (owner, 2026-12-01).
+        brand: 'bg-highlight-soft text-highlight-ink',
         success: 'bg-success-subtle text-success',
         warning: 'bg-warning-subtle text-warning-foreground',
         destructive: 'bg-destructive-subtle text-destructive',

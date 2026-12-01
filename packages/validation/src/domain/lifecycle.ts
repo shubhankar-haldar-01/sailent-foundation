@@ -166,18 +166,58 @@ export type DonationAvailability =
   | { state: 'completed'; reason: string }
   /** Active, but past its end date — closed by the deadline, not by a person. */
   | { state: 'ended'; reason: string }
+  /** Active, set to stop at its goal, and the goal is reached. */
+  | { state: 'goal-met'; reason: string }
   | { state: 'unavailable'; reason: string };
+
+/** A campaign's "stop at goal" setting and the two figures it compares. */
+export interface GoalStop {
+  stopAtGoal: boolean;
+  /** `campaigns.amount_raised`, in paise. */
+  raised: number;
+  /** `campaigns.fundraising_goal`, in paise. */
+  goal: number;
+}
+
+/**
+ * Whether a campaign set to stop at its goal has reached it, and so takes no
+ * more donations.
+ *
+ * THE ONE RULE for the checkout's refusal (`DonationsService`), the page's
+ * closed card and the listings (`donationAvailability`), so the page never
+ * offers a gift the checkout refuses. The listings' SQL repeats it as
+ * `NOT (stop_at_goal AND amount_raised >= fundraising_goal)`.
+ */
+export function goalStopReached(rule?: GoalStop | null): boolean {
+  return Boolean(rule?.stopAtGoal) && rule!.raised >= rule!.goal;
+}
+
+/** The checkout's words for a gift refused at the goal; the page uses the same. */
+export const GOAL_MET_REASON =
+  'This campaign has reached its goal and is no longer taking donations. Thank you.';
 
 export function donationAvailability(
   status: CampaignStatus,
   endDate?: Date | string | null,
   now: Date = new Date(),
+  /**
+   * The campaign's "stop at goal" setting and figures. Without it the goal is
+   * not considered; every public caller passes it (2026-12-01: a campaign
+   * stopped at its goal said "still accepting donations" while the checkout
+   * refused).
+   */
+  goal?: GoalStop | null,
 ): DonationAvailability {
   if (status === 'active' && hasEnded(endDate, now)) {
     return {
       state: 'ended',
       reason: 'This campaign closed on its end date. Thank you to everyone who gave.',
     };
+  }
+
+  // After the end date, as the checkout checks them.
+  if (status === 'active' && goalStopReached(goal)) {
+    return { state: 'goal-met', reason: GOAL_MET_REASON };
   }
 
   switch (status) {

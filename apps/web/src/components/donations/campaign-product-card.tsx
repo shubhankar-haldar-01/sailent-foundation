@@ -121,7 +121,7 @@ export function CampaignProductCard({
             >
               <span
                 aria-hidden="true"
-                className="bg-primary block h-full rounded-full"
+                className="bg-highlight block h-full rounded-full"
                 style={{ width: `${Math.max(percent ?? 0, provided > 0 ? 2 : 0)}%` }}
               />
             </div>

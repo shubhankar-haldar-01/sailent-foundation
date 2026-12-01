@@ -50,7 +50,9 @@ import { PUBLIC_CAMPAIGN_STATUSES } from '@sailent/validation';
 
 import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
 import { StatusPill } from '@/components/admin/status-pill';
+import { UploadSpecNote } from '@/components/admin/upload-spec-note';
 import { deleteMedia, updateMedia, uploadMedia, type ActionState } from '@/lib/admin/actions';
+import { IMAGE_ACCEPT, uploadProblem } from '@/lib/admin/upload-specs';
 import type {
   AdminMedia,
   AdminMediaDetail,
@@ -58,7 +60,7 @@ import type {
   AdminMediaUsageEntity,
 } from '@/lib/admin/api';
 
-const ACCEPTED = 'image/jpeg,image/png,image/webp';
+const ACCEPTED = IMAGE_ACCEPT;
 
 /** The API's refusal of a delete (`media-usage.ts`), which the in-use notice repeats. */
 const IN_USE_MESSAGE = "This image is in use, so it can't be deleted.";
@@ -153,6 +155,8 @@ export function UploadPanel() {
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const [altTextValue, setAltTextValue] = React.useState('');
+  /** Why the chosen file would be refused, said before it is sent (2026-12-01). */
+  const [fileProblem, setFileProblem] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -175,7 +179,15 @@ export function UploadPanel() {
     };
   }, [previewUrl]);
 
+  /** True when the file can be uploaded; otherwise says why and clears it. */
   const handleFile = (file: File) => {
+    const problem = uploadProblem(file, 'image');
+    setFileProblem(problem);
+    if (problem) {
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return false;
+    }
     setSelectedFile(file);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(URL.createObjectURL(file));
@@ -188,17 +200,15 @@ export function UploadPanel() {
         .trim();
       if (generated) setAltTextValue(generated);
     }
+    return true;
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (
-      file &&
-      (file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/webp')
-    ) {
-      handleFile(file);
+    // A refused file is said, not silently ignored as it was.
+    if (file && handleFile(file)) {
       // Synchronize file with the real file input so form submission carries the file
       if (fileInputRef.current && e.dataTransfer.files) {
         fileInputRef.current.files = e.dataTransfer.files;
@@ -216,6 +226,7 @@ export function UploadPanel() {
           if (previewUrl) URL.revokeObjectURL(previewUrl);
           setPreviewUrl(null);
           setAltTextValue('');
+          setFileProblem(null);
         }
       }}
     >
@@ -310,11 +321,15 @@ export function UploadPanel() {
               <p className="text-body-sm text-foreground font-semibold">
                 Click to browse or drag and drop
               </p>
-              <p className="text-caption text-muted-foreground mt-1">
-                JPEG, PNG, or WebP up to 10MB
-              </p>
+              <UploadSpecNote spec="library" className="mt-1 max-w-sm" />
             </div>
           )}
+
+          {fileProblem ? (
+            <p role="alert" className="text-destructive text-body-sm font-medium">
+              {fileProblem}
+            </p>
+          ) : null}
 
           <Field
             label="Alt text"

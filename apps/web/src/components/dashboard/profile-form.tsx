@@ -378,7 +378,7 @@ function EmailChangeCard({ currentEmail }: { currentEmail: string | null }) {
           <div>
             <PendingSubmit
               pendingText="Sending…"
-              className="border-primary text-primary hover:bg-primary/10 focus-visible:outline-ring inline-flex items-center gap-2 rounded-full border px-5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 disabled:opacity-60"
+              className="border-primary text-primary focus-visible:outline-ring sweep-fill inline-flex items-center gap-2 rounded-full border px-5 py-2 text-sm font-semibold transition-all duration-300 focus-visible:outline-2 disabled:opacity-60 motion-reduce:transition-none"
             >
               <Send className="size-4 stroke-[2]" aria-hidden="true" />
               <span>Send a code</span>

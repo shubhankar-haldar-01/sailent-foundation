@@ -23,13 +23,14 @@ import { FacebookGlyph, WhatsAppLogo, XLogo } from '@/components/layout/social-i
  * copies THIS page's own origin and path, as the Share button did, so it is
  * right on whichever host the reader is on.
  *
- * The icons are the brand green on the site's surface — not each network's own
- * colour — and fill green under the pointer. 44px targets.
+ * The icons are the brand colour on the site's surface — not each network's
+ * own colour — and the brand fill sweeps in from the left under the pointer
+ * (`sweep-fill`, 2026-12-01). 44px targets.
  */
 const ROUND =
   'bg-surface text-primary border-border flex size-11 items-center justify-center rounded-full border shadow-sm ' +
-  'transition-[translate,box-shadow,background-color,border-color,color] duration-(--duration-base) ease-(--ease-out-soft) ' +
-  'hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md motion-safe:hover:-translate-y-0.5 ' +
+  'sweep-fill transition-all duration-300 ease-(--ease-out-soft) motion-reduce:transition-none ' +
+  'hover:shadow-md motion-safe:hover:-translate-y-0.5 ' +
   'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2';
 
 export function shareTargets(title: string, url: string) {

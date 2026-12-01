@@ -214,7 +214,7 @@ export function StoriesStrip({
 
           <Link
             href={`/stories/${story.slug}`}
-            className="border-border bg-surface text-body-sm hover:border-foreground/30 hover:bg-muted/60 focus-visible:outline-ring mt-5 inline-flex h-10 items-center gap-2 self-start rounded-lg border px-4 font-semibold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="border-border bg-surface text-body-sm focus-visible:outline-ring sweep-fill mt-5 inline-flex h-10 items-center gap-2 self-start rounded-lg border px-4 font-semibold shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             Read full story
             <span className="sr-only">: {story.title}</span>

@@ -251,7 +251,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
       <div className="pt-2">
         <Link
           href="/dashboard/donations"
-          className="border-border/80 bg-surface hover:bg-muted text-foreground focus-visible:outline-ring shadow-xs px-4.5 inline-flex items-center gap-2 rounded-xl border py-2 text-sm font-semibold transition-colors focus-visible:outline-2"
+          className="border-border/80 bg-surface text-foreground focus-visible:outline-ring shadow-xs px-4.5 sweep-fill inline-flex items-center gap-2 rounded-xl border py-2 text-sm font-semibold transition-all duration-300 focus-visible:outline-2 motion-reduce:transition-none"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           <span>Back to all donations</span>

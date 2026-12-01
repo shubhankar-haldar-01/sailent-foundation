@@ -144,3 +144,43 @@ describe('ProductForm: uploading from the device', () => {
     expect(screen.queryByAltText(PHOTO.altText)).toBeNull();
   });
 });
+
+/*
+  The formats, the limit and the best size, under the upload button (owner,
+  2026-12-01: "kindly mention the size and the type of format"), and a file
+  the server would refuse is refused before it is sent.
+*/
+describe('ProductForm: what to upload', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says the formats, the 10 MB limit and the best size for a product photo', () => {
+    render(<ProductForm mediaOptions={[PHOTO]} />);
+
+    const section = screen.getByRole('region', { name: 'Product image' });
+    const upload = within(section).getByRole('button', { name: /upload from device/i });
+    const note = document.getElementById(upload.getAttribute('aria-describedby') ?? '');
+    expect(note?.textContent).toContain('JPG, PNG or WebP');
+    expect(note?.textContent).toContain('up to 10 MB');
+    expect(note?.textContent).toContain('1200 × 900 px (4:3)');
+  });
+
+  it('offers only the formats the server accepts', () => {
+    const { container } = render(<ProductForm mediaOptions={[PHOTO]} />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input?.accept).toBe('image/jpeg,image/png,image/webp');
+  });
+
+  it('refuses a HEIC photo before sending it, and says why', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<ProductForm mediaOptions={[PHOTO]} />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'IMG_0001.HEIC', { type: 'image/heic' })] },
+    });
+
+    expect(screen.getByText(/not a JPG, PNG or WebP photo/)).toBeVisible();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

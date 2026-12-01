@@ -107,11 +107,12 @@ export function CampaignsHero() {
         )}
       />
 
-      {/* The ground: cream warming to mint at the left edge. Two palette washes. */}
+      {/* The ground: cream warming to violet at the left edge (mint until the
+          2026-12-01 palette: "violet leads"). Two palette washes. */}
       <div aria-hidden="true" className="bg-surface-warm absolute inset-0 -z-20" />
       <div
         aria-hidden="true"
-        className="from-wash-mint/45 via-surface-warm/0 absolute inset-0 -z-10 bg-gradient-to-r to-transparent"
+        className="from-accent via-surface-warm/0 absolute inset-0 -z-10 bg-gradient-to-r to-transparent"
       />
 
       {/*
@@ -286,7 +287,7 @@ function Cluster({
           width={CLUSTER.width}
           height={CLUSTER.height}
           clipPath={`url(#${clipId})`}
-          className="fill-wash-mint"
+          className="fill-accent"
         />
       )}
       {/* A crisp white rim along the cut, over the photograph's own. */}
@@ -330,13 +331,10 @@ function LeftFlourish({ className }: { className?: string }) {
       preserveAspectRatio="xMinYMin meet"
       className={className}
     >
-      <path d="M0 68C30 92 56 140 60 200c3 60-8 110-18 145H0Z" className="fill-wash-blue" />
+      <path d="M0 68C30 92 56 140 60 200c3 60-8 110-18 145H0Z" className="fill-highlight-soft" />
       {/* The low leaf, swaying from its stalk. */}
       <g className={cn(SWAY, 'origin-[178px_345px] motion-safe:group-hover/hero:rotate-6')}>
-        <path
-          d="M178 348c-28-48-63-80-106-90 16 42 53 82 106 90Z"
-          className="fill-wash-mint-ink/20"
-        />
+        <path d="M178 348c-28-48-63-80-106-90 16 42 53 82 106 90Z" className="fill-primary/15" />
         <path
           d="M172 344c-32-32-64-60-92-82"
           fill="none"
@@ -346,7 +344,7 @@ function LeftFlourish({ className }: { className?: string }) {
       </g>
       {/* The sprig, swaying from the foot of its stem, and the heart on it beating. */}
       <g className={cn(SWAY, 'origin-[212px_252px] motion-safe:group-hover/hero:-rotate-6')}>
-        <path d="M160 105c-17-34-2-69 32-83 8 38-4 68-32 83Z" className="fill-wash-mint-ink/45" />
+        <path d="M160 105c-17-34-2-69 32-83 8 38-4 68-32 83Z" className="fill-primary/30" />
         <path
           d="M163 99c7-28 14-50 25-71"
           fill="none"
@@ -358,7 +356,7 @@ function LeftFlourish({ className }: { className?: string }) {
           fill="none"
           strokeWidth={2.4}
           strokeLinecap="round"
-          className="stroke-wash-mint-ink/45"
+          className="stroke-primary/35"
         />
         <path
           d="M212 216c-12-16-16-31-9-42 7-11 21-8 25 4 4-12 19-18 25-6 5 14-13 31-41 44Z"
@@ -390,9 +388,9 @@ function PhotoSprig({ className }: { className?: string }) {
           fill="none"
           strokeWidth={2}
           strokeLinecap="round"
-          className="stroke-wash-mint-ink/35"
+          className="stroke-primary/30"
         />
-        <path d="M58 148C38 125 40 85 62 62c20 26 18 63-4 86Z" className="fill-wash-mint-ink/40" />
+        <path d="M58 148C38 125 40 85 62 62c20 26 18 63-4 86Z" className="fill-primary/25" />
         <path
           d="M58 142c2-24 3-50 4-74"
           fill="none"

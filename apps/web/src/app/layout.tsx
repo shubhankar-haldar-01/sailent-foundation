@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
 
 import { AppProviders } from '@/providers';
 import { getOrganisation } from '@/lib/content/organisation';
@@ -18,7 +18,11 @@ import '@/styles/globals.css';
  * `display: swap` plus a metric-compatible fallback keeps text readable during
  * load on the connections our donors actually use.
  *
- * ONE TYPEFACE (owner, 2026-11-21, visual polish direction 2): Inter, at
+ * TWO TYPEFACES (owner, 2026-12-01: "Distinct heading font"): Bricolage
+ * Grotesque for public headings (`--font-heading`, used by `--font-display`
+ * in tokens.css; the admin keeps Inter), and Inter for everything else.
+ *
+ * Before that, ONE TYPEFACE (owner, 2026-11-21, visual polish direction 2): Inter, at
  * 400 (text), 500 (labels) and 600 (headings, buttons, figures). Only these
  * weights are loaded, so `font-bold` renders at 600: the cap is part of the
  * system. Headings get their slight negative tracking from the base layer
@@ -37,6 +41,14 @@ const bodyFont = Inter({
   // same metrics come from that @font-face instead.
   adjustFontFallback: false,
   fallback: ['Inter Fallback', 'system-ui', 'sans-serif'],
+});
+
+/** Public headings. A variable font: weight and optical size from one file. */
+const headingFont = Bricolage_Grotesque({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-heading',
+  axes: ['opsz'],
 });
 
 export const metadata: Metadata = {
@@ -78,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         default).
       */
       data-scroll-behavior="smooth"
-      className={bodyFont.variable}
+      className={`${bodyFont.variable} ${headingFont.variable}`}
     >
       <body className="min-h-dvh antialiased">
         {/*

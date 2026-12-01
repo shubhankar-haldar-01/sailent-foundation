@@ -6,7 +6,7 @@
 >
 > Update this file after every meaningful piece of work (`AGENTS.md` §12).
 
-**Last updated:** 2026-12-01 for the terms of use, rewritten to the owner's structure in the privacy policy's design (§2, "IN PROGRESS", "Terms of use rewritten"; uncommitted; approved by the owner the same day; `AGENTS.md` §11 item 44). **Earlier that day:** the sign-in and sign-up welcome without the logo (§2, "IN PROGRESS", "no logo; a designed welcome"; uncommitted). **Earlier that day:** sign-in and sign-up fitting one screen, and the repair of the local organisation settings that the full API test run had overwritten (§2, "IN PROGRESS", "Sign-in and sign-up fit one screen"; uncommitted). **Earlier that day:** the sign-up form (name, email, phone, emailed code) and the logo on sign-in and sign-up (§2, "IN PROGRESS", "Sign-up form"; uncommitted; `AGENTS.md` §11 item 27). **Earlier that day:** the privacy policy, rewritten to the owner's structure (§2, "IN PROGRESS", "The privacy policy rewritten"; uncommitted; `AGENTS.md` §11 item 43; still a draft). **Earlier that day:** the removal of the FAQ page (§2, "IN PROGRESS", "No FAQ page"; uncommitted; `AGENTS.md` §11 item 42) and the contact page's links without underlines. **Earlier that day:** the contact form's phone number — **migration `0042`, applied locally, NOT applied to production** — with narrower cards and no FAQ line (§2, "IN PROGRESS", "Contact form asks for a phone number"; uncommitted; `AGENTS.md` §11 item 41; `DEPLOYMENT.md` §6b). **Earlier that day:** the contact page's stronger heading, shorter cards and lift (§2, "IN PROGRESS", "Contact page: a stronger heading, shorter cards, lifted"; uncommitted), on top of the owner's reference layout of the same day, which replaced that night's two-card variant. **Earlier:** 2026-11-30 for the contact page's redesign (§2, "IN PROGRESS", "The contact page redesigned"; uncommitted; `AGENTS.md` §11 item 41). **Earlier that day:** the About page without the PAN, 12A, 80G or CSR-1 numbers (§2, "IN PROGRESS", "About page: no PAN, 12A, 80G or CSR-1 numbers"; uncommitted; `AGENTS.md` §11 item 40), and before it no LinkedIn link anywhere on the site (§2, "IN PROGRESS", "No LinkedIn link anywhere on the site"; uncommitted; on the branch `ui-chnages`; `AGENTS.md` §11 item 13). **Earlier:** 2026-11-28 for the owner's decisions on the gate and the event pages (§2, "The owner's decisions"; uncommitted; `AGENTS.md` §11 items 33, 34, 36, 37), with the gate rate limit and the security items planned for approval. **Earlier that day:** the gate — correct numbers, screens that keep up, the rules under simultaneous actions and paid events that never keep money without a place (§2, "The gate"; uncommitted; migrations `0040`/`0041` **not applied to production**; `AGENTS.md` §11 items 34 and 35). **Earlier:** 2026-11-27 for the blog article page, "Quiet Essay" (§2, "The blog article page"; uncommitted; `AGENTS.md` §11 item 32), and the admin event form without "Programme (Category)"; saving keeps an event's stored programme (§2, "Admin event form: no "Programme (Category)""; uncommitted; §11 item 33). **Earlier that day:** the event registration form, whose "Confirm Registration" now stays disabled until the form is complete, with a "Still needed" line (§2, "Event registration: "Confirm Registration" waits for the form"; uncommitted; `AGENTS.md` §11 item 31). **Earlier that day:** the campaign cards without status or programme badges (§2, "Campaign cards: no status or programme badge"; uncommitted; `AGENTS.md` §11 item 2), the checkout as a dialog (§2, "The checkout as a dialog"; uncommitted; `AGENTS.md` §11 item 30), and for 80G claims — the PAN at checkout when the donor chooses, and after paying (§2, "80G claims"; uncommitted; migration `0039` **not applied to production**; `AGENTS.md` §11 item 29). **Earlier:** 2026-11-23 for the direct product delete in the admin — no reason, no password re-entry, confirmation dialog kept (§2, "Admin product delete"; uncommitted; `AGENTS.md` §11 item 28), and for donation receipts to the Indian NGO standard and migration `0038` (§2; uncommitted; **`0038` not applied to production**), the receipt page's PDF download (CHANGELOG 2026-11-23; uncommitted), the blank item names on the donor receipt page (§2, CHANGELOG 2026-11-23; uncommitted), the sign-in refusal messages (§2, "Sign-in: a refused code request is said"; uncommitted), the donor sign-in and sign-up redesign (§2, "Sign-in and sign-up: the two-step card"; uncommitted) and the removal of the homepage "Why give here" section (§2, "Homepage trust section removed"; uncommitted). **Earlier:** 2026-11-22 for the blog featured image upload section and the `CoverImagePicker` upload fix (§2, "Blog featured image"; uncommitted), the product image upload (§2, "Product image upload"; uncommitted), and before it the featured-image picker fix and the removal of the blog form's URL, tags and SEO fields (§2, "Featured-image picker"; uncommitted; HEAD `bd066a6`, which `git status -sb` shows level with `origin/main`). **Earlier:** the blog editor, Tiptap over Markdown (§2; since committed as `bd066a6`), and a finding: a protected admin action such as publishing answers "Confirm your password to continue" with no password field, and the only password prompt left is on Admin → Reports after a refused export (§5.0). **Earlier:** the editorial Team hero, the live-text heroes on About, Programs, Stories and Events, the /team redesign and the admin team form fix (`e732649`; local `main` is ahead of `origin/main` `7934b3d`, not pushed). **Earlier:** the removal of the volunteer programme and the Team header link (`eca6a0a`, not pushed). **Earlier:** 2026-11-21, the visual polish brief, Phase 5. **Earlier:** Phase 4 batches A–C. **Earlier:** the minimal assurance strip (uncommitted). **Earlier:** Phase 3 (`23ef449`) and Phase 2 (`3bcb8c2`), both local, not pushed; Phases 0–1. **Earlier:** the removal of four default campaign FAQs. **Earlier:** related FAQs on every campaign. **Before that:** the upgrade to Next.js 16 (§2, "Next.js 16"), which fixes the save stuck on "Saving…". Earlier the same day: the investigation of it. **Before that:** 2026-11-20 for Phase 5 of the UI feedback system (§2, "UI feedback system — Phases 1–5 done"); earlier the same day, Phase 4. **Before that:** 2026-11-19 for the security audit (§2, "Security audit"). **Before that:** 2026-11-18 for the event pass and gate fixes and the move to Resend for email (§2, "Email through Resend" and "Event passes and gate check-in fixes"); the header table below was not re-audited and is still as of 2026-10-21. **Previously:** 2026-10-21 (the four unpushed commits and the uncommitted work rewritten into twelve local feature commits, then reviewed before push and corrected in place; not pushed). **Nothing is deployed.** Source: a read-only audit of the repository and the local databases, validation runs on 2026-10-21 (§2), and the git history.
+**Last updated:** 2026-12-02 for the payment marks made colourful again (§2, "IN PROGRESS"; uncommitted). **Earlier that day:** the donation card's "Clean and focused" redesign (§2, "IN PROGRESS"; uncommitted; `AGENTS.md` §11 item 50). **Earlier that day:** the donation card's WhatsApp, Facebook and Instagram share buttons (§2, "IN PROGRESS"; uncommitted; `AGENTS.md` §11 item 49). **Earlier that day:** the checkout's violet consent links (§2, "IN PROGRESS"; uncommitted). **Earlier that day:** the removal of the Donation policy page (§2, "IN PROGRESS", "Donation policy page removed"; uncommitted; `AGENTS.md` §11 item 46). **Earlier, 2026-12-01:** the upload edge-case tests and four fixes (§2, "IN PROGRESS", "Upload edge cases tested"; uncommitted). **Earlier that day:** the admin upload notes and checks (§2, "IN PROGRESS", "Admin uploads say their formats"; uncommitted; `AGENTS.md` §11 item 48). **Earlier that day:** a performance check of the production build (§2, "IN PROGRESS", "Performance check"; no code changed). **Earlier that day:** the Stories page without the disc and leaf spray beside the featured story (§2, "IN PROGRESS"; uncommitted). **Earlier that day:** the hover fill on "View all campaigns", "View more campaigns" and the rails' pause control (§2, "IN PROGRESS"; uncommitted; `AGENTS.md` §11 item 47). **Earlier that day:** the hover fill turned to run left to right (§2, "IN PROGRESS", "The hover fill runs left to right"; uncommitted; `AGENTS.md` §11 item 47). **Earlier that day:** the hover fill on every unfilled bordered button (§2, "IN PROGRESS", "Every unfilled bordered button"; uncommitted; `AGENTS.md` §11 item 47). **Earlier that day:** the brand outline buttons' right-to-left hover fill (§2, "IN PROGRESS", "Brand outline buttons fill from the right"; uncommitted; `AGENTS.md` §11 item 47). **Earlier that day:** the admin dashboard no longer counting a campaign stopped at its goal as open (§2, "IN PROGRESS", "Admin dashboard"; uncommitted). **Earlier that day:** the fix that makes a campaign stopped at its goal say so, and the softened foreign-payment line (§2, "IN PROGRESS", "A campaign stopped at its goal now says so"; uncommitted). **Earlier that day:** the Donation policy's four statements rewritten to what the platform does (§2, "IN PROGRESS", "Donation policy: four statements rewritten"; uncommitted; `AGENTS.md` §11 item 46). **Earlier that day:** three corrections: the account line, the "Last updated" promise and the Donation policy's draft notice (§2, "IN PROGRESS", "Three corrections"; uncommitted; `AGENTS.md` §11 items 43, 44, 46). **Earlier that day:** the palette and type — violet leads, marigold highlights, orange Donate, Bricolage Grotesque headings (§2, "IN PROGRESS", "The palette and type"; uncommitted; `AGENTS.md` §11 item 45). **Earlier that day:** the terms of use, rewritten to the owner's structure in the privacy policy's design (§2, "IN PROGRESS", "Terms of use rewritten"; uncommitted; approved by the owner the same day; `AGENTS.md` §11 item 44). **Earlier that day:** the sign-in and sign-up welcome without the logo (§2, "IN PROGRESS", "no logo; a designed welcome"; uncommitted). **Earlier that day:** sign-in and sign-up fitting one screen, and the repair of the local organisation settings that the full API test run had overwritten (§2, "IN PROGRESS", "Sign-in and sign-up fit one screen"; uncommitted). **Earlier that day:** the sign-up form (name, email, phone, emailed code) and the logo on sign-in and sign-up (§2, "IN PROGRESS", "Sign-up form"; uncommitted; `AGENTS.md` §11 item 27). **Earlier that day:** the privacy policy, rewritten to the owner's structure (§2, "IN PROGRESS", "The privacy policy rewritten"; uncommitted; `AGENTS.md` §11 item 43; still a draft). **Earlier that day:** the removal of the FAQ page (§2, "IN PROGRESS", "No FAQ page"; uncommitted; `AGENTS.md` §11 item 42) and the contact page's links without underlines. **Earlier that day:** the contact form's phone number — **migration `0042`, applied locally, NOT applied to production** — with narrower cards and no FAQ line (§2, "IN PROGRESS", "Contact form asks for a phone number"; uncommitted; `AGENTS.md` §11 item 41; `DEPLOYMENT.md` §6b). **Earlier that day:** the contact page's stronger heading, shorter cards and lift (§2, "IN PROGRESS", "Contact page: a stronger heading, shorter cards, lifted"; uncommitted), on top of the owner's reference layout of the same day, which replaced that night's two-card variant. **Earlier:** 2026-11-30 for the contact page's redesign (§2, "IN PROGRESS", "The contact page redesigned"; uncommitted; `AGENTS.md` §11 item 41). **Earlier that day:** the About page without the PAN, 12A, 80G or CSR-1 numbers (§2, "IN PROGRESS", "About page: no PAN, 12A, 80G or CSR-1 numbers"; uncommitted; `AGENTS.md` §11 item 40), and before it no LinkedIn link anywhere on the site (§2, "IN PROGRESS", "No LinkedIn link anywhere on the site"; uncommitted; on the branch `ui-chnages`; `AGENTS.md` §11 item 13). **Earlier:** 2026-11-28 for the owner's decisions on the gate and the event pages (§2, "The owner's decisions"; uncommitted; `AGENTS.md` §11 items 33, 34, 36, 37), with the gate rate limit and the security items planned for approval. **Earlier that day:** the gate — correct numbers, screens that keep up, the rules under simultaneous actions and paid events that never keep money without a place (§2, "The gate"; uncommitted; migrations `0040`/`0041` **not applied to production**; `AGENTS.md` §11 items 34 and 35). **Earlier:** 2026-11-27 for the blog article page, "Quiet Essay" (§2, "The blog article page"; uncommitted; `AGENTS.md` §11 item 32), and the admin event form without "Programme (Category)"; saving keeps an event's stored programme (§2, "Admin event form: no "Programme (Category)""; uncommitted; §11 item 33). **Earlier that day:** the event registration form, whose "Confirm Registration" now stays disabled until the form is complete, with a "Still needed" line (§2, "Event registration: "Confirm Registration" waits for the form"; uncommitted; `AGENTS.md` §11 item 31). **Earlier that day:** the campaign cards without status or programme badges (§2, "Campaign cards: no status or programme badge"; uncommitted; `AGENTS.md` §11 item 2), the checkout as a dialog (§2, "The checkout as a dialog"; uncommitted; `AGENTS.md` §11 item 30), and for 80G claims — the PAN at checkout when the donor chooses, and after paying (§2, "80G claims"; uncommitted; migration `0039` **not applied to production**; `AGENTS.md` §11 item 29). **Earlier:** 2026-11-23 for the direct product delete in the admin — no reason, no password re-entry, confirmation dialog kept (§2, "Admin product delete"; uncommitted; `AGENTS.md` §11 item 28), and for donation receipts to the Indian NGO standard and migration `0038` (§2; uncommitted; **`0038` not applied to production**), the receipt page's PDF download (CHANGELOG 2026-11-23; uncommitted), the blank item names on the donor receipt page (§2, CHANGELOG 2026-11-23; uncommitted), the sign-in refusal messages (§2, "Sign-in: a refused code request is said"; uncommitted), the donor sign-in and sign-up redesign (§2, "Sign-in and sign-up: the two-step card"; uncommitted) and the removal of the homepage "Why give here" section (§2, "Homepage trust section removed"; uncommitted). **Earlier:** 2026-11-22 for the blog featured image upload section and the `CoverImagePicker` upload fix (§2, "Blog featured image"; uncommitted), the product image upload (§2, "Product image upload"; uncommitted), and before it the featured-image picker fix and the removal of the blog form's URL, tags and SEO fields (§2, "Featured-image picker"; uncommitted; HEAD `bd066a6`, which `git status -sb` shows level with `origin/main`). **Earlier:** the blog editor, Tiptap over Markdown (§2; since committed as `bd066a6`), and a finding: a protected admin action such as publishing answers "Confirm your password to continue" with no password field, and the only password prompt left is on Admin → Reports after a refused export (§5.0). **Earlier:** the editorial Team hero, the live-text heroes on About, Programs, Stories and Events, the /team redesign and the admin team form fix (`e732649`; local `main` is ahead of `origin/main` `7934b3d`, not pushed). **Earlier:** the removal of the volunteer programme and the Team header link (`eca6a0a`, not pushed). **Earlier:** 2026-11-21, the visual polish brief, Phase 5. **Earlier:** Phase 4 batches A–C. **Earlier:** the minimal assurance strip (uncommitted). **Earlier:** Phase 3 (`23ef449`) and Phase 2 (`3bcb8c2`), both local, not pushed; Phases 0–1. **Earlier:** the removal of four default campaign FAQs. **Earlier:** related FAQs on every campaign. **Before that:** the upgrade to Next.js 16 (§2, "Next.js 16"), which fixes the save stuck on "Saving…". Earlier the same day: the investigation of it. **Before that:** 2026-11-20 for Phase 5 of the UI feedback system (§2, "UI feedback system — Phases 1–5 done"); earlier the same day, Phase 4. **Before that:** 2026-11-19 for the security audit (§2, "Security audit"). **Before that:** 2026-11-18 for the event pass and gate fixes and the move to Resend for email (§2, "Email through Resend" and "Event passes and gate check-in fixes"); the header table below was not re-audited and is still as of 2026-10-21. **Previously:** 2026-10-21 (the four unpushed commits and the uncommitted work rewritten into twelve local feature commits, then reviewed before push and corrected in place; not pushed). **Nothing is deployed.** Source: a read-only audit of the repository and the local databases, validation runs on 2026-10-21 (§2), and the git history.
 
 | | |
 |---|---|
@@ -785,6 +785,156 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   #EB6A1F at 3.17:1), each also failing in this session's baseline at `2096cfb`. `shell.spec` axe: public and admin
   shell fail on one `color-contrast` node each (the public one is the same orange button; the admin shell is not
   touched by this change and its element was not identified here).
+- **Payment marks colourful again, no hover effect** (owner, 2026-12-02: "kindly remove the hower from this it should be
+  look like same clourful"). `PaymentLogos` lost its grey `quiet` tone; the donation card shows the marks in colour at
+  all times. Checked at 1440 and 390px: no filter, full opacity, unchanged on hover, one line. AGENTS.md §11 item 50
+  amended.
+- **Donation card redesigned, "Clean and focused"** (owner, 2026-12-02: asked whether it looked good and modern; chose
+  "Clean and focused" from two directions). `campaign-donation-summary.tsx` (the progress block, the amount grid, the
+  total only with products, the 48px Donate, the quiet security line), `payment-logos.tsx` (`tone="quiet"`),
+  `campaign-trust.tsx` (two assurances), `campaign-share.tsx` ("Share"). AGENTS.md §11 item 50. Web **1222/1222**; tsc,
+  eslint, Prettier clean; seen at 1440 and 390px (amount-only, products, a basket, dark mode). **Browser tests (isolated
+  copy, 2026-12-02, desktop + mobile):** `campaign.spec.ts`, `donations.spec.ts`, `journeys.spec.ts` — the redesign
+  broke two things, both fixed: three tests found the card by its now screen-reader-only title (they find
+  `[data-donation-card]` now; same checks), and the grey payment marks were faded below 4.5:1 (now grey, not faded).
+  After the fix every remaining failure predates this work: `campaign.spec` "Other ways to support" ×3 per project
+  (the custom-amount panel shows only on campaigns with no products, as at HEAD — the tests expect it on a product
+  campaign), axe `color-contrast` = the orange Donate label only (1 node desktop; 2 on a phone, the card's button and the
+  Donate bar), and in `journeys` the known list (cause-tile count, "All categories", the homepage → campaign
+  journey's "N%").
+- **Donation card: WhatsApp, Facebook and Instagram share buttons** (owner, 2026-12-02, with a screenshot of the card).
+  `components/donations/campaign-share.tsx` replaces the "Share campaign" pill (`ShareButton`, removed): plain share
+  links for WhatsApp and Facebook with the campaign's public address (`donation-builder.tsx` builds it from
+  `siteConfig.url`); Instagram, which has no share link, uses the phone's share sheet or copies the link with a line
+  on pasting it into Instagram. AGENTS.md §11 item 49. Web **1222/1222** (+9 `campaign-share.test.tsx`); tsc, eslint,
+  Prettier clean; seen at 1440 and 390px on the dev server.
+- **Checkout: violet consent links, no underline** (owner, 2026-12-02, with a screenshot). The checkout's "By donating,
+  you agree to our Terms of use and Privacy policy" links are violet and semibold, never underlined (not on hover either,
+  owner: "remove the underline on hover for both"; the pointer darkens the violet), and do not break inside a name on a
+  phone (`CONSENT_LINK`). AGENTS.md §11 item 30 amended. Seen in the open checkout at 1440
+  and 390px (no payment started); donation tests **79/79**; tsc, eslint, Prettier clean.
+- **Donation policy page removed** (owner, 2026-12-02: "remove this page donation-policy"). Page and test deleted;
+  `/donation-policy` redirects permanently to `/terms` (`next.config.ts`); gone from the footer's legal row, the
+  sitemap, the terms' §3 and the donation success page's help card; the plain `LegalPage` template (no other user)
+  removed. The terms still cover giving, receipts and 80G (§3–§5); the page's FCRA and restricted-gift lines are on
+  no page now. AGENTS.md §11 items 13, 43, 44, 46 amended; `DESIGN.md`; SECURITY.md checklist. Web **1213/1213**; tsc,
+  eslint, Prettier clean; redirect, footer and sitemap checked on the dev server (2026-12-02).
+- **Upload edge cases tested; four fixed** (owner, 2026-12-01: "now test all the edge cases"). Fixed: an empty file
+  is refused on the page; a photograph with no declared type is judged by its extension, so the page no longer refuses
+  a JPG the server would take; ".mp4" alone reads as no extension on both sides (`extensionOf`); a QuickTime MOV
+  renamed `.mp4` (brand `qt  `) is refused by `uploadCampaignVideo`. Tests (local, 2026-12-01): web **1216/1216**
+  (+44: page check, video upload, `upload-edge-cases.test.tsx`); API `media.spec.ts` + storage/media units **71**
+  (+2: 10 MB + 1 byte → 413, empty → 422); browser **`e2e/admin-upload-specs.spec.ts` 50/50** (25 tests × 2, desktop,
+  isolated copy, `sailent_e2e`): every upload form's note, `accept`, HEIC and 10 MB + 1 refusals with no request sent,
+  a dropped GIF said, an empty file, a good PNG previewed, a MOV refused and a real MP4 uploaded. **Pre-existing
+  failure found, not changed:** `e2e/admin-media.spec.ts` "refuses an upload clearly when storage is not configured"
+  (§9 #66).
+- **Admin uploads say their formats, size limit and best dimensions** (owner, 2026-12-01: "kindly mention the size and
+  the type of format also you decide the size and format that will good fit"). `lib/admin/upload-specs.ts` +
+  `components/admin/upload-spec-note.tsx`, used by the media library, the cover picker (`spec` prop; product form
+  passes `product`), the campaign form's cover, gallery and video, and the team form; `uploadProblem` refuses a wrong
+  format or an oversized file in the browser before it is sent. Photographs JPG/PNG/WebP up to 10 MB (the API's rule,
+  unchanged); campaign video now MP4 or WebM only, checked by its first bytes (`uploadCampaignVideo`). Decisions in
+  AGENTS.md §11 item 48; SECURITY.md's video row updated. Tests: web **1172/1172** (+8 in forms, +20 specs, +6 video
+  refusals); tsc, eslint, Prettier clean. **Not seen in a browser** (needs a staff sign-in). **Re-confirmed the open
+  owner decision on video (audit item 2):** a video uploaded while `next start` runs is 404 until a restart, so uploads
+  do not work on a running production server; Cloud Run's per-instance disk makes it worse.
+- **Performance check (2026-12-01, local, read-only; owner: "check the performance of the website").** Production build
+  of the uncommitted tree in an isolated copy (`next start` on 3200, against the running local API on 4000). Lighthouse
+  could not run (the session's permission rules refused it: it downloads a package and starts Chrome without its
+  sandbox), so Playwright read the browser's own timings, median of 3 loads. **Phone** (390×844, CPU 4×, Slow 4G):
+  largest paint 1.5–2.5 s on every page but `/campaigns` (**3.3 s**: the banner's photo cluster is an SVG `<image>`,
+  fetched at low priority behind the scripts); blocking time 0–7 ms; layout shift 0. **Desktop** (no throttling):
+  every page under 0.4 s. Server: pages 5–15 ms, API 3–15 ms warm (local). **JavaScript: 255–290 KB compressed
+  (850–960 KB to parse) on every public page** — React/Next ~110 KB, a 73 KB shared chunk of Radix and Vaul (the
+  phone menu's drawer, in the header on every page; the `@sailent/ui` barrel is not in `optimizePackageImports`), and
+  smaller shared code; the Tiptap editor and QR scanner stay admin-only. One render-blocking stylesheet, 41 KB
+  compressed (267 KB raw), shared by public and admin. Images: optimised (AVIF/WebP), lazy below the fold, hero
+  preloaded; fonts preloaded by `Link` header; static files cached a year, gzip on. No code changed by the check.
+- **Stories page: no disc or leaf spray beside the featured story** (owner, 2026-12-01, with a screenshot: "remove
+  this from the stories page"). Removed from `featured-story.tsx` (they showed from 1408px); `OutlineLeaves` removed
+  from `stories-decor.tsx`, which nothing else used. Checked at 1440 and 1536px: none left. Story tests **6/6**; tsc,
+  eslint, Prettier clean.
+- **"View all / View more campaigns" and the pause control get the hover fill** (owner, 2026-12-01: "these button have
+  the same animation"). `sweep-fill` on the home page's "View all campaigns" pill (`featured-campaigns.tsx`),
+  `ViewMoreLink` and `RailPauseToggle` (brand-outline pill when tabbed to; shared by every autoplaying rail). The
+  pills' `hover:brightness-95` removed; their arrow inherits the label colour. Hovered in the browser: 100% fill,
+  label and arrow white. Web **1138/1138**; tsc, eslint, Prettier clean. AGENTS.md §11 item 47.
+- **The hover fill runs left to right** (owner, 2026-12-01: "animation should be left to right in button").
+  `sweep-fill` is anchored left (`tokens.css`), so the fill grows from the left edge; the comments, AGENTS.md §11
+  item 47 and `DESIGN.md` say so. Captured mid-sweep in light and dark. Class names unchanged, so no snapshot changed.
+- **Every unfilled bordered button fills from the right on hover** (owner, 2026-12-01, with screenshots of About's
+  "Explore our programs" and "Meet all team members": "all the background are not colored have the same hover effect
+  like doantion button"). One utility, `sweep-fill` (`packages/ui/src/styles/tokens.css`); `Button`'s `secondary` and
+  `outline` variants and 27 hand-made buttons use it (list in AGENTS.md §11 item 47). Found by a browser audit of the
+  public pages at 1440 and 390px (every bordered `a`/`button` with no fill); the donor dashboard and admin from the
+  source, not seen in a browser (they need a sign-in). Left out on purpose: amount chips, cause tiles, filters and
+  tabs (a fill would read as selected), tags and badges, the admin's dashed add zones, red remove buttons and
+  dashboard cards. Every public one hovered in the browser: 100% fill, label and icons white. Web **1138/1138** (three
+  snapshots updated); tsc, eslint, Prettier clean.
+- **Brand outline buttons fill from the right on hover** (owner, 2026-12-01, with a screenshot of "Donate now":
+  "background change from right to left on every this kind of button"). `Button`'s `secondary` variant: a
+  right-anchored brand background image grows from 0% to 100% width over 300ms and the label turns white; instant
+  under reduced motion; `touch-target` untouched (no pseudo-element). `campaign-card.tsx` `CTA_MOTION` lists
+  `background-size`, `color`, `border-color`. AGENTS.md §11 item 47; `DESIGN.md`. Web **1138/1138** (two snapshots
+  updated for the classes); tsc, eslint, Prettier clean; axe `/` and `/campaigns`: only the known orange Donate label;
+  captured mid-sweep and filled, light and dark.
+- **Admin dashboard: a campaign stopped at its goal is not open** (owner, 2026-12-01: "change this also").
+  `dashboard.service.ts`: "Campaigns open for donations" (`campaigns.open`) now leaves out an active campaign stopped
+  at its goal (the public `status=open` rule); a new `campaigns.stoppedAtGoal` counts those before their end date (one
+  past both is counted under `pastDeadline`, the checkout's order). The dashboard's "needs attention" list gains
+  "active campaigns stopped at their goal (closed to donations)", beside the past-deadline line. The lifecycle bar's
+  total still leaves both kinds out, as it did for past-deadline campaigns. Test: `donations.spec.ts` (dashboard
+  figures between before/after database counts) — the file **93/93**; web **1138/1138**; tsc, eslint, Prettier clean.
+- **A campaign stopped at its goal now says so; the foreign-payment line softened** (owner, 2026-12-01: "you foundout
+  a bug fix it"; "we are not return any donationa fater donation kindly re write and make soften"). One rule,
+  `goalStopReached` (`packages/validation/src/domain/lifecycle.ts`), now answers the checkout's refusal
+  (`DonationsService`, same condition and words), `donationAvailability`'s new `goal-met` state (the API's campaign
+  detail; list rows, which now carry `stopAtGoal`), the `status=open`/`closed` filters and the programmes'
+  open-campaign count (SQL: `NOT (stop_at_goal AND amount_raised >= fundraising_goal)`). The web treats `goal-met` as
+  closed: `CampaignClosedCard` "This campaign has reached its goal" (success tone, progress kept) in place of the
+  donation card, no Donate on its card (`acceptsDonationsNow`), "Closed" in `campaignState`. Donation policy:
+  "…marked as international in our records for our finance team to review." — no promise to return it (AGENTS.md §11
+  item 46). Tests (local, 2026-12-01): validation **355/355** (5 new), web **1138/1138** (3 new), API
+  `public-api.spec.ts` + `donations.spec.ts` **143/143** (5 new, against `sailent_dev`; neither writes settings);
+  tsc and eslint clean in web, API and validation; Prettier clean. `@sailent/validation` rebuilt (`dist/`); the local
+  API (`nest start --watch`) reloaded and returns `stopAtGoal`. Not run: the isolated e2e suite.
+- **Donation policy: four statements rewritten to what the platform does** (owner, 2026-12-01: "yes you can rewrite the
+  statmenet that you point out"). Foreign payments (no checkout block; the admin marks Razorpay's international flag;
+  the "we will contact you to return it" line was softened the same day, at the owner's word), the goal (`stopAtGoal` refuses before the
+  Razorpay order; otherwise a campaign stays open), restricted gifts (none beyond campaign and items), 80G details
+  (PAN and postal address; the donation's name should match the PAN; checkout or `/donation/<ref>/claim-80g`). Date
+  now "1 December 2026". AGENTS.md §11 item 46; §9 #65 closed. **Found while checking, not fixed:** a campaign with
+  `stopAtGoal` that has reached its goal still shows the "Goal reached — This campaign is still accepting donations"
+  banner (`donation-builder.tsx`, `goalReached` ignores `stopAtGoal`), while the API refuses the gift; **fixed the
+  same day** (above). Donation policy tests 3/3.
+- **Three corrections: the account line, the "Last updated" promise, the Donation policy's notice** (owner, 2026-12-01:
+  "kindy correct these 1, 2,3 points", answering the three open questions). (1) The privacy policy's "Your account"
+  line, `apps/web/PRODUCT.md`, AGENTS.md §11 items 27/43 and the `/sign-up` comment no longer say an event
+  registration opens an account (checked in `event-registrations.service.ts`: a guest registration stores the email on
+  the registration with no donor). (2) Privacy policy §11 and terms §12 no longer promise "a revised 'Last updated'
+  date": "The new version will be posted on this page." (3) The Donation policy is approved: `LegalPage` gained
+  `approved`; no draft notice; its date stays (AGENTS.md §11 item 46; SECURITY.md checklist ticked). Its text was not
+  changed; four statements in it are not made true by the platform (§9 #65), reported to the owner. Tests: privacy
+  9/9 and terms 6/6 now also check that no "Last updated" text and no event-registration account line appear
+  anywhere on the page; new `donation-policy/__tests__/page.test.tsx` 2/2.
+- **The palette and type: violet leads, with marigold and orange** (owner, 2026-12-01: "only green color use the most
+  my prefernce is yellow, voilet, orange"; chose "Violet leads", "Keep logo as is", "Distinct heading font"; `AGENTS.md`
+  §11 item 45, superseding item 12's green and item 10's "Inter only"). `packages/ui/src/styles/tokens.css`: the
+  `--brand-*` scale is violet (hue 293, `--brand-600` #6A3CC4); new marigold `--highlight*` and orange
+  `--action-soft`/`--action-ink` tokens; violet-tinted neutrals; 12px `--radius` (admin 6px); a soft violet-tinted
+  card shadow at rest; dark theme on violet-black. `app/layout.tsx` loads Bricolage Grotesque for headings
+  (`--font-heading`; admin keeps Inter). Progress bars, the `brand` badge and eyebrow pills are marigold; the home
+  hero's text panel and the newsletter band are deep violet (`--brand-900`); icon rows cycle violet / marigold /
+  orange (home impact figures and "What we do", the campaign card's assurances, the sign-in pills); the campaigns
+  banner's mint washes and leaves and the "Active" status badge moved to violet and marigold; `lib/brand-colours.ts`
+  mirrors the new values. Green is left in the logo, success marks and the dashboard's "Your impact" leaf. Checks
+  (local, 2026-12-01): web unit **1132/1132** (three snapshots updated for the intended colour classes), tsc and
+  eslint clean, Prettier clean on the changed files; axe on 13 public pages light and 7 dark: only the known orange
+  Donate label (3.17:1, item 12's recorded decision); sign-in and sign-up first step still end inside 1280×720
+  (measured without submitting; sign-up on 390×664 and 360×640 phones needs a short scroll, as before — the font
+  change adds 0px). **Not run:** the isolated e2e suite. `.impeccable/design.json` (the design tool's sidecar) still
+  holds the old values.
 - **Privacy policy and terms: no "Last updated" date** (owner, 2026-12-01: "remove this from both page"). Removed from
   both intro cards; `LegalCardsPage` dropped its `updated` prop. **Open, asked of the owner:** privacy policy §11 and
   terms §12 still promise "a revised 'Last updated' date" on an update; both texts are approved, so they were not
@@ -809,7 +959,7 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   9/9; web **1132/1132** (133 files); tsc, eslint, Prettier clean; axe on the three legal pages clean. No isolated
   Playwright run. **Open from earlier the same day:** the privacy policy, `apps/web/PRODUCT.md` and AGENTS.md §11 item
   27 say an event registration opens an account; it does not (a guest registration creates no account and is not
-  linked to one). The owner was asked whether to correct the wording; not yet answered.
+  linked to one). **Corrected later that day with the owner's approval** (see "Three corrections" above).
 - **Sign-in and sign-up: no logo; a designed welcome** (owner, 2026-12-01: "remove the logo from the both page design
   this text"; chose "Big heading + 3 pills"). `AuthWelcome` (`auth-shell.tsx`): the logo mark added that morning is
   gone; "Welcome to" small and grey, "Sailent Foundation" 56px bold on two lines from 1024px, the tagline as three
@@ -2250,6 +2400,11 @@ Statuses: COMPLETE · PARTIALLY COMPLETE · IN PROGRESS · NOT STARTED · BLOCKE
 
 ## 5. CURRENT KNOWN ISSUES (highest first) — as of 2026-10-06
 
+**Added and FIXED 2026-12-01 — a stop-at-goal campaign said it was still open.** A campaign set to stop at its goal
+showed "Goal reached — This campaign is still accepting donations" and offered Donate once the goal was reached, while
+the checkout refused the gift. Fixed the same day at the owner's word (§2, "A campaign stopped at its goal now says
+so"), and the admin dashboard's count with it (§2, "Admin dashboard: a campaign stopped at its goal is not open").
+
 **Added 2026-12-01 — the full API suite can overwrite the local organisation settings.** `apps/api/test/settings.spec.ts`
 and `cms-communications.spec.ts` both save and then restore the `organization_contact`, `organization_social`,
 `registration_details` and `organization_name` rows of whatever database the API tests use (locally, `sailent_dev`).
@@ -2473,6 +2628,8 @@ These are recorded here and **not** silently resolved in the source documents.
 | 62 | `apps/web/src/app/(public)/privacy-policy/page.tsx`, "What we collect": donations (name, email, mobile number) and past volunteer applications only | The contact form has stored a name, an email and a message since Phase 13 and, since 2026-12-01, a mobile number (migration `0042`); messages are never deleted by the application (`DATABASE.md` §2). The policy said nothing about either. **Closed 2026-12-01, later the same day:** the owner supplied a policy to adapt, and the page now lists what the contact form collects (`AGENTS.md` §11 item 43); it gives no retention period, and it is still a draft for the organisation's approval |
 | 63 | `docs/information-architecture.md`, `docs/phase-2.md`, `docs/seo-strategy.md`: a `/faq` page (general questions by section, FAQPage structured data, a footer link) | Removed 2026-12-01 by the owner (`AGENTS.md` §11 item 42). `/faq` redirects to `/contact`; the general questions remain in the database and in Admin → FAQs, shown nowhere. The older documents are left unchanged |
 | 64 | `AGENTS.md` §11 item 39: "Every 'Donate now' opens `/campaigns`: the header button …, the community band, the About page, the Stories band and `/sign-up`" | Since 2026-12-01 `/sign-up` is the sign-up form and has no "Donate now" (item 27). Item 39's list was left as the owner wrote it |
+| 65 | `app/(public)/donation-policy/page.tsx` (approved by the owner 2026-12-01, text unchanged): "International payment instruments are disabled at checkout"; "the campaign page states in advance what happens to additional funds … Campaigns configured to stop at their goal say so"; "We accept gifts restricted to a program or a district"; "we need your PAN or another accepted identification number" | The checkout sets no limit on international instruments (Razorpay's account settings decide; the API only records `isInternational`); no public page shows an over-goal plan or `stopAtGoal`; every gift goes to one campaign and there is no restricted-gift option; checkout takes only a PAN. **Closed 2026-12-01:** the four statements rewritten to what the platform does, with the owner's approval (`AGENTS.md` §11 item 46). The page itself was removed on 2026-12-02. One related site defect remains (§5, "Goal reached" banner) |
+| 66 | `apps/web/e2e/admin-media.spec.ts` ("refuses an upload clearly when storage is not configured"; the header comment: "an upload is refused with a 503") | Outside production `StorageService.isConfigured` is always true and uploads go to local disk (`getLocalStorageDir`, commit `c0c8c25`), so the E2E upload succeeds and the 503 never comes; the test fails (seen 2026-12-01). The test was not changed: whether non-production should store locally or refuse is the owner's call |
 
 ---
 

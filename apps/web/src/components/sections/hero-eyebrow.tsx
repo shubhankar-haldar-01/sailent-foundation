@@ -23,7 +23,8 @@ export function HeroEyebrow({
   return (
     <p
       className={cn(
-        'bg-accent text-primary inline-flex w-fit items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-semibold',
+        // Marigold, the highlight colour (owner, 2026-12-01).
+        'bg-highlight-soft text-highlight-ink border-highlight/40 inline-flex w-fit items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-semibold',
         onPhoto && 'lg:bg-white/15 lg:text-white lg:ring-1 lg:ring-white/25 lg:backdrop-blur-sm',
       )}
     >

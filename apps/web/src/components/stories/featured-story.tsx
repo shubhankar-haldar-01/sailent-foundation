@@ -6,7 +6,6 @@ import { Button, cn } from '@sailent/ui';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { Story } from '@/lib/mock/types';
 
-import { OutlineLeaves } from './stories-decor';
 import { StoryCategoryIcon } from './story-category-icon';
 
 /**
@@ -16,9 +15,9 @@ import { StoryCategoryIcon } from './story-category-icon';
  * a warm cream panel — the "Featured story" badge, the title, the summary,
  * where and when, and "Read full story".
  *
- * The panel's peach disc and outline leaves are the Stories page's own
- * decorations (`stories-decor.tsx`), drawn from `xl` only, where the panel is
- * wide enough that they sit clear of the text.
+ * NO DISC OR LEAF SPRAY behind the panel's text (owner, 2026-12-01, with a
+ * screenshot of them: "remove this from the stories page"). They were the
+ * Stories page's own decorations, drawn from 1408px.
  *
  * On a phone and a tablet the photograph goes on top and the panel below it.
  */
@@ -50,16 +49,6 @@ export function FeaturedStory({ story }: { story: Story }) {
       </div>
 
       <div className="bg-surface-warm relative flex flex-col items-start justify-center overflow-hidden px-6 py-7 sm:px-9 sm:py-9 lg:px-11 lg:py-6">
-        {/*
-          The panel's peach disc and leaf spray, behind the text. From 1408px only:
-          narrower, the summary's first line would run into the leaves.
-        */}
-        <span
-          aria-hidden="true"
-          className="bg-primary/10 min-[88rem]:block absolute right-[5%] top-[19%] hidden size-[4.5rem] rounded-full"
-        />
-        <OutlineLeaves className="text-primary/30 min-[88rem]:block absolute -bottom-[6%] right-0 hidden h-[64%] w-auto" />
-
         <p className="bg-accent text-primary relative inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[0.8125rem] font-semibold">
           <Star className="fill-primary text-primary size-4" aria-hidden="true" />
           Featured story

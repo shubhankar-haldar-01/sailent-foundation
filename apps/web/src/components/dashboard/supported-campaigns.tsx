@@ -126,7 +126,7 @@ export function SupportedCampaigns({
                                   className="bg-muted h-2 flex-1 overflow-hidden rounded-full"
                                 >
                                   <div
-                                    className="bg-primary h-full rounded-full transition-all duration-300"
+                                    className="bg-highlight h-full rounded-full transition-all duration-300"
                                     style={{ width: `${percent}%` }}
                                   />
                                 </div>
@@ -222,7 +222,7 @@ export function SupportedCampaigns({
                     <Link
                       href={`/campaigns/${campaign.slug}`}
                       aria-label={`View ${campaign.title}`}
-                      className="border-primary/70 text-primary hover:bg-(--brand-50) focus-visible:outline-ring inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 xl:h-9 xl:px-4"
+                      className="border-primary/70 text-primary focus-visible:outline-ring sweep-fill inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none xl:h-9 xl:px-4"
                     >
                       View
                       <ArrowRight className="size-4" aria-hidden="true" />

@@ -192,6 +192,16 @@ function giftLine(selection: CheckoutSelection): string {
   which is why the fields are held here rather than read from the form. The
   PAN is held in memory only, never in the tab's storage (item 29).
 */
+/**
+ * The two links in "By donating, you agree to …" (owner, 2026-12-02). Each
+ * name stays on one line, so a phone breaks the sentence before "Privacy
+ * policy", never inside it. NO UNDERLINE, at rest or under the pointer
+ * (owner, the same day: "remove the underline on hover for both"): the
+ * pointer darkens the violet instead, and the keyboard focus ring stays.
+ */
+const CONSENT_LINK =
+  'text-primary hover:text-primary-hover focus-visible:outline-ring whitespace-nowrap rounded-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
+
 export function DonationCheckout({
   selection,
   open,
@@ -999,15 +1009,14 @@ export function DonationCheckout({
                   {/*
                   The site's own terms and privacy policy (owner, 2026-11-27).
                   In a new tab, so the dialog and what was typed stay put.
+                  Violet and semibold with no underline (owner, 2026-12-02:
+                  "remove the underlone ... and also make the color voilet";
+                  then "remove the underline on hover for both"): the weight,
+                  not the colour alone, sets them apart from the grey sentence.
                 */}
                   <p className="text-caption text-muted-foreground mt-1.5 text-center">
                     By donating, you agree to our{' '}
-                    <Link
-                      href="/terms"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-foreground font-medium underline underline-offset-2"
-                    >
+                    <Link href="/terms" target="_blank" rel="noopener" className={CONSENT_LINK}>
                       Terms of use
                       <span className="sr-only"> (opens in a new tab)</span>
                     </Link>{' '}
@@ -1016,7 +1025,7 @@ export function DonationCheckout({
                       href="/privacy-policy"
                       target="_blank"
                       rel="noopener"
-                      className="text-foreground font-medium underline underline-offset-2"
+                      className={CONSENT_LINK}
                     >
                       Privacy policy
                       <span className="sr-only"> (opens in a new tab)</span>

@@ -10,7 +10,7 @@ import {
   PRESET_AMOUNTS,
   type CampaignProgressFigures,
 } from '@/components/donations/campaign-donation-summary';
-import { CampaignClosedCard } from '@/components/donations/campaign-closed-card';
+import { CampaignClosedCard, type ClosedState } from '@/components/donations/campaign-closed-card';
 import { CampaignProductCard } from '@/components/donations/campaign-product-card';
 import { DonationCheckout } from '@/components/donations/donation-checkout';
 import { donationColumns } from '@/components/donations/donation-layout';
@@ -18,6 +18,7 @@ import { MobileDonateBar } from '@/components/donations/mobile-donate-bar';
 import { StickyRail } from '@/components/donations/sticky-rail';
 import { SectionHeading } from '@/components/sections/section-heading';
 import type { Campaign } from '@/lib/mock/types';
+import { siteConfig } from '@/lib/site-config';
 
 /**
  * Donation builder — the signature interaction of this platform.
@@ -216,14 +217,23 @@ export function DonationBuilder({
     window.setTimeout(() => field?.focus(), 350);
   };
 
-  const isPaused = campaign.status === 'paused';
   // Past its end date counts as finished: the checkout refuses it, so the
-  // controls must not invite it.
-  const isClosed =
+  // controls must not invite it. So does a campaign stopped at its goal
+  // (2026-12-01: it said "still accepting donations" while the checkout
+  // refused).
+  const isEnded =
     campaign.status === 'completed' ||
     campaign.status === 'archived' ||
     campaign.donation?.state === 'ended';
-  const closedState = isClosed ? 'ended' : isPaused ? 'paused' : null;
+  const closedState: ClosedState | null = isEnded
+    ? 'ended'
+    : campaign.donation?.state === 'goal-met'
+      ? 'goal-met'
+      : campaign.status === 'paused'
+        ? 'paused'
+        : null;
+  const isPaused = closedState === 'paused';
+  const isClosed = closedState === 'ended' || closedState === 'goal-met';
 
   const setQuantity = (productId: string, quantity: number) => {
     setQuantities((current) => ({ ...current, [productId]: Math.max(0, quantity) }));
@@ -315,6 +325,19 @@ export function DonationBuilder({
   );
 
   /*
+    What the share buttons send: the campaign's title and its public address
+    on this site (`siteConfig.url`), never the address bar's, so a shared link
+    carries no query string or hash.
+  */
+  const share = React.useMemo(
+    () => ({
+      title: campaign.title,
+      url: new URL(`/campaigns/${campaign.slug}`, siteConfig.url).toString(),
+    }),
+    [campaign.title, campaign.slug],
+  );
+
+  /*
     The same card in both places, progress and assurances included: on a phone
     it is the whole donation area, so it carries everything the rail does.
   */
@@ -341,6 +364,7 @@ export function DonationBuilder({
       progress={progress}
       presetAmounts={campaign.presetAmounts ?? undefined}
       {...(assurances ? { assurances } : {})}
+      share={share}
     />
   );
 

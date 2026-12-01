@@ -46,7 +46,7 @@ export function HeroSection() {
   return (
     <section aria-labelledby="hero-title" className="relative pt-4 sm:pt-6">
       <PageShell>
-        <div className="border-border bg-surface grid overflow-hidden rounded-2xl border md:grid-cols-2">
+        <div className="bg-brand-900 shadow-elevated grid overflow-hidden rounded-[1.25rem] md:grid-cols-2">
           {/* The photograph, cropped to its own side of the banner. */}
           {/*
             4:3 at every width: the banner is about 2.2:1 with its baked
@@ -75,17 +75,23 @@ export function HeroSection() {
             )}
           </div>
 
+          {/*
+            THE DEEP VIOLET PANEL (owner, 2026-12-01: "violet leads"; yellow and
+            orange beside it). White heading, a light violet lead, the marigold
+            name above it and the orange Donate button: the brand's three
+            colours in the first view. The same violet in light and dark mode.
+          */}
           <div className="flex flex-col justify-center gap-5 p-6 sm:p-8 lg:p-12">
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary font-semibold uppercase">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-highlight font-semibold uppercase">
               Sailent Foundation
             </p>
             <h1
               id="hero-title"
-              className="text-display-hero tracking-(--text-display-hero--letter-spacing) text-foreground text-balance font-semibold"
+              className="text-display-hero tracking-(--text-display-hero--letter-spacing) text-balance font-semibold text-white"
             >
               Every child deserves a brighter future
             </h1>
-            <p className="text-body-lg text-muted-foreground max-w-md leading-relaxed">
+            <p className="text-body-lg text-brand-100 max-w-md leading-relaxed">
               Together, we can create safer spaces to learn, grow and thrive.
             </p>
             <div>

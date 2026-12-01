@@ -210,6 +210,23 @@ describe('Media (integration)', () => {
       expect(response.status).toBe(422);
     });
 
+    /*
+      The 10 MB limit the admin is now told beside every upload (2026-12-01,
+      `apps/web/src/lib/admin/upload-specs.ts`). Multer refuses the body before
+      it is buffered or inspected: a real PNG header with one byte too many.
+    */
+    it('refuses a photo one byte over 10 MB, before reading it', async () => {
+      const oversized = Buffer.concat([PNG, Buffer.alloc(10 * 1024 * 1024 + 1 - PNG.byteLength)]);
+      const response = await upload(oversized, { filename: 'huge.png' });
+
+      expect(response.status).toBe(413);
+    });
+
+    it('refuses an empty file', async () => {
+      const response = await upload(Buffer.alloc(0), { filename: 'empty.png' });
+      expect(response.status).toBe(422);
+    });
+
     it('refuses an upload with no file at all', async () => {
       const response = await request(server)
         .post(`${PREFIX}/admin/media`)

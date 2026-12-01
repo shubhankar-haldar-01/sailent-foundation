@@ -74,6 +74,13 @@ function attentionItems(data: AdminDashboard) {
     '/admin/campaigns',
     'warning',
   );
+  // Not counted as open since 2026-12-01 (owner: "change this also").
+  add(
+    data.campaigns?.stoppedAtGoal,
+    'active campaigns stopped at their goal (closed to donations)',
+    '/admin/campaigns',
+    'warning',
+  );
   add(
     data.notifications?.failedLast7Days,
     'emails failed in the last 7 days',

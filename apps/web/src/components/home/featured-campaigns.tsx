@@ -217,7 +217,10 @@ export function FeaturedCampaigns({
           ))}
         </ul>
 
-        {/* View all campaigns button matching reference screenshot mint pill + glow */}
+        {/*
+          "View all campaigns": the soft brand pill; on hover the brand fill
+          sweeps in from the left (`sweep-fill`; owner, 2026-12-01).
+        */}
         {visible.length > 0 ? (
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             {rail.canPlay ? (
@@ -233,13 +236,13 @@ export function FeaturedCampaigns({
             <Link
               href={viewAllHref}
               className={cn(
-                'bg-accent text-primary shadow-elevated hover:shadow-card-hover group inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-all hover:-translate-y-0.5 hover:brightness-95 sm:text-base',
+                'bg-accent text-primary shadow-elevated hover:shadow-card-hover sweep-fill group inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:text-base',
                 'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
               )}
             >
               {viewAllLabel}
               <ArrowRight
-                className="size-4.5 text-primary transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                className="size-4.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
                 aria-hidden="true"
               />
             </Link>

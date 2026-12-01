@@ -51,7 +51,7 @@ const CTA_ARROW =
  *  - 4-corner rounded photograph with hover-zoom and depth gradient
  *  - Category chip and optional product badge
  *  - Three-column peach/mint statistics discs (Donors, Raised, Goal) with dividers
- *  - Brand-green progress bar with dual percentage captions
+ *  - Marigold progress bar with dual percentage captions (2026-12-01)
  *  - A quiet "Donate now" in the brand outline (`variant="secondary"`); orange is for the page's own Donate
  */
 export function CampaignCard({
@@ -212,7 +212,7 @@ export function CampaignCard({
               >
                 <span
                   aria-hidden="true"
-                  className="fill-in bg-primary block h-full rounded-full"
+                  className="fill-in bg-highlight block h-full rounded-full"
                   style={{ width: `${barWidth}%` }}
                 />
               </div>

@@ -38,6 +38,8 @@ import { Field, FormStatus, SubmitButton } from '@/components/admin/form-shell';
 import { useFingerprintedForm } from '@/components/admin/use-fingerprinted-form';
 import { getVideoEmbedUrl } from '@/components/campaigns/campaign-gallery';
 import type { CatalogueProduct } from '@/components/products/types';
+import { UploadSpecNote } from '@/components/admin/upload-spec-note';
+import { IMAGE_ACCEPT, VIDEO_ACCEPT, uploadProblem } from '@/lib/admin/upload-specs';
 import { errorText } from '@/lib/feedback/error-messages';
 import { useEditorGuard } from '@/lib/feedback/use-unsaved-changes-guard';
 import {
@@ -201,6 +203,14 @@ function CampaignVideoUploadField({ initialUrl }: { initialUrl: string }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // MP4 or WebM up to 100 MB, said before a large file is sent (2026-12-01).
+    const problem = uploadProblem(file, 'video');
+    if (problem) {
+      setUploadError(problem);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setIsUploading(true);
     setUploadError(null);
 
@@ -234,7 +244,7 @@ function CampaignVideoUploadField({ initialUrl }: { initialUrl: string }) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="video/mp4,video/webm,video/ogg,video/quicktime"
+        accept={VIDEO_ACCEPT}
         className="sr-only"
         onChange={handleFileChange}
         disabled={isUploading}
@@ -275,7 +285,7 @@ function CampaignVideoUploadField({ initialUrl }: { initialUrl: string }) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="border-border hover:bg-muted text-foreground inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+                className="border-border text-foreground sweep-fill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-300 motion-reduce:transition-none"
               >
                 <Upload className="size-3.5" />
                 Replace video
@@ -308,10 +318,7 @@ function CampaignVideoUploadField({ initialUrl }: { initialUrl: string }) {
               ? 'Uploading campaign video...'
               : 'Upload campaign video from local device'}
           </p>
-          <p className="text-caption text-muted-foreground mt-1 max-w-sm">
-            MP4, WebM, or MOV file (up to 100MB). Video will appear in the &apos;About This
-            Campaign&apos; gallery carousel.
-          </p>
+          <UploadSpecNote spec="video" className="mt-1 max-w-sm" />
           <button
             type="button"
             disabled={isUploading}
@@ -457,6 +464,13 @@ function CampaignGalleryPicker({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const problem = uploadProblem(file, 'image');
+    if (problem) {
+      setUploadPhotoError(problem);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+      return;
+    }
+
     setIsUploadingPhoto(true);
     setUploadPhotoError(null);
 
@@ -513,7 +527,7 @@ function CampaignGalleryPicker({
       <input
         ref={photoInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         className="sr-only"
         disabled={isUploadingPhoto}
         onChange={handleDirectPhotoUpload}
@@ -601,7 +615,7 @@ function CampaignGalleryPicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="border-border bg-surface text-body-sm text-foreground hover:bg-muted inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-colors"
+          className="border-border bg-surface text-body-sm text-foreground sweep-fill inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-all duration-300 motion-reduce:transition-none"
         >
           <Plus className="text-primary size-4" />
           {isOpen ? 'Close Media Library selection' : 'Choose from media library'}
@@ -611,7 +625,7 @@ function CampaignGalleryPicker({
           type="button"
           onClick={() => photoInputRef.current?.click()}
           disabled={isUploadingPhoto}
-          className="border-border bg-surface text-body-sm text-foreground hover:bg-muted inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-colors"
+          className="border-border bg-surface text-body-sm text-foreground sweep-fill inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-all duration-300 motion-reduce:transition-none"
         >
           {isUploadingPhoto ? (
             <Spinner className="text-primary size-4" />
@@ -621,6 +635,7 @@ function CampaignGalleryPicker({
           {isUploadingPhoto ? 'Uploading photo...' : 'Upload photo from local device'}
         </button>
       </div>
+      <UploadSpecNote spec="landscape" />
 
       {uploadPhotoError ? (
         <p className="text-destructive text-xs font-medium">{uploadPhotoError}</p>
@@ -760,6 +775,13 @@ function CampaignCoverPicker({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const problem = uploadProblem(file, 'image');
+    if (problem) {
+      setUploadError(problem);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setIsUploading(true);
     setUploadError(null);
 
@@ -790,7 +812,7 @@ function CampaignCoverPicker({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         className="sr-only"
         disabled={isUploading}
         onChange={handleFileChange}
@@ -840,7 +862,7 @@ function CampaignCoverPicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="border-border bg-surface text-body-sm text-foreground hover:bg-muted inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-colors"
+          className="border-border bg-surface text-body-sm text-foreground sweep-fill inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-all duration-300 motion-reduce:transition-none"
         >
           <Plus className="text-primary size-4" />
           {isOpen ? 'Close Media Library selection' : 'Choose from media library'}
@@ -850,7 +872,7 @@ function CampaignCoverPicker({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
-          className="border-border bg-surface text-body-sm text-foreground hover:bg-muted inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-colors"
+          className="border-border bg-surface text-body-sm text-foreground sweep-fill inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 font-medium transition-all duration-300 motion-reduce:transition-none"
         >
           {isUploading ? (
             <Spinner className="text-primary size-4" />
@@ -860,6 +882,7 @@ function CampaignCoverPicker({
           {isUploading ? 'Uploading photo...' : 'Upload photo from local device'}
         </button>
       </div>
+      <UploadSpecNote spec="landscape" />
 
       {uploadError ? <p className="text-destructive text-xs font-medium">{uploadError}</p> : null}
 
@@ -1218,7 +1241,7 @@ export function CampaignForm({
             label="Campaign video"
             name="videoUrl"
             errors={state.fieldErrors}
-            hint="Optional. Upload a video file from your local machine (MP4, WebM, MOV up to 100MB). When uploaded, the video appears in the 'About This Campaign' gallery carousel."
+            hint="Optional. When uploaded, the video appears in the 'About This Campaign' gallery carousel."
           >
             <CampaignVideoUploadField initialUrl={campaign?.videoUrl ?? ''} />
           </Field>

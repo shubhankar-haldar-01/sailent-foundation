@@ -20,7 +20,11 @@ import type { AutoplayRail } from './use-autoplay-rail';
  * motion asked for — because then there is nothing to pause.
  *
  * Its padding and surface are applied only while focused: on the hidden state
- * they would give it a size even while it is clipped out of sight. The caller
+ * they would give it a size even while it is clipped out of sight. Shown, it
+ * is a brand-outline pill like the site's other bordered buttons, and the
+ * brand fill sweeps in from the left under a pointer (`sweep-fill`; owner,
+ * 2026-12-01: "Pause featured campaigns … these button have the same
+ * animation"). The caller
  * places it with `className` (where it should appear when shown), inside a
  * `relative` ancestor.
  */
@@ -44,6 +48,8 @@ export function RailPauseToggle({
         'sr-only',
         'focus-visible:not-sr-only focus-visible:absolute focus-visible:z-10 focus-visible:whitespace-nowrap',
         'text-body-sm focus-visible:bg-surface font-semibold focus-visible:rounded-full focus-visible:px-4 focus-visible:py-2 focus-visible:shadow-md',
+        'text-primary focus-visible:border-primary/60 focus-visible:border',
+        'sweep-fill transition-all duration-300 motion-reduce:transition-none',
         'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
         className,
       )}

@@ -236,7 +236,7 @@ export default async function ContactPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${siteConfig.name} on ${link.label} (opens in a new tab)`}
-                          className="border-border bg-surface text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground duration-(--duration-fast) focus-visible:outline-ring flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                          className="border-border bg-surface text-primary focus-visible:outline-ring sweep-fill flex size-11 items-center justify-center rounded-full border transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                         >
                           {Icon ? (
                             <Icon className="size-[1.125rem]" aria-hidden="true" />

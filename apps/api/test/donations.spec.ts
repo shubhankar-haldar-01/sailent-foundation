@@ -18,6 +18,7 @@ import {
 import { DonationTaxClaimsService } from '../src/modules/donations/donation-tax-claims.service.js';
 import { RedisService } from '../src/modules/redis/redis.service.js';
 import { INTERNAL_AUTH_HEADER } from '@sailent/config';
+import { deadlineCutoff } from '@sailent/validation';
 import {
   TEST_PASSWORD,
   TEST_USERS,
@@ -188,6 +189,10 @@ function fakeRazorpay(overrides: Partial<Record<string, unknown>> = {}) {
     /** Test hook: the order exists, but no payment was ever attempted on it. */
     __noAttempts(orderId: string) {
       withoutFirstAttempt.add(orderId);
+    },
+    /** Test hook: how many payment orders have been created so far. */
+    __ordersCreated() {
+      return counter;
     },
     ...overrides,
   };
@@ -471,6 +476,93 @@ describe('Donations (integration)', () => {
         donor: DONOR,
       });
       expect(await campaignState()).toEqual(before);
+    });
+  });
+
+  // =========================================================================
+  /*
+    A campaign set to stop at its goal (2026-12-01): once the goal is reached
+    the checkout refuses before any payment order exists. Its own rows.
+  */
+  describe('a campaign set to stop at its goal', () => {
+    const MET = 'stop-at-goal-test-met';
+
+    const db = () => app.get<{ db: { execute(q: unknown): Promise<unknown> } }>(DATABASE).db;
+
+    beforeAll(async () => {
+      await db().execute(sql`
+        INSERT INTO campaigns (title, slug, fundraising_goal, amount_raised, stop_at_goal,
+                               status, published_at)
+        VALUES ('Stop at goal test (met)', ${MET}, 100000, 100000, true, 'active', now())
+        ON CONFLICT (slug) DO NOTHING
+      `);
+    }, 60_000);
+
+    // The refusal creates nothing, so the campaign is all there is to remove.
+    afterAll(async () => {
+      await db().execute(sql`DELETE FROM campaigns WHERE slug = ${MET}`);
+    });
+
+    it('refuses a gift once the goal is reached, before any payment order', async () => {
+      const ordersBefore = razorpay.__ordersCreated();
+      const { status, body } = await startDonation({
+        campaignSlug: MET,
+        items: [],
+        customAmount: 50_000,
+        donor: DONOR,
+      });
+
+      expect(status).toBe(409);
+      expect(body.error?.message).toBe(
+        'This campaign has reached its goal and is no longer taking donations. Thank you.',
+      );
+      expect(razorpay.__ordersCreated()).toBe(ordersBefore);
+      const rows = (await db().execute(
+        sql`SELECT count(*)::int AS n FROM donations d JOIN campaigns c ON c.id = d.campaign_id
+             WHERE c.slug = ${MET}`,
+      )) as { rows: { n: number }[] };
+      expect(rows.rows[0]!.n).toBe(0);
+    });
+
+    /*
+      The admin dashboard's "Campaigns open for donations" uses the same rule
+      (owner, 2026-12-01: "change this also"). Whole-database counts, and other
+      suites insert campaigns while this one runs, so the database is counted
+      just before and just after the call and each figure must lie between.
+    */
+    it('is not counted as open on the admin dashboard, but as stopped at its goal', async () => {
+      const counts = async () =>
+        (
+          (await db().execute(sql`
+            SELECT
+              count(*) FILTER (WHERE status = 'active'
+                AND (end_date IS NULL OR end_date >= ${deadlineCutoff().toISOString()}::timestamptz)
+                AND NOT (stop_at_goal AND amount_raised >= fundraising_goal))::int AS open,
+              count(*) FILTER (WHERE status = 'active'
+                AND (end_date IS NULL OR end_date >= ${deadlineCutoff().toISOString()}::timestamptz)
+                AND stop_at_goal AND amount_raised >= fundraising_goal)::int AS stopped
+            FROM campaigns WHERE deleted_at IS NULL
+          `)) as { rows: { open: number; stopped: number }[] }
+        ).rows[0]!;
+
+      const before = await counts();
+      const response = await request(server)
+        .get(`${PREFIX}/admin/dashboard`)
+        .set(auth(superAdmin))
+        .expect(200);
+      const after = await counts();
+      const figures = (
+        response.body as Envelope<{ campaigns: { open: number; stoppedAtGoal: number } }>
+      ).data!.campaigns;
+
+      const between = (value: number, low: number, high: number) => {
+        expect(value).toBeGreaterThanOrEqual(Math.min(low, high));
+        expect(value).toBeLessThanOrEqual(Math.max(low, high));
+      };
+      between(figures.open, before.open, after.open);
+      between(figures.stoppedAtGoal, before.stopped, after.stopped);
+      // This describe's own campaign is one of them.
+      expect(figures.stoppedAtGoal).toBeGreaterThanOrEqual(1);
     });
   });
 

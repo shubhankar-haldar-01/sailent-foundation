@@ -17,6 +17,12 @@ import { cn } from '@sailent/ui';
  * Every mark carries its name for assistive tech; the drawings are hidden.
  * ══════════════════════════════════════════════════════════════════════════
  */
+/*
+  ALWAYS IN THEIR OWN COLOURS, WITH NO HOVER EFFECT (owner, 2026-12-02, with a
+  screenshot of the coloured row: "kindly remove the hower from this it should
+  be look like same clourful"). A grey version that took its colours under the
+  pointer was tried the same day on the donation card and removed.
+*/
 export function PaymentLogos({ className }: { className?: string }) {
   return (
     <ul

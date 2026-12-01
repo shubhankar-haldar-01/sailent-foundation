@@ -173,7 +173,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading || isRemoving}
-              className="border-primary text-primary hover:bg-primary/10 focus-visible:outline-ring inline-flex items-center justify-center gap-2 rounded-full border px-5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 disabled:opacity-50 sm:py-2 sm:text-sm"
+              className="border-primary text-primary focus-visible:outline-ring sweep-fill inline-flex items-center justify-center gap-2 rounded-full border px-5 py-1.5 text-xs font-bold transition-all duration-300 focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none sm:py-2 sm:text-sm"
             >
               {isUploading ? (
                 <Spinner className="size-3.5 sm:size-4" />
@@ -188,7 +188,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
                 type="button"
                 onClick={handleRemove}
                 disabled={isUploading || isRemoving}
-                className="border-border/80 hover:bg-muted text-foreground/85 focus-visible:outline-ring inline-flex items-center justify-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 disabled:opacity-50 sm:py-2 sm:text-sm"
+                className="border-border/80 text-foreground/85 focus-visible:outline-ring sweep-fill inline-flex items-center justify-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-300 focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none sm:py-2 sm:text-sm"
               >
                 {isRemoving ? (
                   <Spinner className="size-3.5 sm:size-4" />

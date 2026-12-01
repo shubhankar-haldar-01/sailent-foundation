@@ -12,7 +12,8 @@ import { Spinner } from './spinner';
  * Colour roles (owner, 2026-11-21; `AGENTS.md` §11 item 12):
  *   action    — orange: Donate, and the page's one primary conversion button
  *   primary   — the brand green: the default, every other main action
- *   secondary — brand outline;  outline — neutral outline (Login, Cancel)
+ *   secondary — brand outline;  outline — neutral outline (Login, Cancel);
+ *               both fill with the brand colour from the left on hover
  *   ghost, destructive, link
  *
  * Shape (owner, 2026-11-21): 8px corners at every size. Sizes sm 36px (44px
@@ -51,15 +52,26 @@ const buttonVariants = cva(
         /**
          * SECONDARY: a brand outline — brand border and text on the surface.
          * Second actions, alternative paths, filters.
+         *
+         * THE FILL SWEEPS IN FROM THE LEFT on hover (owner, 2026-12-01: an
+         * animated background "on every this kind of button", then "animation
+         * should be left to right in button"): the shared `sweep-fill` utility
+         * (tokens.css): a brand-colour background, anchored left, grows from 0
+         * to the full width over
+         * 300ms while the label turns white. Under reduced motion it fills at
+         * once (the base `motion-reduce:transition-none`).
          */
         secondary:
-          'border border-primary/60 bg-surface text-primary hover:border-primary hover:bg-accent active:bg-accent/80 active:scale-[0.98] motion-reduce:active:scale-100',
+          'sweep-fill border border-primary/60 bg-surface text-primary duration-300 active:scale-[0.98] motion-reduce:active:scale-100',
 
         /**
          * OUTLINE: a neutral outline for quiet actions (Login, Cancel, Back).
+         * On hover the brand fill sweeps in from the left, as on SECONDARY
+         * (owner, 2026-12-01: "all the background are not colored have the
+         * same hover effect like donation button").
          */
         outline:
-          'border border-border-strong bg-surface text-foreground hover:border-input hover:bg-muted active:bg-muted/80 active:scale-[0.98] motion-reduce:active:scale-100',
+          'sweep-fill border border-border-strong bg-surface text-foreground duration-300 active:scale-[0.98] motion-reduce:active:scale-100',
 
         /**
          * GHOST: no fill until hovered. Toolbars, icon triggers, tertiary actions.

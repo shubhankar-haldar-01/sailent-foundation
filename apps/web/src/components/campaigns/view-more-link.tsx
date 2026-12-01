@@ -4,9 +4,11 @@ import { ArrowDown, ArrowRight } from 'lucide-react';
 import { cn } from '@sailent/ui';
 
 /**
- * "View more campaigns" — the mint pill with a soft green glow, the same
+ * "View more campaigns" — the soft brand pill with a lifted shadow, the same
  * design as the homepage's "View all campaigns" (owner, 2026-10-15; it was an
- * amber pill between two leaf-tipped rules).
+ * amber pill between two leaf-tipped rules). On hover the brand fill sweeps
+ * in from the left and the label turns white (`sweep-fill`; owner,
+ * 2026-12-01: "these button have the same animation").
  *
  * One component for both places it appears, so they cannot drift apart:
  *   • the campaigns page, where it loads the next page of cards BELOW the
@@ -36,7 +38,7 @@ export function ViewMoreLink({
       <Link
         href={href}
         scroll={direction !== 'down'}
-        className="bg-accent text-primary focus-visible:outline-ring duration-(--duration-base) ease-(--ease-out-soft) group/more shadow-elevated hover:shadow-card-hover inline-flex shrink-0 items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-[translate,scale,box-shadow,filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] sm:text-base"
+        className="bg-accent text-primary focus-visible:outline-ring ease-(--ease-out-soft) group/more shadow-elevated hover:shadow-card-hover sweep-fill inline-flex shrink-0 items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] motion-reduce:transition-none sm:text-base"
       >
         {label}
         {/*

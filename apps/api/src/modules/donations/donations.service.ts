@@ -14,6 +14,8 @@ import {
 } from '@sailent/database';
 import {
   acceptsDonations,
+  GOAL_MET_REASON,
+  goalStopReached,
   hasEnded,
   donationType,
   indianFinancialYearOf,
@@ -391,10 +393,15 @@ export class DonationsService {
       throw new ConflictException('This campaign has closed.');
     }
 
-    if (campaign.stopAtGoal && campaign.amountRaised >= campaign.fundraisingGoal) {
-      throw new ConflictException(
-        'This campaign has reached its goal and is no longer taking donations. Thank you.',
-      );
+    // The shared rule the page's closed card and the listings also use.
+    if (
+      goalStopReached({
+        stopAtGoal: campaign.stopAtGoal,
+        raised: campaign.amountRaised,
+        goal: campaign.fundraisingGoal,
+      })
+    ) {
+      throw new ConflictException(GOAL_MET_REASON);
     }
 
     return campaign;

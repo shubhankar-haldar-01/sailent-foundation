@@ -590,7 +590,7 @@ export function GateKioskView({
         <div className="flex items-center gap-3">
           <Link
             href={`/admin/events/${event.id}/registrations`}
-            className="border-border bg-background text-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors"
+            className="border-border bg-background text-foreground sweep-fill flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all duration-300 motion-reduce:transition-none"
           >
             <ArrowLeft className="size-3.5" />
             <span className="hidden sm:inline">Exit desk</span>

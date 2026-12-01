@@ -11,6 +11,8 @@ import {
   canTransitionProgram,
   daysRemaining,
   donationAvailability,
+  GOAL_MET_REASON,
+  goalStopReached,
   isPubliclyVisible,
   isValidSlug,
   quantityProgress,
@@ -295,6 +297,55 @@ describe('donations and the end date', () => {
   it('leaves every other state as it was — the status speaks first', () => {
     expect(donationAvailability('paused', PAST)).toMatchObject({ state: 'paused' });
     expect(donationAvailability('completed', PAST)).toMatchObject({ state: 'completed' });
+  });
+});
+
+/*
+  A campaign set to stop at its goal (2026-12-01): its page said "still
+  accepting donations" while the checkout refused. One rule now answers both.
+*/
+describe('donations and a campaign set to stop at its goal', () => {
+  const FUTURE = '2999-01-01T00:00:00Z';
+  const PAST = '2020-01-01T00:00:00Z';
+  const stop = (raised: number, goal: number, stopAtGoal = true) => ({ stopAtGoal, raised, goal });
+
+  it('closes it once the goal is reached, with the checkout’s own words', () => {
+    expect(donationAvailability('active', null, undefined, stop(100000, 100000))).toEqual({
+      state: 'goal-met',
+      reason: GOAL_MET_REASON,
+    });
+    expect(donationAvailability('active', FUTURE, undefined, stop(150000, 100000)).state).toBe(
+      'goal-met',
+    );
+    expect(goalStopReached(stop(100000, 100000))).toBe(true);
+  });
+
+  it('keeps it open below the goal', () => {
+    expect(donationAvailability('active', null, undefined, stop(99999, 100000)).state).toBe('open');
+    expect(goalStopReached(stop(99999, 100000))).toBe(false);
+  });
+
+  it('keeps a campaign not set to stop open past its goal', () => {
+    expect(donationAvailability('active', null, undefined, stop(150000, 100000, false)).state).toBe(
+      'open',
+    );
+    expect(goalStopReached(stop(150000, 100000, false))).toBe(false);
+    expect(goalStopReached(undefined)).toBe(false);
+  });
+
+  it('says "ended" first when both apply, as the checkout checks them', () => {
+    expect(donationAvailability('active', PAST, undefined, stop(150000, 100000)).state).toBe(
+      'ended',
+    );
+  });
+
+  it('leaves the status to speak first', () => {
+    expect(donationAvailability('paused', null, undefined, stop(150000, 100000)).state).toBe(
+      'paused',
+    );
+    expect(donationAvailability('completed', null, undefined, stop(150000, 100000)).state).toBe(
+      'completed',
+    );
   });
 });
 

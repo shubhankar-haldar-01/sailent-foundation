@@ -66,7 +66,8 @@ export const Progress = React.forwardRef<
       <ProgressPrimitive.Indicator
         className={cn(
           'ease-(--ease-out-soft) h-full w-full flex-1 rounded-full transition-transform duration-500 motion-reduce:transition-none',
-          indicatorClassName ?? (tone === 'success' ? 'bg-success' : 'bg-primary'),
+          // Marigold: progress is a highlight (owner, 2026-12-01).
+          indicatorClassName ?? (tone === 'success' ? 'bg-success' : 'bg-highlight'),
         )}
         style={{ transform: `translateX(-${100 - clamped}%)` }}
       />

@@ -9,21 +9,27 @@ import { localMedia } from '@/lib/media/public-asset';
 /**
  * 6 Impact program focus areas matching the approved design specification.
  */
+/*
+  The discs cycle the brand's three colours, violet, marigold and orange
+  (owner, 2026-12-01: "yellow, voilet, orange"), each a soft tint with its
+  ink-strength mark. They were blue, violet, green and near-black, which read
+  as four unrelated colours.
+*/
 const IMPACT_PROGRAMS = [
   {
     icon: GraduationCap,
     text: 'Provide access to quality education',
-    discClass: 'bg-accent text-info',
+    discClass: 'bg-accent text-primary',
   },
   {
     icon: Heart,
     text: 'Support healthcare and nutrition',
-    discClass: 'bg-accent text-primary',
+    discClass: 'bg-highlight-soft text-highlight-ink',
   },
   {
     icon: Sprout,
     text: 'Respond to natural disasters',
-    discClass: 'bg-accent text-success',
+    discClass: 'bg-action-soft text-action-ink',
   },
   {
     icon: Users,
@@ -33,12 +39,12 @@ const IMPACT_PROGRAMS = [
   {
     icon: Cog,
     text: 'Promote sustainable livelihoods',
-    discClass: 'bg-accent text-warning-foreground',
+    discClass: 'bg-highlight-soft text-highlight-ink',
   },
   {
     icon: PawPrint,
     text: 'Care for animals and the environment',
-    discClass: 'bg-accent text-primary',
+    discClass: 'bg-action-soft text-action-ink',
   },
 ];
 

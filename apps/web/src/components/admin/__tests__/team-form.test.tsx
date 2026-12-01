@@ -323,3 +323,35 @@ describe('TeamForm (Admin Add/Edit Team member)', () => {
     expect(screen.queryByRole('combobox', { name: /Department/i })).not.toBeInTheDocument();
   });
 });
+
+describe('TeamForm: the photograph upload', () => {
+  // Owner, 2026-12-01: "kindly mention the size and the type of format".
+  it('says the formats, the 10 MB limit and the best portrait size', () => {
+    render(<TeamForm />);
+
+    expect(screen.getByText('JPG, PNG or WebP')).toBeInTheDocument();
+    expect(screen.getByText('1200 × 1500 px, portrait (4:5)')).toBeInTheDocument();
+  });
+
+  it('offers only the formats the server accepts (it offered every image type)', () => {
+    const { container } = render(<TeamForm />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input?.accept).toBe('image/jpeg,image/png,image/webp');
+  });
+
+  it('refuses a photo over 10 MB before sending it', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<TeamForm />);
+    const big = new File(['x'], 'portrait.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(big, 'size', { value: 12 * 1024 * 1024 });
+
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
+      target: { files: [big] },
+    });
+
+    expect(screen.getByText(/limit is 10 MB/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

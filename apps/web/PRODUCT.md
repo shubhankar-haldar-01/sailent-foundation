@@ -20,14 +20,14 @@ Raise one-time donations for specific campaigns, priced from real items (a schoo
 
 - One-time donations only: no recurring giving, subscriptions or mandates.
 - No refunds in the platform, and no refund or tax-benefit promises on the site until the organisation provides them.
-- An account starts with signing up (name, email and phone, confirmed by an emailed code; since 2026-12-01), the first donation, or an event registration. There is no password. Sign-in codes are only sent to an address the foundation already holds; the sign-up form sends its code to the address being confirmed.
+- An account starts with signing up (name, email and phone, confirmed by an emailed code; since 2026-12-01) or with the first donation. An event registration opens no account. There is no password. Sign-in codes are only sent to an address the foundation already holds; the sign-up form sends its code to the address being confirmed.
 - Currency is INR only; no foreign contributions.
 
 ## Brand Commitments
 
 - The Sailent Foundation logo (`public/images/sailent-logo.png`) and tagline "People • Progress • Possibilities".
-- Brand green `#1E7B24` for primary actions, links, selection and the admin; orange `#EB6A1F` only for Donate and a page's one primary conversion action.
-- Inter is the only typeface.
+- Brand violet `#6A3CC4` for primary actions, links, selection and the admin; marigold `#FCBB20` for highlights (progress, badges, small marks); orange `#EB6A1F` only for Donate and a page's one primary conversion action. Green only in the logo and success marks (owner, 2026-12-01; `AGENTS.md` §11 item 45).
+- Bricolage Grotesque for headings, Inter for body text (owner, 2026-12-01).
 
 ## Evidence on Hand
 

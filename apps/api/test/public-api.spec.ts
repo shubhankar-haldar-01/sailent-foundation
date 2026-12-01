@@ -389,6 +389,75 @@ describe('Public API (integration)', () => {
   });
 
   /**
+   * A campaign set to stop at its goal (2026-12-01). Its page said "still
+   * accepting donations" while the checkout refused; the shared rule now
+   * reports it closed, and the listings file it under `closed`. Its own rows.
+   */
+  describe('a campaign set to stop at its goal', () => {
+    const MET = 'stop-at-goal-public-met';
+    const BELOW = 'stop-at-goal-public-below';
+    const PAST_GOAL = 'stop-at-goal-public-open-past-goal';
+
+    const db = () => app.get<{ db: { execute(q: unknown): Promise<unknown> } }>(DATABASE).db;
+
+    beforeAll(async () => {
+      await db().execute(sql`
+        INSERT INTO campaigns (title, slug, fundraising_goal, amount_raised, stop_at_goal,
+                               status, published_at)
+        VALUES ('Stop at goal (met)', ${MET}, 100000, 120000, true, 'active', now()),
+               ('Stop at goal (below)', ${BELOW}, 100000, 50000, true, 'active', now()),
+               ('Past goal, not stopping', ${PAST_GOAL}, 100000, 120000, false, 'active', now())
+        ON CONFLICT (slug) DO NOTHING
+      `);
+    }, 60_000);
+
+    afterAll(async () => {
+      await db().execute(sql`DELETE FROM campaigns WHERE slug IN (${MET}, ${BELOW}, ${PAST_GOAL})`);
+    });
+
+    const donationOf = async (slug: string) =>
+      (
+        (await get(`/campaigns/${slug}`).expect(200)).body as Envelope<{
+          donation: { state: string; reason?: string };
+        }>
+      ).data!.donation;
+
+    const listed = async (status: string) =>
+      (
+        (await get(`/campaigns?status=${status}&limit=100`).expect(200)).body as Envelope<{
+          items: { slug: string; stopAtGoal?: boolean }[];
+        }>
+      ).data!.items;
+
+    it('reports a campaign stopped at its goal as closed, in the checkout’s words', async () => {
+      expect(await donationOf(MET)).toEqual({
+        state: 'goal-met',
+        reason: 'This campaign has reached its goal and is no longer taking donations. Thank you.',
+      });
+    });
+
+    it('keeps it open below the goal, and keeps one not set to stop open past it', async () => {
+      expect((await donationOf(BELOW)).state).toBe('open');
+      expect((await donationOf(PAST_GOAL)).state).toBe('open');
+    });
+
+    it('lists it under status=closed, not status=open', async () => {
+      const open = (await listed('open')).map((item) => item.slug);
+      const closed = (await listed('closed')).map((item) => item.slug);
+      expect(open).toEqual(expect.arrayContaining([BELOW, PAST_GOAL]));
+      expect(open).not.toContain(MET);
+      expect(closed).toContain(MET);
+      expect(closed).not.toContain(BELOW);
+      expect(closed).not.toContain(PAST_GOAL);
+    });
+
+    it('sends the setting with each listing row, so a card can tell', async () => {
+      const row = (await listed('active')).find((item) => item.slug === MET);
+      expect(row?.stopAtGoal).toBe(true);
+    });
+  });
+
+  /**
    * A programme's `campaignCount` is its OPEN campaigns — what its card shows
    * as "N active campaigns" — counted live from `campaigns`, never read from
    * the `programs.campaign_count` rollup that nothing writes. Open is the

@@ -9,6 +9,7 @@ import {
   inArray,
   isNull,
   lt,
+  not,
   or,
   sql,
   type SQL,
@@ -93,9 +94,9 @@ export class ContentService {
    * "N active campaigns".
    *
    * Open is the same rule as the campaign listing's `status=open`: active, not
-   * deleted, and with no end date or one that has not passed
-   * (`deadlineCutoff()`, which agrees with `hasEnded()`). Paused, completed
-   * and draft campaigns are not counted.
+   * deleted, with no end date or one that has not passed (`deadlineCutoff()`,
+   * which agrees with `hasEnded()`), and not stopped at its goal
+   * (`goalStopReached`). Paused, completed and draft campaigns are not counted.
    *
    * COMPUTED, NOT READ FROM `programs.campaign_count`. That column is a rollup
    * nothing ever writes, so it read 0 for every programme. It stays in the
@@ -111,6 +112,7 @@ export class ContentService {
          AND ca.deleted_at IS NULL
          AND ca.status = 'active'
          AND (ca.end_date IS NULL OR ca.end_date >= ${deadlineCutoff().toISOString()}::timestamptz)
+         AND NOT (ca.stop_at_goal AND ca.amount_raised >= ca.fundraising_goal)
     )`;
   }
 
@@ -256,20 +258,27 @@ export class ContentService {
      * `open` and `closed` split the default by whether a donation can be made
      * today, the deadline included (`hasEnded` in @sailent/validation):
      *
-     *   open    active, with no end date or one that has not passed
-     *   closed  paused, or active but past its end date
+     *   open    active, with no end date or one that has not passed, and not
+     *           stopped at its goal (`goalStopReached`)
+     *   closed  paused, or active but past its end date or stopped at its goal
      */
     const cutoff = deadlineCutoff();
+    const stoppedAtGoal = and(
+      eq(campaigns.stopAtGoal, true),
+      gte(campaigns.amountRaised, campaigns.fundraisingGoal),
+    )!;
     if (query.status === 'open') {
       filters.push(
         eq(campaigns.status, 'active'),
         or(isNull(campaigns.endDate), gte(campaigns.endDate, cutoff))!,
+        not(stoppedAtGoal),
       );
     } else if (query.status === 'closed') {
       filters.push(
         or(
           eq(campaigns.status, 'paused'),
           and(eq(campaigns.status, 'active'), lt(campaigns.endDate, cutoff)),
+          and(eq(campaigns.status, 'active'), stoppedAtGoal),
         )!,
       );
     } else if (query.status === 'completed') {
@@ -363,6 +372,9 @@ export class ContentService {
           endDate: campaigns.endDate,
           status: campaigns.status,
           isFeatured: campaigns.isFeatured,
+          // With the two figures above, what the shared rule needs to say
+          // whether the campaign has stopped at its goal (2026-12-01).
+          stopAtGoal: campaigns.stopAtGoal,
           /**
            * Whether this campaign offers product-based giving.
            *
@@ -488,9 +500,14 @@ export class ContentService {
       progress: campaignProgress(campaign.fundraisingGoal, campaign.amountRaised),
       daysRemaining: daysRemaining(campaign.endDate),
       // Tells the client what the donate control should say, and why — without
-      // the client having to know the lifecycle rules. From the status, and the
-      // end date, which closes an active campaign at the end of its day.
-      donation: donationAvailability(campaign.status, campaign.endDate),
+      // the client having to know the lifecycle rules. From the status, the
+      // end date, which closes an active campaign at the end of its day, and
+      // the goal, for a campaign set to stop there (as the checkout refuses).
+      donation: donationAvailability(campaign.status, campaign.endDate, undefined, {
+        stopAtGoal: campaign.stopAtGoal,
+        raised: campaign.amountRaised,
+        goal: campaign.fundraisingGoal,
+      }),
     };
   }
 

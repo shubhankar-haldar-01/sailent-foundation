@@ -111,6 +111,10 @@ const config: NextConfig = {
       // remove"). Someone following an old link wanted an answer, so they land
       // where they can ask. A campaign's own FAQs stay on its page.
       { source: '/faq', destination: '/contact', permanent: true },
+      // The Donation policy page is gone (owner, 2026-12-02: "remove this page
+      // donation-policy"). Its subject — how gifts are taken, receipted and
+      // claimed — is in the terms of use (§3–§5), where old links now land.
+      { source: '/donation-policy', destination: '/terms', permanent: true },
     ];
   },
 };

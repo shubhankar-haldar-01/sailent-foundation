@@ -59,7 +59,6 @@ const STATIC_ROUTES = [
   '/contact',
   '/privacy-policy',
   '/terms',
-  '/donation-policy',
 ] as const;
 
 /** The segments, in the order the index lists them. */

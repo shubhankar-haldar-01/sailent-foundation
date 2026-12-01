@@ -1130,8 +1130,11 @@ export function taxReadinessReport(financialYear?: number) {
 export interface AdminDashboard {
   generatedAt: string;
   campaigns?: {
+    /** Active, before its end date, and not stopped at its goal. */
     open: number;
     pastDeadline: number;
+    /** Active and before its end date, but set to stop at its goal and past it (2026-12-01). */
+    stoppedAtGoal?: number;
     paused: number;
     draft: number;
     completed: number;

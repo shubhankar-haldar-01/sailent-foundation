@@ -216,7 +216,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                       <Link
                         href={`/dashboard/donations/${donation.id}/receipt`}
                         aria-label={`View receipt for ${donation.reference}`}
-                        className="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:outline-ring border-border/80 size-7.5 inline-flex items-center justify-center rounded-lg border transition-colors focus-visible:outline-2"
+                        className="text-muted-foreground focus-visible:outline-ring border-border/80 size-7.5 sweep-fill inline-flex items-center justify-center rounded-lg border transition-all duration-300 focus-visible:outline-2 motion-reduce:transition-none"
                       >
                         <FileText className="size-3.5 stroke-[1.8]" aria-hidden="true" />
                       </Link>
@@ -234,7 +234,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                   <td className="py-2.5 pl-3 pr-5 text-right align-middle xl:py-2">
                     <Link
                       href={`/dashboard/donations/${donation.id}`}
-                      className="text-primary border-primary/30 hover:bg-primary/10 focus-visible:outline-ring inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-bold transition-all focus-visible:outline-2"
+                      className="text-primary border-primary/30 focus-visible:outline-ring sweep-fill inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-bold transition-all duration-300 focus-visible:outline-2 motion-reduce:transition-none"
                     >
                       <span>View</span>
                       <span aria-hidden="true">→</span>
@@ -303,14 +303,14 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                     <Link
                       href={`/dashboard/donations/${donation.id}/receipt`}
                       aria-label={`View receipt for ${donation.reference}`}
-                      className="text-muted-foreground hover:text-foreground hover:bg-muted border-border/80 inline-flex size-8 items-center justify-center rounded-lg border transition-colors"
+                      className="text-muted-foreground border-border/80 sweep-fill inline-flex size-8 items-center justify-center rounded-lg border transition-all duration-300 motion-reduce:transition-none"
                     >
                       <FileText className="size-4" aria-hidden="true" />
                     </Link>
                   ) : null}
                   <Link
                     href={`/dashboard/donations/${donation.id}`}
-                    className="text-primary border-primary/30 hover:bg-primary/10 inline-flex items-center gap-1 rounded-full border px-3.5 py-1 text-xs font-bold transition-all"
+                    className="text-primary border-primary/30 sweep-fill inline-flex items-center gap-1 rounded-full border px-3.5 py-1 text-xs font-bold transition-all duration-300 motion-reduce:transition-none"
                   >
                     <span>View</span>
                     <span aria-hidden="true">→</span>

@@ -20,8 +20,9 @@ export const metadata: Metadata = buildMetadata({
  *
  * It replaces the page that explained there was no separate sign-up (owner,
  * 2026-10-08). An account is now opened here too, as well as by a first
- * donation or event registration: name, email and phone, then a 6-digit code
- * emailed to that address (`DonorSignUpForm`, `POST /auth/donor/signup/*`).
+ * donation (an event registration opens none): name, email and phone, then a
+ * 6-digit code emailed to that address (`DonorSignUpForm`,
+ * `POST /auth/donor/signup/*`).
  */
 export default async function SignUpPage() {
   // Somebody already signed in has an account.

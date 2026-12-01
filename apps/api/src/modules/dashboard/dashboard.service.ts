@@ -66,10 +66,20 @@ export class DashboardService {
       tasks.push(
         (async () => {
           const cutoff = deadlineCutoff(now);
+          /*
+            Open is the public listing's `status=open` rule: active, not past
+            its end date, and not stopped at its goal (`goalStopReached`;
+            2026-12-01, owner: "change this also"). An active campaign that
+            takes no donations is counted once, as past its deadline first
+            (the checkout's order), else as stopped at its goal.
+          */
+          const beforeDeadline = sql`(${campaigns.endDate} IS NULL OR ${campaigns.endDate} >= ${cutoff.toISOString()}::timestamptz)`;
+          const stoppedAtGoal = sql`(${campaigns.stopAtGoal} AND ${campaigns.amountRaised} >= ${campaigns.fundraisingGoal})`;
           const [row] = await db
             .select({
-              open: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'active' AND (${campaigns.endDate} IS NULL OR ${campaigns.endDate} >= ${cutoff.toISOString()}::timestamptz))::int`,
+              open: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'active' AND ${beforeDeadline} AND NOT ${stoppedAtGoal})::int`,
               pastDeadline: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'active' AND ${campaigns.endDate} < ${cutoff.toISOString()}::timestamptz)::int`,
+              stoppedAtGoal: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'active' AND ${beforeDeadline} AND ${stoppedAtGoal})::int`,
               paused: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'paused')::int`,
               draft: sql<number>`count(*) FILTER (WHERE ${campaigns.status} IN ('draft', 'published'))::int`,
               completed: sql<number>`count(*) FILTER (WHERE ${campaigns.status} = 'completed')::int`,

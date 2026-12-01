@@ -34,6 +34,7 @@ import {
   rupeesToPaise as rowPricePaise,
 } from './product-batch';
 import { isStaffDepartment, RESPONSIBILITIES_MAX, ROLE_MAX } from '@/lib/team/roles';
+import { MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, VIDEO_TYPES } from './upload-specs';
 
 /**
  * Server actions for program and campaign administration.
@@ -2046,6 +2047,29 @@ export interface VideoUploadResult {
 /**
  * Direct video file upload from local machine for campaign About visual media.
  */
+/**
+ * Which video container a file's first bytes say it is: MP4 (an ISO-BMFF
+ * `ftyp` box at byte 4, which M4V shares) or WebM (the EBML header). Null for
+ * anything else, whatever its name — including a QuickTime MOV, which opens
+ * with the same box but the major brand "qt  " (a phone video renamed .mp4
+ * does not play in every browser).
+ */
+function videoContainer(bytes: Uint8Array): 'mp4' | 'webm' | null {
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp') {
+    return String.fromCharCode(...bytes.subarray(8, 12)) === 'qt  ' ? null : 'mp4';
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
+    return 'webm';
+  }
+  return null;
+}
+
 export async function uploadCampaignVideo(form: FormData): Promise<VideoUploadResult> {
   /*
     This action writes to this server's disk itself, so no API call checks the
@@ -2063,23 +2087,39 @@ export async function uploadCampaignVideo(form: FormData): Promise<VideoUploadRe
     return { ok: false, error: 'Please choose a video file.' };
   }
 
-  const allowedExtensions = ['.mp4', '.webm', '.ogg', '.mov', '.m4v'];
+  /*
+    MP4 (H.264) OR WEBM ONLY (owner, 2026-12-01: "you decide the size and
+    format that will good fit"). Those two play in every current browser; MOV
+    (often HEVC from a phone) and OGG do not, so they were accepted and then
+    failed to play. The name, the browser's stated type AND the file's own
+    first bytes must all agree, so nothing else is written under `public/`.
+    `lib/admin/upload-specs.ts` says the same on the page.
+  */
   const ext = path.extname(file.name).toLowerCase();
-  if (!allowedExtensions.includes(ext) && !file.type.startsWith('video/')) {
+  const extensionOk = (VIDEO_EXTENSIONS as readonly string[]).includes(ext);
+  const typeOk = file.type === '' || (VIDEO_TYPES as readonly string[]).includes(file.type);
+  if (!extensionOk || !typeOk) {
     return {
       ok: false,
-      error: 'Please choose a valid video file (MP4, WebM, OGG, or MOV).',
+      error: 'Please choose an MP4 or WebM video. From a phone, export or share it as MP4.',
     };
   }
 
-  // Maximum 100MB limit for video upload
-  const maxBytes = 100 * 1024 * 1024;
-  if (file.size > maxBytes) {
-    return { ok: false, error: 'Video file size must be under 100MB.' };
+  if (file.size > MAX_VIDEO_BYTES) {
+    return { ok: false, error: 'The video must be 100 MB or smaller.' };
   }
 
   try {
-    const safeExt = allowedExtensions.includes(ext) ? ext : '.mp4';
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const container = videoContainer(buffer);
+    if (!container) {
+      return {
+        ok: false,
+        error: 'That file is not a playable MP4 or WebM video. Export it as MP4 and try again.',
+      };
+    }
+    // The stored extension follows the content, not the name it arrived with.
+    const safeExt = container === 'webm' ? '.webm' : ext === '.m4v' ? '.m4v' : '.mp4';
     const filename = `campaign-video-${Date.now()}-${randomBytes(8).toString('hex')}${safeExt}`;
 
     const cwd = process.cwd();
@@ -2093,8 +2133,6 @@ export async function uploadCampaignVideo(form: FormData): Promise<VideoUploadRe
 
     fs.mkdirSync(targetDir, { recursive: true });
     const filePath = path.join(targetDir, filename);
-
-    const buffer = Buffer.from(await file.arrayBuffer());
     fs.writeFileSync(filePath, buffer);
 
     return {

@@ -32,8 +32,10 @@ describe('TermsPage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const intro = document.querySelector('[data-legal-intro]') as HTMLElement;
     expect(within(intro).getByText('Terms of use')).toBeDefined();
-    // No "Last updated" date (owner, 2026-12-01: "remove this from both page").
+    // No "Last updated" date (owner, 2026-12-01: "remove this from both page"),
+    // and nothing on the page promises one (owner's approval, the same day).
     expect(intro.textContent).not.toMatch(/last updated/i);
+    expect(document.body.textContent).not.toMatch(/last updated/i);
     expect(within(intro).getByRole('heading', { level: 1 }).textContent).toBe(
       'Simple, honest terms for giving.',
     );
@@ -91,7 +93,7 @@ describe('TermsPage', () => {
     expect(text).not.toMatch(/waitlist/i);
   });
 
-  it('links the privacy policy and the donation policy, and says who to write to', async () => {
+  it('links the privacy policy, never the removed donation policy, and says who to write to', async () => {
     getOrganisationRecords.mockResolvedValue({
       name: 'Sailent Foundation',
       email: 'help@sailent.example',
@@ -101,9 +103,9 @@ describe('TermsPage', () => {
     expect(screen.getByRole('link', { name: 'privacy policy' }).getAttribute('href')).toBe(
       '/privacy-policy',
     );
-    expect(screen.getByRole('link', { name: 'donation policy' }).getAttribute('href')).toBe(
-      '/donation-policy',
-    );
+    // The Donation policy page was removed (owner, 2026-12-02).
+    expect(screen.queryByRole('link', { name: /donation policy/i })).toBeNull();
+    expect(document.querySelector('a[href="/donation-policy"]')).toBeNull();
     const contact = screen.getByRole('heading', { level: 2, name: '14. Contact us' })
       .parentElement as HTMLElement;
     expect(

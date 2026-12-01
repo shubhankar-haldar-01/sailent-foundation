@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowRight, Check, Lock, Minus, Plus, Share2, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Lock, Minus, Plus, Trash2 } from 'lucide-react';
 
-import { Button, Card, cn, formatCurrency, formatNumber, toast } from '@sailent/ui';
+import { Button, Card, cn, formatCurrency, formatNumber } from '@sailent/ui';
 
+import { CampaignShare } from '@/components/donations/campaign-share';
 import { PaymentLogos } from '@/components/donations/payment-logos';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { CampaignProduct } from '@/lib/mock/types';
@@ -72,6 +73,7 @@ export function CampaignDonationSummary({
   progress,
   presetAmounts,
   assurances,
+  share,
   className,
 }: {
   productLines: { product: CampaignProduct; quantity: number }[];
@@ -99,9 +101,11 @@ export function CampaignDonationSummary({
   presetAmounts?: readonly number[] | number[];
   /**
    * The assurances (80G, secure payments, email receipt), shown as a row at the
-   * foot of the card, under the payment methods and Share campaign.
+   * foot of the card, under the payment methods and the share buttons.
    */
   assurances?: React.ReactNode;
+  /** The campaign to share: its title and public address (`CampaignShare`). */
+  share?: { title: string; url: string };
   className?: string;
 }) {
   // "Selected Items" counts PRODUCTS. The chosen amount has its own row below,
@@ -111,8 +115,19 @@ export function CampaignDonationSummary({
   const amountLabelId = React.useId();
 
   return (
-    <Card className={cn('rounded-xl px-4 py-3 shadow-sm', className)}>
-      <h2 className="text-body-lg font-bold leading-tight">Your donation</h2>
+    // `data-donation-card`: how the browser tests find the card, now that its title is for screen readers only.
+    <Card data-donation-card="" className={cn('rounded-2xl px-5 py-5 shadow-sm', className)}>
+      {/*
+        CLEAN AND FOCUSED (owner, 2026-12-02: "doest it look good and modern?";
+        chose "Clean and focused"). One big "raised" figure first, the amounts in
+        a roomy grid, the total on the Donate button (and as a row only when
+        products make it differ from the chosen amount), one quiet security
+        line, sharing, and two assurances. No divider between the steps: space
+        separates them. The heading stays for screen readers and in-page links.
+      */}
+      <h2 className="sr-only">Your donation</h2>
+
+      {progress ? <CampaignProgressBlock figures={progress} /> : null}
 
       {/*
         THE TWO WAYS TO GIVE.
@@ -134,7 +149,10 @@ export function CampaignDonationSummary({
         <div
           role="radiogroup"
           aria-label="How would you like to give?"
-          className="border-border bg-surface-sunken mt-2 flex rounded-lg border p-1"
+          className={cn(
+            'border-border bg-surface-sunken flex rounded-lg border p-1',
+            progress ? 'mt-5' : null,
+          )}
         >
           {(
             [
@@ -167,8 +185,6 @@ export function CampaignDonationSummary({
         </div>
       ) : null}
 
-      {progress ? <CampaignProgressBlock figures={progress} className="mt-2.5" /> : null}
-
       {/* Selected items ------------------------------------------------- */}
       {/*
         SHOWN ONCE THERE IS SOMETHING IN IT. An empty "Selected Items (0)" row
@@ -177,7 +193,7 @@ export function CampaignDonationSummary({
         which is also when the Donate button is off, so it doubles as the reason.
       */}
       {productLines.length > 0 ? (
-        <div className={cn(progress ? 'border-border mt-2 border-t pt-2' : 'mt-3')}>
+        <div className="mt-5">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-body-sm font-semibold">
               Selected Items{' '}
@@ -208,12 +224,7 @@ export function CampaignDonationSummary({
           </ul>
         </div>
       ) : customPaise === 0 ? (
-        <p
-          className={cn(
-            'text-body-sm text-muted-foreground',
-            progress ? 'border-border mt-2 border-t pt-2' : 'mt-3',
-          )}
-        >
+        <p className="text-body-sm text-muted-foreground mt-5">
           {/* No way-of-giving switch means no products to choose from. */}
           {onModeChange
             ? 'Choose an item above, or pick an amount below.'
@@ -231,15 +242,11 @@ export function CampaignDonationSummary({
         it off. Toggle buttons with `aria-pressed`, in a group named by the
         heading: one or none can be on, which a radio group cannot express.
       */}
-      <div className="border-border mt-2 border-t pt-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <p id={amountLabelId} className="text-body-sm font-semibold">
-            Add an amount
-          </p>
-          <span data-numeric="" className="text-body-sm font-semibold tabular-nums">
-            {formatCurrency(customPaise)}
-          </span>
-        </div>
+      <div className="mt-5">
+        {/* No figure beside the label: the chosen chip and the Donate button say it. */}
+        <p id={amountLabelId} className="text-body-sm font-semibold">
+          Add an amount
+        </p>
         {(() => {
           const presets =
             presetAmounts && presetAmounts.length > 0 ? presetAmounts : PRESET_AMOUNTS;
@@ -247,7 +254,15 @@ export function CampaignDonationSummary({
             <div
               role="group"
               aria-labelledby={amountLabelId}
-              className="mt-1 flex flex-wrap gap-1.5"
+              // A grid: room to read and to tap, rather than five squeezed
+              // into one row. Three across, or two when there are two or four,
+              // so no chip is left alone on a row.
+              className={cn(
+                'mt-2 grid gap-2',
+                presets.length % 3 !== 0 && presets.length % 2 === 0
+                  ? 'grid-cols-2'
+                  : 'grid-cols-3',
+              )}
             >
               {presets.map((rupees, index) => {
                 const pressed = customPaise === rupees * 100;
@@ -261,7 +276,7 @@ export function CampaignDonationSummary({
                     onClick={() => onCustomAmountChange(pressed ? '' : String(rupees))}
                     data-numeric=""
                     className={cn(
-                      'text-caption touch-target duration-(--duration-fast) relative inline-flex h-9 min-w-[52px] flex-1 items-center justify-center gap-1 rounded-lg border font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
+                      'text-body-sm touch-target duration-(--duration-fast) relative inline-flex h-11 items-center justify-center gap-1 rounded-lg border font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
                       // One selected style everywhere (visual polish Phase 3):
                       // brand border, brand tint, a check. Hover is a border
                       // change only. Selected is not success: no teal here.
@@ -281,15 +296,22 @@ export function CampaignDonationSummary({
       </div>
 
       {/* Total ---------------------------------------------------------- */}
-      <div className="border-border mt-2 flex items-baseline justify-between gap-3 border-t pt-2">
-        <span className="text-body font-bold">Total amount</span>
-        <span
-          data-numeric=""
-          className="text-h3 text-foreground font-semibold tabular-nums leading-tight"
-        >
-          {formatCurrency(total)}
-        </span>
-      </div>
+      {/*
+        Only when products are in the basket: then the total is items plus any
+        amount, and differs from the chosen chip. With an amount alone it would
+        repeat the chip, and the Donate button already carries it.
+      */}
+      {productLines.length > 0 ? (
+        <div className="border-border mt-4 flex items-baseline justify-between gap-3 border-t pt-3">
+          <span className="text-body font-semibold">Total amount</span>
+          <span
+            data-numeric=""
+            className="text-h4 text-foreground font-semibold tabular-nums leading-tight"
+          >
+            {formatCurrency(total)}
+          </span>
+        </div>
+      ) : null}
 
       {belowMinimum ? (
         <p role="alert" className="text-caption text-destructive mt-2">
@@ -304,7 +326,7 @@ export function CampaignDonationSummary({
         variant="action"
         disabled={!canContinue}
         onClick={onContinue}
-        className="mt-2 h-10 rounded-lg"
+        className="mt-5 h-12 rounded-lg text-base"
       >
         {/* The amount is IN the button, so what is about to be asked for is
             the last thing read before pressing it. */}
@@ -315,11 +337,13 @@ export function CampaignDonationSummary({
       {/* Under the button: the assurance, the methods, then sharing. */}
       <PaymentAssurance />
 
-      <div className="mt-2 flex justify-center">
-        <ShareButton />
-      </div>
+      {/*
+        WhatsApp, Facebook and Instagram in place of the "Share campaign" pill
+        (owner, 2026-12-02). Omitted where the card is shown with no campaign.
+      */}
+      {share ? <CampaignShare title={share.title} url={share.url} className="mt-4" /> : null}
 
-      {assurances ? <div className="mt-3">{assurances}</div> : null}
+      {assurances ? <div className="mt-4">{assurances}</div> : null}
     </Card>
   );
 }
@@ -444,108 +468,72 @@ export function CampaignProgressBlock({
   const { raised, goal, percent, donorCount } = figures;
   const width = Math.min(100, Math.max(percent, raised > 0 ? 2 : 0));
 
+  /*
+    ONE FIGURE LEADS (2026-12-02, "Clean and focused"): what has been raised,
+    then "of ₹… goal", the bar, and one muted line — donors (from five up) and
+    the percentage. Before, the raised amount and the donor count were two big
+    numbers side by side, competing.
+  */
   return (
     <div className={className}>
-      <p className="text-body-sm font-semibold">Campaign progress</p>
-
-      <div className="mt-0.5 flex items-end justify-between gap-3">
-        <p
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span
           data-numeric=""
-          className="text-foreground text-h3 font-semibold tabular-nums leading-tight"
+          className="text-h2 text-foreground font-bold tabular-nums leading-none"
         >
           {formatCurrency(raised)}
-          <span className="sr-only"> raised</span>
-        </p>
-        {donorCount >= 5 ? (
-          <p className="text-right leading-none">
-            <span
-              data-numeric=""
-              className="text-foreground text-h4 block font-semibold tabular-nums leading-none"
-            >
-              {formatNumber(donorCount)}
-            </span>
-            <span className="text-caption text-muted-foreground mt-1 block leading-none">
-              Donors
-            </span>
-          </p>
-        ) : null}
-      </div>
-
+        </span>
+        <span className="text-body-sm text-muted-foreground font-medium">raised</span>
+      </p>
       {goal > 0 ? (
         <>
+          <p className="text-body-sm text-muted-foreground mt-1">
+            of <span data-numeric="">{formatCurrency(goal)}</span> goal
+          </p>
           <div
             role="img"
             aria-label={`${percent}% of the ${formatCurrency(goal)} goal raised`}
-            className="bg-muted mt-2 h-2 overflow-hidden rounded-full"
+            className="bg-muted mt-3 h-2.5 overflow-hidden rounded-full"
           >
             <span
               aria-hidden="true"
-              className="bg-primary block h-full rounded-full"
+              className="bg-highlight block h-full rounded-full"
               style={{ width: `${width}%` }}
             />
           </div>
-          <div className="text-caption text-muted-foreground mt-1.5 flex items-baseline justify-between gap-3">
-            <span data-numeric="">{percent}% complete</span>
-            <span data-numeric="">Goal {formatCurrency(goal)}</span>
-          </div>
         </>
       ) : null}
+      <p className="text-caption text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5">
+        {donorCount >= 5 ? (
+          <>
+            <span>
+              <span data-numeric="" className="text-foreground font-semibold">
+                {formatNumber(donorCount)}
+              </span>{' '}
+              donors
+            </span>
+            {goal > 0 ? <span aria-hidden="true">·</span> : null}
+          </>
+        ) : null}
+        {goal > 0 ? <span data-numeric="">{percent}% complete</span> : null}
+      </p>
     </div>
   );
 }
 
-/** "Secure & safe payment" and the accepted methods, set in type. */
+/**
+ * One quiet line under the Donate button (2026-12-02, "Clean and focused"),
+ * and the accepted methods in their own colours (the owner kept them colourful
+ * the same day: "it should be look like same clourful").
+ */
 export function PaymentAssurance() {
   return (
     <>
-      <p className="text-body-sm text-foreground/85 mt-2 flex items-center justify-center gap-1.5 font-medium">
-        <Lock className="text-foreground size-4 fill-current" aria-hidden="true" />
-        Secure &amp; safe payment
+      <p className="text-caption text-muted-foreground mt-3 flex items-center justify-center gap-1.5 font-medium">
+        <Lock className="size-3.5" aria-hidden="true" />
+        Secure payment via Razorpay
       </p>
-      <PaymentLogos className="mt-1.5" />
+      <PaymentLogos className="mt-2" />
     </>
-  );
-}
-
-/**
- * Share campaign — an outlined pill under the payment methods.
- *
- * Uses the platform share sheet where there is one, which on a phone is the
- * only share anybody wants — it offers WhatsApp, which is how this link will
- * actually travel. Falls back to copying the URL.
- */
-export function ShareButton() {
-  const share = async () => {
-    const url = window.location.href;
-    const title = document.title;
-
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title, url });
-        return;
-      } catch {
-        // Dismissing the sheet rejects. That is not an error worth reporting.
-        return;
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.copied('Campaign link copied');
-    } catch {
-      // Clipboard blocked: show the link so it can be copied by hand.
-      toast.info('Copy this link to share the campaign', { description: url });
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={share}
-      className="border-border bg-surface text-body-sm hover:bg-muted focus-visible:outline-ring inline-flex h-9 items-center gap-2 rounded-full border px-5 font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-    >
-      <Share2 className="size-4" aria-hidden="true" />
-      Share campaign
-    </button>
   );
 }
