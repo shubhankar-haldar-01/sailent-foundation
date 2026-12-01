@@ -63,20 +63,16 @@ export interface NavEntry extends NavItem {
 
 export const primaryNav: NavEntry[] = [
   /*
-    HOME IS LISTED, even though the logo already goes there.
-
-    The wordmark is a link home and always has been, which is why this slot was
-    empty — but it is a convention people know rather than one they are told,
-    and the approved design spells it out. With Team (2026-11-22) the bar has
-    eight items, one past the seven this comment used to set; the header's
-    1024–1279px tightening keeps them on one line.
+    NO "HOME" ITEM, AND THIS ORDER (owner, 2026-11-29: "remove the home button
+    from the navbar and then re arrange the button campaigns, programs, team,
+    stories, events, about"; then "about should be in last"). The logo is the
+    link home, as it always was. Blog, which the request did not name, stays,
+    before About.
   */
-  { label: 'Home', href: '/' },
-  { label: 'About', href: '/about' },
+  { label: 'Campaigns', href: '/campaigns' },
+  { label: 'Programs', href: '/programs' },
   // Team (owner, 2026-11-22): its own top-level link to /team.
   { label: 'Team', href: '/team' },
-  { label: 'Programs', href: '/programs' },
-  { label: 'Campaigns', href: '/campaigns' },
   /*
     No "Impact" item: removed from navigation and routes at the client's request.
   */
@@ -93,10 +89,15 @@ export const primaryNav: NavEntry[] = [
     Information column links to it.
   */
   { label: 'Blog', href: '/blog' },
+  { label: 'About', href: '/about' },
 ];
 
-/** The single primary call to action. Present at every breakpoint. */
-export const primaryCta: NavItem = { label: 'Donate now', href: '/donate' };
+/**
+ * The single primary call to action. Present at every breakpoint. To the
+ * campaigns: a gift starts from a campaign's own page (owner, 2026-11-29: the
+ * /donate page removed, "kindly remove the donate page i dont want it").
+ */
+export const primaryCta: NavItem = { label: 'Donate now', href: '/campaigns' };
 
 /**
  * Footer navigation — two short link columns, plus the contact block the
@@ -129,8 +130,14 @@ export const footerNav: NavGroup[] = [
     label: 'Information',
     items: [
       { label: 'About us', href: '/about' },
-      { label: 'FAQ', href: '/faq' },
+      // Owner, 2026-12-01: "add blogs button link here make sure the order should
+      // after about page". Labelled as in the header's navigation.
+      { label: 'Blog', href: '/blog' },
+      // No "FAQ": the page was removed (owner, 2026-12-01; AGENTS.md §11 item 42).
       { label: 'Contact us', href: '/contact' },
+      // Owner, 2026-12-01: "in footer here add that privacy policy page link".
+      // It is also in the legal row under the footer (`legalNav`), as before.
+      { label: 'Privacy policy', href: '/privacy-policy' },
     ],
   },
 ];

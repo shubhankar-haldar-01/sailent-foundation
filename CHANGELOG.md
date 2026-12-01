@@ -10,6 +10,258 @@ Newest first.
 
 ---
 
+## 2026-12-01 — Privacy policy and terms: no "Last updated" date (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The "Last updated 1 December 2026" line removed from both pages' intro card; `LegalCardsPage` no longer takes `updated` | Owner, 2026-12-01, with a screenshot of the line: "remove this from both page" | Each intro card is the page name, the heading and one sentence. The plain template (Donation policy) keeps its date |
+
+Open: privacy policy §11 and terms §12 still say an update will carry "a revised 'Last updated' date"; both texts are approved, so the owner was asked before changing them. Page tests 15/15; tsc, eslint and Prettier clean; axe clean.
+
+## 2026-12-01 — Privacy policy and terms: cards a fifth wider (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `LegalCardsPage` at most 53rem wide: the intro and section cards are 768px on a laptop, against 640px | Owner, 2026-12-01: "the privacy policy and term of use page card width 20 percent more" | Both pages; phones and tablets unchanged (full width). Lines of text are longer |
+
+Measured at 1440, 1024, 768 and 390px: 768 / 768 / 720 / 358px, no sideways scroll. Page tests 15/15; tsc and Prettier clean; axe clean.
+
+## 2026-12-01 — Footer: "Blog" in the Information column (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `footerNav` (`lib/site-config.ts`): Information is About us, Blog, Contact us, Privacy policy | Owner, 2026-12-01, with a screenshot of the column: "add blogs button link here make sure the order should after about page" | Desktop and phone footers. Labelled "Blog", as in the header's navigation |
+
+tsc, eslint and Prettier clean; seen at 390 and 1440px. AGENTS.md §11 item 13 amended.
+
+## 2026-12-01 — Terms of use approved; draft notice removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/terms` shows no "Draft" notice (`LegalCardsPage`'s `approved`) | Owner, 2026-12-01, with a screenshot of the notice on the terms: "remove this" | Recorded as the owner's approval of the terms text (AGENTS.md §11 item 44). The Donation policy keeps its notice |
+
+The terms' tests 6/6 (one now checks there is no draft notice); tsc, eslint and Prettier clean.
+
+## 2026-12-01 — Terms of use rewritten to the owner's structure, in the privacy policy's design (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/terms` follows terms the owner supplied from a peer NGO: an intro card and fourteen numbered sections, each in its own card (`LegalCardsPage`) | Owner, 2026-12-01: "i want it also kindly tweak the content it should align with our website … the design should be like privacy policy page" | Replaces the six-section draft of 2026-09-19, whose event-waitlist promise was false |
+| The wording is this site's, checked against the code | Terms state what this platform does | Out: other NGOs and NGO partners, campaign submissions, volunteers, suggested amounts, WhatsApp, logistics, analytics, the source organisation's name and contacts |
+| "Your 80G certificate" → "Your 80G claim"; the receipt is not an 80G certificate; Form 10BE follows the annual Form 10BD filing | AGENTS.md §10; matches the Donation policy | No tax-exempt claim, no tax advice |
+| §7 Refunds and failed payments: the owner's own terms, plus "If you pay for an event and we cannot give you a place, we refund that payment" | §10's "no refund terms until the owner provides them" is met; the paid-event refund is what the platform does (item 35) | Refunds are still made by staff in the Razorpay dashboard |
+| `WriteToUs` in `legal-page.tsx`: the "write to … at … or use the contact page" line, shared by the privacy policy and the terms | One source for who to write to (Admin → Settings) | The privacy policy's text is unchanged (9/9) |
+
+Still marked "Draft" until the owner approves it. New `terms/__tests__/page.test.tsx` 6/6; web 1132/1132 (133 files); tsc, eslint and Prettier clean; axe on `/terms`, `/privacy-policy` and `/donation-policy`: no violations; seen at 390 and 1440px. No isolated Playwright run for this content change. AGENTS.md §10 (refund rule) and §11 item 44; SECURITY.md (Razorpay refund page); `DESIGN.md`.
+
+## 2026-12-01 — Sign-in and sign-up: no logo; a designed welcome (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The round logo mark removed from both pages; "Welcome to" small and grey, "Sailent Foundation" large and bold (two lines from 1024px), the tagline as three soft green pills with dots (`AuthWelcome` in `auth-shell.tsx`) | Owner, 2026-12-01: "remove the logo from the both page design this text"; chose "Big heading + 3 pills" | Reverses the logo added that morning. Both pages still fit one laptop screen; on phones the welcome is shorter, so sign-up fits a 390×844 screen in production with room to spare |
+
+Web 1126/1126; tsc, eslint and Prettier clean; axe on `/sign-in` and `/sign-up`: no violations; seen at 390 and 1440px and in dark mode. No isolated Playwright run for this change (the fit checks were re-measured on the dev server).
+
+## 2026-12-01 — Sign-in and sign-up fit one screen (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| From 1024px the welcome (logo mark, "Welcome to Sailent Foundation", tagline) stands beside the card; below that it stays above it, smaller (`auth-shell.tsx`) | Owner, 2026-12-01: "both login and signup screen should be in same screen dont need to scroll" | Stacked, sign-up was 981px tall; it is now about 500px. Named before acting: AGENTS.md §11 item 27 had the welcome above the card |
+| Tighter spacing: 44px fields (were 48px), a 22px heading, smaller gaps and paddings (sign-in and sign-up forms and pages) | Same | — |
+| Sign-up's code step folds the three details into one line, "Code sent to …" with "Change details?" | Same | The step is no taller than the first |
+| The privacy line inside the sign-up card removed | Same; the site footer links the policy | — |
+| E2E: `/sign-in` and `/sign-up` each "fit a 1280×720 window at both steps, without scrolling" (`dashboard.spec.ts`, desktop) | So it stays true | — |
+
+Measured on the dev server, with the development banner: both pages, both steps, fit 1280×720, 1366×657 and 1440×789; sign-up at 1024×640 is 15px over only because of the banner. Phones: sign-in fits every size checked in production; sign-up fits 390×844 in production and scrolls a little on smaller phones. Web 1126/1126; typecheck, lint and Prettier clean. E2E (isolated copy): `dashboard.spec.ts` signed out, four projects, 50 passed and 6 skipped (the fit checks run on desktop only); signed in, desktop, 13/13.
+
+**Local data repaired the same day.** The full API test run at about 12:26 IST had left test values in the local `sailent_dev` organisation settings (contact, social links, registration details). They were written back from the audit log's values of just before that run (the PAN from the owner's own About page) and the site showed them again within its five-minute cache. See `DEVELOPMENT_STATUS.md` §5.
+
+## 2026-12-01 — Sign-up form (name, email, phone); the logo on sign-in and sign-up (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/sign-up` is a real form: Full name, Email address, Phone number, then a 6-digit emailed code (`components/auth/sign-up-form.tsx`, steps "Details" then "OTP") | Owner, 2026-12-01: "complete the sign up page with field name, email , phone"; chose "Email code first" | Replaces the page that explained there was no separate sign-up (2026-10-08). No password |
+| API: `POST /auth/donor/signup/request` and `POST /auth/donor/signup/verify` (`AuthService.requestSignUpCode`, `verifySignUp`; schemas in `auth.dto.ts`) | The account is opened only once the code proves the mailbox | Purpose `donor_signup`; the sign-in code's limits and protections; `source = 'signup'`. No migration |
+| An address that already has an account gets the same answer and a sign-in code, and is signed in with its record unchanged | Owner chose "Same screen, sign in": the form does not reveal who is a donor | — |
+| A new address gets fixed email wording with no name (worker: `purpose: 'sign_up'`, subject "Your Sailent Foundation sign-up code", send-log label "Sign-up code") | Nothing a visitor types reaches an inbox that has not been confirmed | — |
+| Sign-in's code check moved into `consumeDonorCode`, shared with sign-up | One implementation of the attempt limit and single use | Sign-in behaves as before (auth 19/19, account security 35/35) |
+| The logo mark on a 64px white disc above "Welcome to Sailent Foundation" on sign-in and sign-up (`auth-shell.tsx`) | Owner: "Welcome to Sailent Foundation redesigned with logo"; chose "Logo mark on top" | Reverses the 2026-11-23 "no logo block" (AGENTS.md §11 item 27) |
+| Sign-in: "If … has an account, a 6-digit code is on its way" (was "matches a donation"); "Enter the email address of your account" | Accounts now come from sign-up as well as donations and event registrations | — |
+| Privacy policy, "Your account": "an account is opened when you sign up with your name, email address and mobile number, or with your first donation or event registration" | Approved by the owner the same day | Still approved; no draft notice |
+
+Tests: API `signup.spec.ts` 10/10 (new), `auth.spec.ts` 19/19, `account-security.spec.ts` 35/35; worker 103/103 (one new: the sign-up email); web 1126/1126 (132 files; new `sign-up-form.test.tsx` 4/4, privacy policy 9/9); typecheck and lint across the repository 15/15 each; Prettier clean. E2E (isolated copy, fresh build): `dashboard.spec.ts` signed out, four projects, 48/48 (a new end-to-end sign-up that lands signed in on the dashboard, and an accessibility check of `/sign-up`); signed in, desktop, 13/13. axe on `/sign-in` and `/sign-up`: no violations. Seen at 390 and 1440px and in dark mode.
+
+## 2026-12-01 — Privacy policy approved; draft notice removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The privacy policy shows no "Draft" notice (`LegalCardsPage`'s new `approved` option, set on `/privacy-policy`) | Owner, 2026-12-01, with a screenshot of the notice: "remove this approve the privacy policy content" | The section cards follow the intro card. Terms of use and Donation policy keep their notice (not approved) |
+
+The policy's tests 9/9 (one new: no draft notice); web 1122/1122; tsc, eslint and Prettier clean; axe: no violations. AGENTS.md §11 item 43 and the `SECURITY.md` checklist record the approval.
+
+## 2026-12-01 — Privacy policy: two lines removed; no underline on its links (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Section 1's "Past volunteer applications" and section 4's "Hosting, database, file-storage and error-monitoring providers" removed | Owner, 2026-12-01: "remove this" | The records and the providers remain; the policy no longer names them |
+| The policy's links ("contact page", and the email when one is entered) are brand green and semibold with no underline at rest; underlined under the pointer (`LEGAL_LINK`) | Owner: "remove the under line of contact page" | Semibold keeps them from being marked by colour alone |
+
+The policy's tests 8/8 (they now check both removals and the link's style); web 1121/1121; tsc, eslint and Prettier clean; axe on `/privacy-policy`: no violations.
+
+## 2026-12-01 — Privacy policy: a shorter intro card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The intro card is a badge row ("Privacy policy", "Last updated 1 December 2026"), a one-line h1 "We collect only what we need.", and one sentence | Owner, 2026-12-01, with a screenshot of the card: "kindly fix this design and the content is to much" | The card is about 225px tall at 1440px, against about 425px; the four-line heading, "Here is exactly how it works." and the separate name line are gone. What the long heading listed is in sections 1 and 2 |
+| The badge names the page (it said "Privacy-first giving"); the date sits beside it | One name for the page, said once | `LegalCardsPage` no longer takes a `badge`; `intro` is one sentence |
+
+The policy's tests 8/8; web 1121/1121; tsc, eslint and Prettier clean; axe: no violations; seen at 320, 390, 768 and 1440px. AGENTS.md §11 item 43 and `DESIGN.md` amended.
+
+## 2026-12-01 — Privacy policy: the owner's card design (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/privacy-policy` uses a new `LegalCardsPage` layout: an intro card (badge "Privacy-first giving", the promise as the h1, two sentences, "Privacy policy · Last updated"), the draft notice, then each of the eleven sections in its own card with a brand-green heading | Owner, 2026-12-01, with a reference image: "like this design" | Replaces the single card of the same day. No grey hero band on this page |
+| The reference adapted: green for its purple and amber, sentence case for its Title Case, Inter, no grid or wash, no resting shadow; lists indented without bullets as in the reference | The site's brand and rules (`DESIGN.md`) | The wording is unchanged (AGENTS.md §11 item 43): still no 80G certificate promise, no refund terms |
+| `LegalPage` (Terms, Donation policy) unchanged in look; its `card` option removed (unused); the draft notice and section rendering shared by both layouts | One template, two layouts | — |
+
+Web 1121/1121 (131 files; the policy's tests now check the intro card and the eleven section cards, 8/8); tsc, eslint and Prettier clean; axe on `/privacy-policy`, `/terms` and `/donation-policy`: no violations; seen at 390, 768 and 1440px and in dark mode. No isolated Playwright run.
+
+## 2026-12-01 — Privacy policy: the content in a card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The policy's "Last updated" line and its eleven sections sit in one standard card; the draft notice stays above it (`LegalPage`'s new `card` option, on for `/privacy-policy`) | Owner, 2026-12-01: "in privacy policy page content wrap in card" | Surface white, hairline, 16px corners, no shadow; 24px padding on a phone, 40px from 1024px. Terms and Donation policy are unchanged (no card) |
+
+Web 1120/1120 (131 files; one new test for the card); tsc, eslint and Prettier clean; axe on `/privacy-policy` and `/terms`: no violations; seen at 390, 768 and 1440px and in dark mode.
+
+## 2026-12-01 — Footer: "Privacy policy" in the Information column (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `footerNav` (`lib/site-config.ts`): Information is About us, Contact us, Privacy policy | Owner, 2026-12-01, with a screenshot of the column: "in footer here add that privacy policy page link" | Desktop and phone footers. The legal row under the footer still lists Privacy policy, Terms of use and Donation policy, so the link appears twice in the footer |
+
+tsc, eslint and Prettier clean; seen on the dev server at 390 and 1440px. AGENTS.md §11 item 13 amended.
+
+## 2026-12-01 — The privacy policy rewritten to the owner's structure (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/privacy-policy` follows a policy the owner supplied from a peer NGO: an opening promise and eleven numbered sections | Owner, 2026-12-01: "this is the content a ngo use i want use that kindly tweak the contetnt if needed then keep it in privacy policy page" | Replaces the eight-section draft of 2026-09-19 |
+| The wording is this site's, each statement checked against the code | A privacy policy states what this platform does | Out: other NGOs' campaign requests, a platform support amount, SMS and WhatsApp, logistics, analytics and marketing cookies. In: emailed sign-in codes, event passes, the contact form's mobile number, the newsletter, profile photographs, past volunteer applications |
+| "send your 80G certificate" → "record your 80G claim"; no refund wording | AGENTS.md §10: a receipt is not an 80G certificate; no refund terms on the site | — |
+| No retention period stated | The old page's eight years, three years, fourteen months and thirty days were never the organisation's | Decide them before launch |
+| "Cookies and analytics" says there are none beyond sign-in and the saved theme | The old page said analytics load after consent; no analytics exist | Closes `DEVELOPMENT_STATUS.md` §9 #25 |
+| Who to write to: the email in Admin → Settings, else the contact page | Never a demo or another organisation's address | Locally no email is entered, so it points to the contact page |
+| `LegalPage`: labelled list items, rich paragraphs, paragraphs after a list | The policy's "Donor details: …" lines and its email link | Terms and Donation policy unchanged |
+
+Still marked "Draft": the organisation approves the final wording, with legal advice. New `privacy-policy/__tests__/page.test.tsx` 6/6; web 1119/1119 (131 files); tsc, eslint and Prettier clean; axe on the dev server: no violations.
+
+## 2026-12-01 — The FAQ page removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/faq` removed: `app/(public)/faq/page.tsx` and its loader `lib/content/faqs.ts` deleted | Owner, 2026-12-01: "dont want that faq page remove"; chose "Public page only" | `/faq` redirects permanently to `/contact` (`next.config.ts`); out of the sitemap |
+| The footer's "FAQ" link removed (`lib/site-config.ts`; desktop and phone footers) | It opened the removed page | Information is About us and Contact us |
+| "View all FAQs" removed from a campaign's FAQ heading (`campaign-faqs.tsx`) | Same | A campaign's own FAQs stay on its page |
+| Admin → FAQs kept, with a notice that its questions are not shown on the website; its wording no longer mentions `/faq` | The owner kept the screen; staff must not expect an answer written there to appear | The `faqs` table, the API (`GET /faqs`, `admin/faqs`) and the `faq.*` permissions are unchanged |
+| E2E: `/faq` opens the contact page and no page links to it (`admin-cms.spec.ts`); the FAQ entries removed from the sweeps in `journeys.spec.ts`; the FAQ category test removed from `anchors.spec.ts` | Tests of a page that no longer exists | — |
+
+Web 1113/1113 (130 files); tsc, eslint and Prettier clean. On the dev server: `GET /faq` → 308 `/contact`; no link to `/faq` on `/`, `/contact`, `/campaigns`, `/about` or a campaign page; the sitemap does not list it; a campaign page still has its own FAQ section. E2E (isolated copy, fresh build): `admin-cms.spec.ts` desktop 11 passed, 2 failed (both new FAQ tests pass; the two failures are the known admin-wording ones); `journeys.spec.ts` quality, accessibility, contact and the h1/title sweeps on all four projects 72 passed, 12 failed (all twelve are the white-on-orange Donate button's contrast, 3.17:1, on `/`, a campaign and a story — the owner's recorded exception; `/contact` has no violation); `anchors.spec.ts` 6 passed, 1 skipped, 1 failed then passed on re-run; `campaign.spec.ts` and `shell.spec.ts` desktop 26 passed, 7 failed (three contrast checks; "Staff sign-in", known; three campaign tests that look for "Other ways to support" in the donation card, which this change does not touch).
+
+## 2026-12-01 — Contact page: no underline on the email and phone number (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The email and the phone number in the details card are brand green and semibold with no underline at rest; it appears under the pointer (`VALUE_LINK` in `app/(public)/contact/page.tsx`) | Owner, 2026-12-01: "remove the underline from the email and mobile" | They stand alone in their labelled panels, so links inside running text keep their underline (`DESIGN.md`, Underlined Link Rule) |
+
+The same WCAG checks the e2e suite runs (axe, wcag2a/2aa/21a/21aa), run against the dev server at 1280, 390 and 320px: no violations. eslint and Prettier clean. The isolated Playwright run was not repeated for this one-class change.
+
+## 2026-12-01 — Contact form asks for a phone number; migration `0042`; narrower cards, no FAQ line (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The contact form has a required **Phone number** where it had the "What is this about?" menu (`contact-form.tsx`) | Owner, 2026-12-01: "add Phone Number * instead of this"; chose "Indian mobile" | An Indian mobile, with or without +91 or a leading 0 (the shared `phoneSchema`), checked in the browser and by the API |
+| Migration **`0042_contact_message_phone`**: `contact_messages.phone varchar(10)`, nullable, CHECK `^[6-9][0-9]{9}$`; journal entry; `schema/communications.ts` | The number has to be stored | Written by hand (AGENTS.md §5). Applied to local `sailent_dev` and, by `db:prepare-e2e`, `sailent_e2e`. **Not applied to production** (`DEPLOYMENT.md` §6b) |
+| `contactSubmissionSchema` requires `phone`; `submitContact` stores the ten digits; the web action sends it | Same | A message without a phone number, or with one that is not an Indian mobile, is a 422 and nothing is stored |
+| The staff notification email shows "Phone:"; Admin → Messages shows it as a `tel:` link | Staff can ring back | Messages received before today have no number and show none |
+| New messages are filed as "General question" | The form no longer offers a subject | The `subject` column and older messages are unchanged |
+| "We use your name, email and phone number only to reply to this message." | The line must say what is collected | — |
+| The line "Looking for something specific? See the frequently asked questions." removed from the details card | Owner: "remove this" | The card ends with "Follow the work" |
+| The two cards together take 80% of the page width from 1024px, centred, never under 52rem | Owner: "20 percent less width of both card" | 1088px against 1360px at 1440px wide; the full 20% from about 1120px wide |
+
+Tests: validation 350/350 (the schema's new phone cases); API `cms-communications.spec.ts` 45/45 (three new: no phone or a bad one is refused and nothing stored, the database refuses a malformed number, staff see the number); worker 102/102 (the email carries the number, and leaves the line out of an older message); web 1113/1113. Typecheck and lint clean across the repository (15/15 tasks each); Prettier clean. E2E (isolated copy, fresh build, `db:prepare-e2e`): `journeys.spec.ts -g contact` 12/12 on all four projects; the one-h1 and unique-title sweeps 2/2; `admin-cms.spec.ts` on desktop 10 passed, 2 failed — the contact form test passes (phone typed, stored, shown to staff), and the two failures are the known ones against changed admin wording (`DEVELOPMENT_STATUS.md` §9 row 38), not from this change. `database.spec.ts` 30/31 locally: "leaves the statutory registration numbers unset" fails because the local `sailent_dev` holds registration details the owner entered in Admin → Settings.
+
+**Open, for the owner:** apply `0042` to production before deploying; the privacy policy does not yet say what the contact form collects.
+
+## 2026-12-01 — Contact page: a stronger heading, shorter cards, lifted (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The heading is one two-tone line at the large display size: "Get in touch." in ink, "We're here to help." in the brand green; under it "For donations, receipts, partnerships or documents. We answer within three working days." | Owner, 2026-12-01, on seeing the reference layout: "the header text design … should be more something" | Up to 60px (48px before); two lines on a phone |
+| Both cards about a fifth shorter: tighter panels, a detail and its note on one line where there is room, the address on one line, 44px fields (48px before), a three-line message box that still grows | "the crads height make 20 percent less in height" | 606px against 760px at 1440px wide; 715px against about 870px at 1024px |
+| Both cards carry the elevated shadow at rest (`Card variant="elevated"`) and start 25px higher | "make the card more upfront" | This page's own exception to the Only-What-Floats Rule, as on the sign-in card |
+
+At 1440px the heading and both cards now end at about 910px (1090px before). Web 1112/1112 (130 files), tsc, eslint and Prettier clean. E2E (isolated copy, fresh build): `journeys.spec.ts -g contact` 12/12 on all four projects (layout, no horizontal scroll, axe); the one-h1 and unique-title sweeps 2/2 and the `admin-cms.spec.ts` contact-form test 1/1 on desktop. Checked by eye at 320, 390, 768, 1024, 1280 and 1440px and in dark mode.
+
+## 2026-12-01 — The contact page in the owner's reference layout (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/contact` rebuilt to a reference image: a centred heading, then a details card beside the form card, both one height (`app/(public)/contact/page.tsx`) | Owner, 2026-12-01, with a screenshot of a peer's contact page: "i want of the contatc page design layout like this" | Replaces the "Split" layout of 2026-11-30 and the two-card variant below |
+| Details card: the foundation's name with the logo mark in a soft panel; each detail (Registered office, Phone, Email, Response time) in its own panel with a round green-tint icon; "Follow the work" in a soft panel with round social buttons; one line to the FAQ | The reference's left card | Panels inside a card and icon discs are this page's own exception (AGENTS.md §11 item 41) |
+| Form card (`contact-form.tsx`): "Send a message" badge, "Tell us how we can help", the privacy line; 48px fields with leading icons; email and subject side by side; a donor note panel; full-width "Send message →" | The reference's right card | Fields, checks and `submitContactMessage` unchanged |
+| The site's brand kept: green where the reference is purple and amber, Inter, sentence case, hairline cards, no glow or shadow | As the owner's earlier references were adapted (items 30, 32) | No orange on the page |
+| Not taken: the reference's "Phone number" field and LinkedIn button | The form and API hold no phone number (a schema decision); LinkedIn was removed site-wide (item 13) | — |
+| The inside pages' badge moved to `components/sections/hero-eyebrow.tsx` (`HeroEyebrow`); `interior-hero.tsx` imports it | The client form needs the badge without importing the hero | The heroes render the same (`interior-hero.test.tsx` 10/10) |
+| The old lead is split: "We answer within three working days." under the heading, the donation-reference sentence in the form's note | The reference's note panel | Headings "Send us a message" and "Where to find us" are gone |
+
+Web 1112/1112 (130 files), tsc, eslint and Prettier clean. E2E (isolated copy, fresh build): `journeys.spec.ts -g contact` 12/12 on all four projects (layout, no horizontal scroll, axe); `admin-cms.spec.ts` contact-form test 1/1; About, Events and programme page checks 6/6 on desktop. Checked by eye at 320, 390, 768, 1024, 1280 and 1440px, in dark mode, with field errors and after sending. The logo mark's file has a white ground, so its disc is white in both themes.
+
+## 2026-12-01 — Contact page: the heading and details in a card too (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| From 1024px the heading and the organisation's details share one card, matching the form's card (`app/(public)/contact/page.tsx`) | Owner, 2026-12-01, with a screenshot of the left column: "kindly add these into card also" | Two standard cards side by side, 24px apart (32px from 1280px), the same height |
+| Below 1024px the heading stays on the page and the details are a card of their own under the form | The page's order (heading, form, details) is kept for reading and tabbing | — |
+| The details' rows set label beside value by the card's width (a container query), not the screen's | The left card is too narrow for both at 1024px | Label over value on a phone and at 1024px |
+
+Web 1112/1112, tsc, eslint and Prettier clean. Checked by eye at 320, 390, 768, 1024, 1280 and 1440px and in dark mode; the two halves of the left card meet with no gap, and both cards share their top and bottom edges at 1024, 1280 and 1440px. E2E: see `DEVELOPMENT_STATUS.md` §2.
+
+## 2026-11-30 — The contact page redesigned: "Split" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/contact` is the heading and the organisation's details beside the message form (`app/(public)/contact/page.tsx`) | Owner, 2026-11-30: "make the contact page modern and elegant … align with the website design"; chose "Split" from three layouts | The form is on the first screen from 1024px; on a phone the order is heading, form, details (the form used to come last, after about 1,300px) |
+| The inside pages' badge and heading (`HeroEyebrow`, exported from `interior-hero.tsx`) replace the tinted `PageHero` band | The page now reads like About, Programs, Events and Stories (AGENTS.md §11 items 25, 38) | No tinted band, colour wash, icon tiles or shadow at rest |
+| The details are a ruled list (Email, Phone and hours, Registered office, Response time), then "Follow the work" as 44px social circles and one line to the FAQ | They were a loose icon list, a sunken card and text links | The address is two lines; email and phone have a 44px tap area |
+| The drawn "Illustrative map" removed | Owner chose "Remove it": it was a picture standing in for a map | No `MediaFrame` on the page |
+| `contact-form.tsx`: name and email side by side when the card is at least 32rem wide; the shared destructive `Alert` for a refusal; the shared loading button; "Message sent" as a titled status; the card takes the left column's height | Part of the redesign | Fields, checks, wording and the server action are unchanged |
+| New `components/forms/__tests__/contact-form.test.tsx` (4) and an e2e test in `journeys.spec.ts` ("contact puts the form first…") | The form had no unit test | — |
+
+Web 1112/1112 (130 files), tsc, eslint and Prettier clean. E2E (isolated copy, fresh build): `journeys.spec.ts -g contact` 12/12 on all four projects (layout, no horizontal scroll, axe); `admin-cms.spec.ts` "the contact form stores the message and staff can find it" 1/1. Checked by eye at 320, 390, 768, 1024 and 1440px, in dark mode, with errors and with keyboard focus. AGENTS.md §11 item 41 and `apps/web/DESIGN.md` ("Contact page") record the design.
+
+## 2026-11-30 — About page: no PAN, 12A, 80G or CSR-1 numbers (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The About page's "Check us before you give" list no longer shows the PAN, Section 12A, Section 80G or CSR-1 registration | Owner, 2026-11-30: "remove these from everywhere of public pages", with a screenshot of the four rows | The list is the registered name, type, registration number, date of registration and office |
+| Kept, by the owner's choice the same day | The donor's receipt screen after paying and the receipt PDF still print the PAN, 80G, 12A and registration numbers (AGENTS.md §11 items 15, 16; a donor needs them for an 80G claim); the About hero's "12A registration · 80G registration" facts and the event pass's "Section 12A & 80G Registered NGO" name the registrations without numbers | — |
+| Admin → Settings' "Statutory registration" note says where each number now appears | It said the About page showed them | — |
+| `e2e/journeys.spec.ts` "about carries the identifiers…" now checks that the four rows are absent and "Registered name" is shown | It required the 12A and 80G rows | — |
+
+The numbers stay in Admin → Settings and in `GET /settings/public`, which checkout's 80G offer and the receipt screen read; only the About page stopped showing them. E2E `journeys.spec.ts -g about` 16/16 on all four projects (isolated copy). Web 1108/1108, tsc, eslint and Prettier clean. The served `/about` contains none of the four labels or their values.
+
+## 2026-11-30 — No LinkedIn link anywhere on the site (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `toOrganisation` (`apps/web/src/lib/content/organisation.ts`) leaves LinkedIn out of the organisation's social links, whatever Admin → Settings holds | Owner, 2026-11-30: "remove the linkedin icon link button", then chose "Everywhere on the site" | No LinkedIn in the desktop footer, the phone footer, the header's phone menu, the contact page's "Follow the work" list or the structured data's social profiles. The saved setting is not changed. |
+| LinkedIn removed from the development demo links (`lib/demo-org.ts`) | The demo should match the approved footer | The footer shows Facebook, Instagram, YouTube |
+| Three tests in `lib/__tests__/organisation.test.ts` | A saved LinkedIn link, the demo links, and LinkedIn as the only saved link (empty, with no demo fallback) | — |
+
+Web 1108/1108, tsc, eslint and Prettier clean. The served home, contact and about pages contain no "linkedin". The footer was checked at 390, 768, 1024 and 1440px.
+
 ## 2026-11-21 — Visual polish Phase 5: quality bar
 
 | Change | Reason | Impact |

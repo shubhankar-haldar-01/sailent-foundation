@@ -57,8 +57,6 @@ const STATIC_ROUTES = [
   '/blog',
   '/events',
   '/contact',
-  '/faq',
-  '/donate',
   '/privacy-policy',
   '/terms',
   '/donation-policy',

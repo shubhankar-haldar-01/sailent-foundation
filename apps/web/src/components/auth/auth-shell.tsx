@@ -9,16 +9,29 @@ import { siteConfig } from '@/lib/site-config';
  * two-step card from three layouts).
  *
  * ══════════════════════════════════════════════════════════════════════════
- * ONE CALM COLUMN, NO PICTURES. The welcome line and the tagline — the two
- * things the owner kept from the old welcome panel — sit above a single card;
- * the card holds the task, and a line under it offers the other page. The
- * photograph, the leaves and the waves are gone (no photo or illustration, at
- * the owner's word), and with them the logo block: the header already carries
- * the logo.
+ * NO PICTURES. The welcome line and the tagline — the two things the owner
+ * kept from the old welcome panel — and a single card; the card holds the
+ * task, and a line under it offers the other page. The photograph, the
+ * leaves and the waves are gone (no photo or illustration, at the owner's
+ * word).
  *
- * The welcome is part of the display heading, in two tones, rather than a
- * small label above it: "Welcome to" in the muted ink, "Sailent Foundation"
- * in the foreground, one phrase read as one.
+ * NO LOGO, A DESIGNED WELCOME (owner, 2026-12-01, later the same day:
+ * "remove the logo from the both page design this text"; chose "Big heading
+ * + 3 pills"). The round mark added that morning is gone (the header carries
+ * the logo). "Welcome to" is small and grey, "Sailent Foundation" large and
+ * bold — two lines from `lg` — and the tagline is three soft green pills,
+ * each led by a dot: the system's shape for tags.
+ *
+ * ONE SCREEN, NO SCROLLING (owner, 2026-12-01: "both login and signup screen
+ * should be in same screen dont need to scroll"). Stacked, sign-up's three
+ * fields could not fit a laptop window under the site header, so from `lg`
+ * the welcome stands BESIDE the card instead of above it, both centred on
+ * one line; on a phone it is the centred column it was, smaller. Every gap
+ * is sized so that both pages, at both steps, end inside a 1280×720 window
+ * (`apps/web/e2e/dashboard.spec.ts` measures it).
+ *
+ * The welcome is one phrase read as one, in two tones: "Welcome to" in the
+ * muted ink, "Sailent Foundation" in the foreground.
  * ══════════════════════════════════════════════════════════════════════════
  */
 export function AuthShell({
@@ -30,15 +43,19 @@ export function AuthShell({
   footer?: React.ReactNode;
 }) {
   return (
-    <PageShell className="py-10 sm:py-12 lg:py-14">
-      <div className="mx-auto w-full max-w-[28.75rem]">
+    <PageShell className="py-4 sm:py-5 lg:py-4">
+      <div className="mx-auto grid w-full max-w-[28.75rem] gap-5 lg:max-w-[62rem] lg:grid-cols-[minmax(0,1fr)_28.75rem] lg:items-center lg:gap-16">
         <AuthWelcome />
-        <div className="border-border/70 bg-surface shadow-elevated mt-8 rounded-2xl border px-6 py-7 sm:px-10 sm:pb-9 sm:pt-8">
-          {children}
+        <div>
+          <div className="border-border/70 bg-surface shadow-elevated rounded-2xl border px-5 py-5 sm:px-8">
+            {children}
+          </div>
+          {footer ? (
+            <div className="text-muted-foreground mt-2.5 text-center text-[0.9375rem]">
+              {footer}
+            </div>
+          ) : null}
         </div>
-        {footer ? (
-          <div className="text-muted-foreground mt-6 text-center text-[0.9375rem]">{footer}</div>
-        ) : null}
       </div>
     </PageShell>
   );
@@ -46,25 +63,32 @@ export function AuthShell({
 
 function AuthWelcome() {
   const words = siteConfig.tagline.split('•').map((word) => word.trim());
+  const [first, ...rest] = siteConfig.name.split(' ');
 
   return (
-    <div className="text-center">
-      <p className="text-[clamp(1.875rem,1.5rem+1.25vw,2.375rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-        <span className="text-muted-foreground block font-normal">Welcome to</span>
-        <span className="text-foreground block">{siteConfig.name}</span>
+    <div className="text-center lg:text-left">
+      <p className="tracking-[-0.03em]">
+        <span className="text-muted-foreground block text-[1.0625rem] font-normal tracking-normal lg:text-[1.375rem]">
+          Welcome to
+        </span>
+        {/* One line on a phone; from `lg` the two words stand one above the other. */}
+        <span className="text-foreground mt-1 block text-[clamp(1.875rem,1.4rem+1.6vw,2.25rem)] font-bold leading-[1.05] lg:mt-2 lg:text-[3.5rem]">
+          <span className="lg:block">{first}</span>{' '}
+          <span className="lg:block">{rest.join(' ')}</span>
+        </span>
       </p>
-      <p className="text-muted-foreground mt-3 flex flex-wrap items-center justify-center gap-x-2 text-[0.9375rem]">
-        {words.map((word, index) => (
-          <React.Fragment key={word}>
-            {index > 0 ? (
-              <span aria-hidden="true" className="text-primary">
-                •
-              </span>
-            ) : null}
-            <span>{word}</span>
-          </React.Fragment>
+      {/* The tagline as three soft pills, each led by a green dot (owner, 2026-12-01). */}
+      <ul className="mt-3 flex flex-wrap items-center justify-center gap-2 lg:mt-6 lg:justify-start">
+        {words.map((word) => (
+          <li
+            key={word}
+            className="bg-accent text-accent-foreground border-primary/15 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.8125rem] font-medium lg:px-3.5 lg:py-1.5 lg:text-[0.9375rem]"
+          >
+            <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
+            {word}
+          </li>
         ))}
-      </p>
+      </ul>
     </div>
   );
 }

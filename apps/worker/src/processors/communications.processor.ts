@@ -195,9 +195,11 @@ export async function processContactReceived(
   }
 
   const subjectLabel = CONTACT_SUBJECT_LABELS[message.subject] ?? message.subject;
+  // Messages received before the form asked for a number (migration 0042) have none.
+  const phoneLine = message.phone ? `\nPhone: ${message.phone}` : '';
   const text = `A message arrived through the website contact form.
 
-From: ${message.name} <${message.email}>
+From: ${message.name} <${message.email}>${phoneLine}
 About: ${subjectLabel}
 
 ${message.message}
@@ -211,7 +213,9 @@ It is also in Admin → Messages, where it can be marked handled.`;
       subject: `Website message: ${subjectLabel}`,
       html: SHELL(`
   <p>A message arrived through the website contact form.</p>
-  <p><strong>From:</strong> ${escapeHtml(message.name)} &lt;${escapeHtml(message.email)}&gt;<br>
+  <p><strong>From:</strong> ${escapeHtml(message.name)} &lt;${escapeHtml(message.email)}&gt;<br>${
+    message.phone ? `\n  <strong>Phone:</strong> ${escapeHtml(message.phone)}<br>` : ''
+  }
   <strong>About:</strong> ${escapeHtml(subjectLabel)}</p>
   <p style="white-space:pre-wrap">${escapeHtml(message.message)}</p>
   <p><a href="${escapeHtml(link(deps.appUrl, `/admin/messages/${message.id}`))}">Open it in Admin → Messages</a> to mark it handled.</p>`),

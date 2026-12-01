@@ -6,7 +6,7 @@
 >
 > Update this file after every meaningful piece of work (`AGENTS.md` §12).
 
-**Last updated:** 2026-11-28 for the owner's decisions on the gate and the event pages (§2, "The owner's decisions"; uncommitted; `AGENTS.md` §11 items 33, 34, 36, 37), with the gate rate limit and the security items planned for approval. **Earlier that day:** the gate — correct numbers, screens that keep up, the rules under simultaneous actions and paid events that never keep money without a place (§2, "The gate"; uncommitted; migrations `0040`/`0041` **not applied to production**; `AGENTS.md` §11 items 34 and 35). **Earlier:** 2026-11-27 for the blog article page, "Quiet Essay" (§2, "The blog article page"; uncommitted; `AGENTS.md` §11 item 32), and the admin event form without "Programme (Category)"; saving keeps an event's stored programme (§2, "Admin event form: no "Programme (Category)""; uncommitted; §11 item 33). **Earlier that day:** the event registration form, whose "Confirm Registration" now stays disabled until the form is complete, with a "Still needed" line (§2, "Event registration: "Confirm Registration" waits for the form"; uncommitted; `AGENTS.md` §11 item 31). **Earlier that day:** the campaign cards without status or programme badges (§2, "Campaign cards: no status or programme badge"; uncommitted; `AGENTS.md` §11 item 2), the checkout as a dialog (§2, "The checkout as a dialog"; uncommitted; `AGENTS.md` §11 item 30), and for 80G claims — the PAN at checkout when the donor chooses, and after paying (§2, "80G claims"; uncommitted; migration `0039` **not applied to production**; `AGENTS.md` §11 item 29). **Earlier:** 2026-11-23 for the direct product delete in the admin — no reason, no password re-entry, confirmation dialog kept (§2, "Admin product delete"; uncommitted; `AGENTS.md` §11 item 28), and for donation receipts to the Indian NGO standard and migration `0038` (§2; uncommitted; **`0038` not applied to production**), the receipt page's PDF download (CHANGELOG 2026-11-23; uncommitted), the blank item names on the donor receipt page (§2, CHANGELOG 2026-11-23; uncommitted), the sign-in refusal messages (§2, "Sign-in: a refused code request is said"; uncommitted), the donor sign-in and sign-up redesign (§2, "Sign-in and sign-up: the two-step card"; uncommitted) and the removal of the homepage "Why give here" section (§2, "Homepage trust section removed"; uncommitted). **Earlier:** 2026-11-22 for the blog featured image upload section and the `CoverImagePicker` upload fix (§2, "Blog featured image"; uncommitted), the product image upload (§2, "Product image upload"; uncommitted), and before it the featured-image picker fix and the removal of the blog form's URL, tags and SEO fields (§2, "Featured-image picker"; uncommitted; HEAD `bd066a6`, which `git status -sb` shows level with `origin/main`). **Earlier:** the blog editor, Tiptap over Markdown (§2; since committed as `bd066a6`), and a finding: a protected admin action such as publishing answers "Confirm your password to continue" with no password field, and the only password prompt left is on Admin → Reports after a refused export (§5.0). **Earlier:** the editorial Team hero, the live-text heroes on About, Programs, Stories and Events, the /team redesign and the admin team form fix (`e732649`; local `main` is ahead of `origin/main` `7934b3d`, not pushed). **Earlier:** the removal of the volunteer programme and the Team header link (`eca6a0a`, not pushed). **Earlier:** 2026-11-21, the visual polish brief, Phase 5. **Earlier:** Phase 4 batches A–C. **Earlier:** the minimal assurance strip (uncommitted). **Earlier:** Phase 3 (`23ef449`) and Phase 2 (`3bcb8c2`), both local, not pushed; Phases 0–1. **Earlier:** the removal of four default campaign FAQs. **Earlier:** related FAQs on every campaign. **Before that:** the upgrade to Next.js 16 (§2, "Next.js 16"), which fixes the save stuck on "Saving…". Earlier the same day: the investigation of it. **Before that:** 2026-11-20 for Phase 5 of the UI feedback system (§2, "UI feedback system — Phases 1–5 done"); earlier the same day, Phase 4. **Before that:** 2026-11-19 for the security audit (§2, "Security audit"). **Before that:** 2026-11-18 for the event pass and gate fixes and the move to Resend for email (§2, "Email through Resend" and "Event passes and gate check-in fixes"); the header table below was not re-audited and is still as of 2026-10-21. **Previously:** 2026-10-21 (the four unpushed commits and the uncommitted work rewritten into twelve local feature commits, then reviewed before push and corrected in place; not pushed). **Nothing is deployed.** Source: a read-only audit of the repository and the local databases, validation runs on 2026-10-21 (§2), and the git history.
+**Last updated:** 2026-12-01 for the terms of use, rewritten to the owner's structure in the privacy policy's design (§2, "IN PROGRESS", "Terms of use rewritten"; uncommitted; approved by the owner the same day; `AGENTS.md` §11 item 44). **Earlier that day:** the sign-in and sign-up welcome without the logo (§2, "IN PROGRESS", "no logo; a designed welcome"; uncommitted). **Earlier that day:** sign-in and sign-up fitting one screen, and the repair of the local organisation settings that the full API test run had overwritten (§2, "IN PROGRESS", "Sign-in and sign-up fit one screen"; uncommitted). **Earlier that day:** the sign-up form (name, email, phone, emailed code) and the logo on sign-in and sign-up (§2, "IN PROGRESS", "Sign-up form"; uncommitted; `AGENTS.md` §11 item 27). **Earlier that day:** the privacy policy, rewritten to the owner's structure (§2, "IN PROGRESS", "The privacy policy rewritten"; uncommitted; `AGENTS.md` §11 item 43; still a draft). **Earlier that day:** the removal of the FAQ page (§2, "IN PROGRESS", "No FAQ page"; uncommitted; `AGENTS.md` §11 item 42) and the contact page's links without underlines. **Earlier that day:** the contact form's phone number — **migration `0042`, applied locally, NOT applied to production** — with narrower cards and no FAQ line (§2, "IN PROGRESS", "Contact form asks for a phone number"; uncommitted; `AGENTS.md` §11 item 41; `DEPLOYMENT.md` §6b). **Earlier that day:** the contact page's stronger heading, shorter cards and lift (§2, "IN PROGRESS", "Contact page: a stronger heading, shorter cards, lifted"; uncommitted), on top of the owner's reference layout of the same day, which replaced that night's two-card variant. **Earlier:** 2026-11-30 for the contact page's redesign (§2, "IN PROGRESS", "The contact page redesigned"; uncommitted; `AGENTS.md` §11 item 41). **Earlier that day:** the About page without the PAN, 12A, 80G or CSR-1 numbers (§2, "IN PROGRESS", "About page: no PAN, 12A, 80G or CSR-1 numbers"; uncommitted; `AGENTS.md` §11 item 40), and before it no LinkedIn link anywhere on the site (§2, "IN PROGRESS", "No LinkedIn link anywhere on the site"; uncommitted; on the branch `ui-chnages`; `AGENTS.md` §11 item 13). **Earlier:** 2026-11-28 for the owner's decisions on the gate and the event pages (§2, "The owner's decisions"; uncommitted; `AGENTS.md` §11 items 33, 34, 36, 37), with the gate rate limit and the security items planned for approval. **Earlier that day:** the gate — correct numbers, screens that keep up, the rules under simultaneous actions and paid events that never keep money without a place (§2, "The gate"; uncommitted; migrations `0040`/`0041` **not applied to production**; `AGENTS.md` §11 items 34 and 35). **Earlier:** 2026-11-27 for the blog article page, "Quiet Essay" (§2, "The blog article page"; uncommitted; `AGENTS.md` §11 item 32), and the admin event form without "Programme (Category)"; saving keeps an event's stored programme (§2, "Admin event form: no "Programme (Category)""; uncommitted; §11 item 33). **Earlier that day:** the event registration form, whose "Confirm Registration" now stays disabled until the form is complete, with a "Still needed" line (§2, "Event registration: "Confirm Registration" waits for the form"; uncommitted; `AGENTS.md` §11 item 31). **Earlier that day:** the campaign cards without status or programme badges (§2, "Campaign cards: no status or programme badge"; uncommitted; `AGENTS.md` §11 item 2), the checkout as a dialog (§2, "The checkout as a dialog"; uncommitted; `AGENTS.md` §11 item 30), and for 80G claims — the PAN at checkout when the donor chooses, and after paying (§2, "80G claims"; uncommitted; migration `0039` **not applied to production**; `AGENTS.md` §11 item 29). **Earlier:** 2026-11-23 for the direct product delete in the admin — no reason, no password re-entry, confirmation dialog kept (§2, "Admin product delete"; uncommitted; `AGENTS.md` §11 item 28), and for donation receipts to the Indian NGO standard and migration `0038` (§2; uncommitted; **`0038` not applied to production**), the receipt page's PDF download (CHANGELOG 2026-11-23; uncommitted), the blank item names on the donor receipt page (§2, CHANGELOG 2026-11-23; uncommitted), the sign-in refusal messages (§2, "Sign-in: a refused code request is said"; uncommitted), the donor sign-in and sign-up redesign (§2, "Sign-in and sign-up: the two-step card"; uncommitted) and the removal of the homepage "Why give here" section (§2, "Homepage trust section removed"; uncommitted). **Earlier:** 2026-11-22 for the blog featured image upload section and the `CoverImagePicker` upload fix (§2, "Blog featured image"; uncommitted), the product image upload (§2, "Product image upload"; uncommitted), and before it the featured-image picker fix and the removal of the blog form's URL, tags and SEO fields (§2, "Featured-image picker"; uncommitted; HEAD `bd066a6`, which `git status -sb` shows level with `origin/main`). **Earlier:** the blog editor, Tiptap over Markdown (§2; since committed as `bd066a6`), and a finding: a protected admin action such as publishing answers "Confirm your password to continue" with no password field, and the only password prompt left is on Admin → Reports after a refused export (§5.0). **Earlier:** the editorial Team hero, the live-text heroes on About, Programs, Stories and Events, the /team redesign and the admin team form fix (`e732649`; local `main` is ahead of `origin/main` `7934b3d`, not pushed). **Earlier:** the removal of the volunteer programme and the Team header link (`eca6a0a`, not pushed). **Earlier:** 2026-11-21, the visual polish brief, Phase 5. **Earlier:** Phase 4 batches A–C. **Earlier:** the minimal assurance strip (uncommitted). **Earlier:** Phase 3 (`23ef449`) and Phase 2 (`3bcb8c2`), both local, not pushed; Phases 0–1. **Earlier:** the removal of four default campaign FAQs. **Earlier:** related FAQs on every campaign. **Before that:** the upgrade to Next.js 16 (§2, "Next.js 16"), which fixes the save stuck on "Saving…". Earlier the same day: the investigation of it. **Before that:** 2026-11-20 for Phase 5 of the UI feedback system (§2, "UI feedback system — Phases 1–5 done"); earlier the same day, Phase 4. **Before that:** 2026-11-19 for the security audit (§2, "Security audit"). **Before that:** 2026-11-18 for the event pass and gate fixes and the move to Resend for email (§2, "Email through Resend" and "Event passes and gate check-in fixes"); the header table below was not re-audited and is still as of 2026-10-21. **Previously:** 2026-10-21 (the four unpushed commits and the uncommitted work rewritten into twelve local feature commits, then reviewed before push and corrected in place; not pushed). **Nothing is deployed.** Source: a read-only audit of the repository and the local databases, validation runs on 2026-10-21 (§2), and the git history.
 
 | | |
 |---|---|
@@ -280,7 +280,7 @@ Owner decisions: Google Cloud Run; Supabase production; web, API and worker as s
 
 **I. Monitoring.** `packages/config/src/observability.ts` (scrubber, `severity` mapping) and `error-reporter.ts` (Sentry envelope API, no SDK, rate-limited, never throws). Wired into the API (5xx, bootstrap), worker and web (`onRequestError`). Pino `severity` outside development. **Security fix:** the API no longer logs the `x-sailent-internal-auth` and `idempotency-key` headers.
 
-**J. GA4.** Not wired: there is no consent mechanism and the privacy policy promises consent-based analytics (§9 #25).
+**J. GA4.** Not wired: there is no consent mechanism. The privacy policy said consent-based analytics were in use until 2026-12-01; it now says there are none (§9 #25, closed).
 
 **K. Scheduled jobs.** Audited: reconciliation is the only schedule; no new jobs needed (`DEPLOYMENT.md` §18).
 
@@ -756,6 +756,507 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   **Local data noticed, left for the owner:** the Skills campaign's story was saved again at 00:37 IST on 2026-11-29
   by the `staff@sailent.local` session with a fourth heading, "A family that needed her to work", and nothing under it,
   so the page shows an empty fourth card.
+- **Blog article "Modern refresh"** (owner, 2026-11-29: "the blog page design of contenbt is not looking good make
+  minimal and good loooking modern page with dummy content and image"; chose "Modern refresh" over "Polish only" and
+  "Magazine cover"; AGENTS.md §11 item 32 and `apps/web/DESIGN.md` amended). `article-view.tsx`: title at Display,
+  byline with an initials disc and "N min read" on every post, photograph up to 960px (16:9 from 1024px, 16px corners)
+  with the library caption (new `featuredImageCaption` in the API's public blog columns), a quote + "— Name" as one
+  pull-quote (`quoteSpeaker`, moved from `campaign-story.ts` to `lib/blog/markdown.tsx` and shared); `ARTICLE_PROSE`
+  headings 30/24/20px and the 24px pull-quote (the editor shares it); `latest-articles.tsx` picture cards up to 960px.
+  **Local data:** a SAMPLE post written by Claude, "How a school kit keeps a child in class all year"
+  (`how-a-school-kit-keeps-a-child-in-class-all-year`, fictional people, published locally through the admin API), with
+  the seeded `/images/campaigns-hero-education.webp` as its photograph and `/images/community-volunteers.webp` inside;
+  that seeded image now has the caption "A student at an outdoor class near Ranchi." Tests: web 1098/1098
+  (`article-view.test.tsx` updated for the new rules: byline, wide photo, caption, pull-quote, cards), API `blog.spec`
+  45/45; `e2e/blog-article.spec.ts` updated (photo and cards centred up to 960px). Screenshots at 390/768/1024/1440
+  and dark.
+- **Homepage "Stories of change": no empty right third** (owner, 2026-11-29: "why the homepage of this section the
+  corner side is complety empty its not align with whole homepage", with a screenshot at about 1470px). The band
+  (`components/home/stories-and-events.tsx`) puts the stories in 8 of 12 columns and "Upcoming events" in the last
+  4. The local data has **no upcoming events** (all 5 have passed), so the events column was left out and the
+  stories kept their two-thirds. Now a column on its own spans all 12: the three stories across the page's full
+  width (their photographs requested at 400px), or, with no stories, the events as cards three across. With both,
+  nothing changes. Measured at 1470: the band's content runs 55–1415px, the same edges as the other homepage
+  sections; at 1024 three cards of 304px; at 390 unchanged (one column). New `stories-and-events.test.tsx` (4: both,
+  stories only, events only, neither) — web **1105/1105**, tsc, eslint, Prettier clean. E2E (isolated copy, fresh
+  build; that database has upcoming events, so it shows both columns): the homepage journeys, no-scroll and axe
+  tests on desktop and mobile — 36 passed, 6 failed, all six in the known list (cause tiles 2 vs 1; the homepage →
+  campaign journey's "N / M Donated"; axe `color-contrast` on `/`, one node: the orange Donate button, white on
+  #EB6A1F at 3.17:1), each also failing in this session's baseline at `2096cfb`. `shell.spec` axe: public and admin
+  shell fail on one `color-contrast` node each (the public one is the same orange button; the admin shell is not
+  touched by this change and its element was not identified here).
+- **Privacy policy and terms: no "Last updated" date** (owner, 2026-12-01: "remove this from both page"). Removed from
+  both intro cards; `LegalCardsPage` dropped its `updated` prop. **Open, asked of the owner:** privacy policy §11 and
+  terms §12 still promise "a revised 'Last updated' date" on an update; both texts are approved, so they were not
+  changed. Page tests 15/15; tsc, eslint, Prettier, axe clean. AGENTS.md §11 items 43–44 and `DESIGN.md` amended.
+- **Privacy policy and terms: cards a fifth wider** (owner, 2026-12-01). `LegalCardsPage` `max-w-[53rem]`: 768px
+  cards on a laptop (were 640px); full width on phones and tablets. Measured at four widths, no sideways scroll; page
+  tests 15/15; tsc, Prettier, axe clean. AGENTS.md §11 item 44 and `DESIGN.md` amended.
+- **Footer: "Blog" after "About us" in the Information column** (owner, 2026-12-01). `footerNav` in
+  `lib/site-config.ts`; desktop and phone footers. AGENTS.md §11 item 13 amended. tsc, eslint, Prettier clean; seen at
+  390 and 1440px. Suites not re-run for this one-line change.
+- **Terms of use approved; draft notice removed** (owner, 2026-12-01: "remove this", of the notice). `approved` set on
+  `/terms`; recorded as approval in AGENTS.md §11 item 44 and the `SECURITY.md` checklist. The Donation policy keeps
+  its notice (not approved). Terms tests 6/6; tsc, eslint, Prettier clean.
+- **Terms of use rewritten to the owner's structure, in the privacy policy's design** (owner, 2026-12-01, pasting a peer
+  NGO's terms). `app/(public)/terms/page.tsx` on `LegalCardsPage`: an intro card ("Simple, honest terms for giving."),
+  the draft notice, fourteen numbered section cards. Wording checked against the code (out: NGO partners, campaign
+  submissions, volunteers, suggested amounts, WhatsApp, logistics, analytics, the source organisation; the old false
+  event-waitlist line). "Your 80G claim", not certificate (§10). **§7 refunds are the owner's own terms** (§10's refund
+  rule now met; AGENTS.md §10 amended), plus the paid-event refund the platform makes. `WriteToUs` shared with the
+  privacy policy. **Still a draft** (not approved). AGENTS.md §11 item 44; SECURITY.md (Razorpay refund page: confirm
+  whether a terms section suffices); `DESIGN.md`. Tests: new `terms/__tests__/page.test.tsx` **6/6**; privacy policy
+  9/9; web **1132/1132** (133 files); tsc, eslint, Prettier clean; axe on the three legal pages clean. No isolated
+  Playwright run. **Open from earlier the same day:** the privacy policy, `apps/web/PRODUCT.md` and AGENTS.md §11 item
+  27 say an event registration opens an account; it does not (a guest registration creates no account and is not
+  linked to one). The owner was asked whether to correct the wording; not yet answered.
+- **Sign-in and sign-up: no logo; a designed welcome** (owner, 2026-12-01: "remove the logo from the both page design
+  this text"; chose "Big heading + 3 pills"). `AuthWelcome` (`auth-shell.tsx`): the logo mark added that morning is
+  gone; "Welcome to" small and grey, "Sailent Foundation" 56px bold on two lines from 1024px, the tagline as three
+  green-tint pills with dots. Re-measured: both pages fit 1280×720, 1366×657 and 1440×789 with the development banner;
+  sign-up on 390×844 fits in production. AGENTS.md §11 item 27 and `DESIGN.md` amended. Web **1126/1126**; tsc,
+  eslint, Prettier clean; axe clean. No isolated Playwright run for this change.
+- **Sign-in and sign-up fit one screen** (owner, 2026-12-01: "make sure both login and signup screen should be in same
+  screen dont need to scroll"). The conflict with AGENTS.md §11 item 27 (the welcome stacked above the card) was named
+  before acting. `auth-shell.tsx`: from 1024px the welcome stands beside the card; below that it stays above, smaller.
+  Both forms tighter (44px fields, 22px heading, smaller gaps); sign-up's code step folds the details into "Code sent
+  to …"; the in-card privacy line removed. Measured with the development banner: both pages and steps fit 1280×720,
+  1366×657 and 1440×789; sign-up at 1024×640 is 15px over (banner only). Phones: sign-in fits; sign-up fits 390×844 in
+  production, scrolls a little on smaller phones. New e2e: both pages fit 1280×720 at both steps (desktop). Web
+  **1126/1126**; tsc, eslint, Prettier clean; E2E `dashboard.spec.ts` signed out **50 passed, 6 skipped** (four
+  projects), signed in **13/13** (desktop). AGENTS.md §11 item 27 and `DESIGN.md` amended.
+  - **Local data repaired (2026-12-01).** The full API suite run earlier the same day (`pnpm --filter @sailent/api
+    exec vitest run`, against the local `sailent_dev`) left test values in four organisation settings rows (contact,
+    social, registration details, plus `organization_name` / `donation_minimum_paise` rewritten to the same values):
+    the site footer showed "1 Test Road, Pune". `settings.spec` and `cms-communications.spec` each save and restore
+    those rows, and running in parallel one restored the other's test values (the same race that failed
+    `settings.spec` once in that run). **Restored** with a local-only script from the first `settings.update` audit
+    entries of that run (the values just before it; the PAN, redacted in the log, from the owner's About page
+    screenshot): phone 8851440681, Meena Bazar, Motihari, Bihar 845401, the press email, no social links, the
+    registration details and 80G validity. Read back and confirmed; the contact page and `GET /settings/public` show
+    them again. **Next agent: after running the whole API suite against `sailent_dev`, check
+    `settings.organization_contact` before assuming the site data is the owner's** (§5).
+- **Sign-up form, and the logo on sign-in and sign-up** (owner, 2026-12-01: "for this Welcome to Sailent Foundation
+  redesigned with logo also complete the sign up page with field name, email , phone"; chose "Logo mark on top",
+  "Email code first", "Same screen, sign in", and approved the privacy policy's changed line). The conflicts with
+  AGENTS.md §11 item 27 ("no logo block"; the 2026-10-08 "no separate sign-up") were named before acting; item 27 is
+  rewritten.
+  - **API:** `POST /auth/donor/signup/request` (name, email, Indian mobile; emails a `donor_signup` code; three per
+    address per 15 minutes shared with sign-in, three per client) and `POST /auth/donor/signup/verify` (the code with
+    the three details; creates the donor with `source = 'signup'` and a session). Nothing is stored about the
+    account before the code is verified. An existing address: same answer, a sign-in code, signed in unchanged. A
+    new address: fixed wording, no name. Sign-in's code check is now the shared `consumeDonorCode`. No migration.
+  - **Web:** `components/auth/sign-up-form.tsx`, `/sign-up` page, `requestSignUpCode` / `verifySignUpCode` in
+    `lib/auth/donor-actions.ts`; the logo mark in `auth-shell.tsx`; sign-in's "has an account" wording.
+  - **Docs:** AGENTS.md §11 items 27 and 43; `apps/web/PRODUCT.md` (accounts); SECURITY.md (a "Donor sign-up" row);
+    ARCHITECTURE.md; `DESIGN.md` ("Sign-in and sign-up"; the orange "Donate now" on `/sign-up` is gone).
+  - **Tests:** API `signup.spec.ts` **10/10** (new), `auth.spec.ts` **19/19**, `account-security.spec.ts` **35/35**;
+    worker **103/103**; web **1126/1126** (132 files); typecheck and lint across the repository 15/15 each. E2E
+    (isolated copy, fresh build): `dashboard.spec.ts` signed out on four projects **48/48** (with a new end-to-end
+    sign-up), signed in on desktop **13/13**. axe on both pages clean. Full API suite (local, 2026-12-01): **1331 passed, 3 failed, 9
+    skipped** (54 files). None of the three is in sign-up or sign-in: (1) `database.spec` "leaves the statutory
+    registration numbers unset" — the local database holds the registration details entered in Admin → Settings;
+    (2) `donations.spec` "stores the donor's PAN masked" — its check that the receipt row does not contain "1234" (the
+    test PAN's digits) also matches the organisation phone "+91 20 4000 1234" that `cms-communications.spec` (line
+    224, since `84e77ad`, 2026-10-07) saves in settings, so it fails whenever that runs first: a brittle assertion,
+    not a leaked PAN (the row shows `ABCDE••••F`); (3) `settings.spec` "still refuses a staff member without
+    settings.update" — passes when run alone; order-dependent in the full run. Tests were not altered.
+  - **For the owner:** sign-up can now email a code to any address (with the limits above), as event registration
+    already could; deploying it needs Resend configured, as sign-in does. The `/sign-up` page no longer has the
+    orange "Donate now"; AGENTS.md §11 item 39's list of "Donate now" buttons still names `/sign-up` (§9 #64).
+- **Privacy policy approved by the owner; draft notice removed** (owner, 2026-12-01: "remove this approve the privacy
+  policy content"). `LegalCardsPage` gained `approved` (default off), set on `/privacy-policy`; the notice is gone
+  there and stays on Terms of use and Donation policy. Recorded in AGENTS.md §11 item 43 (a change to what the
+  policy states needs the owner's approval again) and the `SECURITY.md` checklist. Still open: the organisation
+  email in Admin → Settings; no retention periods are stated (the owner approved it so). Tests 9/9; web
+  **1122/1122**; tsc, eslint, Prettier clean; axe clean.
+- **Privacy policy: two lines removed; no underline on its links** (owner, 2026-12-01: "remove this" of "Past volunteer
+  applications" and "Hosting, database, file-storage and error-monitoring providers"; "remove the under line of
+  contact page"). Both list items are gone. `LEGAL_LINK` is now brand green and semibold, underlined only under the
+  pointer. **For the legal review:** the foundation still holds past volunteer applications and still uses hosting,
+  database, storage and error-monitoring providers; the policy no longer says so. AGENTS.md §11 item 43 amended.
+  Tests 8/8; web **1121/1121**; tsc, eslint, Prettier clean; axe clean.
+- **Privacy policy: a shorter intro card** (owner, 2026-12-01, with a screenshot of the card: "kindly fix this design
+  and the content is to much"). The intro card is now a badge row ("Privacy policy" with "Last updated 1 December
+  2026" beside it), the one-line h1 "We collect only what we need.", and one sentence ("We never sell your data, and
+  we share it only with those who need it to make your donation work."): about 225px tall at 1440px against about
+  425px. The four-line heading's list (donation, receipt, 80G claim) is in sections 1 and 2. **Note:** "we never sell
+  your data" keeps the source's commitment in the foundation's name (see the entry below). AGENTS.md §11 item 43 and
+  `DESIGN.md` amended. Tests 8/8; web **1121/1121**; tsc, eslint, Prettier clean; axe clean; seen at 320, 390, 768
+  and 1440px.
+- **Privacy policy: the owner's card design** (owner, 2026-12-01, with a reference image: "like this design"). **Current
+  state of `/privacy-policy`; it replaces the single card in the entry below.** New `LegalCardsPage` in
+  `components/sections/legal-page.tsx`: an intro card in the soft brand tint (badge "Privacy-first giving", **the
+  promise as the h1**, two sentences, "Privacy policy · Last updated: 1 December 2026"), the draft notice, then each
+  of the eleven sections in its own standard card with a brand-green heading and unbulleted, indented lists. Green,
+  Inter and sentence case for the reference's purple, amber and Title Case; no grid, wash or resting shadow. No grey
+  hero band on this page. `LegalPage` (Terms, Donation policy) looks as before; its `card` option was removed. The
+  words are unchanged. AGENTS.md §11 item 43 and `DESIGN.md` ("Privacy policy") amended. Web **1121/1121** (131
+  files); the policy's tests **8/8** (intro card; eleven section cards; draft outside them); tsc, eslint, Prettier
+  clean; axe on the three legal pages: no violations; seen at 390, 768 and 1440px and in dark mode. No isolated
+  Playwright run. **Note:** the h1 is now the promise, not "Privacy policy" (the name is the line under it and the
+  document title).
+- **Privacy policy: the content in a card** (owner, 2026-12-01: "in privacy policy page content wrap in card").
+  `LegalPage` has a `card` option, on for `/privacy-policy`: the "Last updated" line and the eleven sections in one
+  standard card (hairline, 16px corners, no shadow), the draft notice above it. **Terms and Donation policy are not
+  in a card** (the owner asked for this page; one prop to match them). AGENTS.md §11 item 43 amended. Web
+  **1120/1120** (131 files; one new test); tsc, eslint, Prettier clean; axe on `/privacy-policy` and `/terms`: no
+  violations; seen at 390, 768 and 1440px and in dark mode. No isolated Playwright run for this change.
+- **Footer: "Privacy policy" in the Information column** (owner, 2026-12-01, with a screenshot of the column: "in
+  footer here add that privacy policy page link"). `footerNav` in `lib/site-config.ts`: About us, Contact us,
+  Privacy policy, on the desktop and phone footers. The legal row under the footer still lists it too (not asked to
+  change), so the footer links to the policy twice. AGENTS.md §11 item 13 amended. tsc, eslint, Prettier clean; seen
+  at 390 and 1440px. No test names the Information column's links; unit and Playwright suites not re-run for this.
+- **The privacy policy rewritten to the owner's structure** (owner, 2026-12-01, pasting a peer NGO's policy: "this is the
+  content a ngo use i want use that kindly tweak the contetnt if needed then keep it in privacy policy page").
+  `app/(public)/privacy-policy/page.tsx`: the source's opening promise and eleven numbered sections, **in words checked
+  against this codebase**, not the source's. Taken out (the site does not do it): other NGOs' campaign requests and
+  "NGO partners", a "platform support amount", SMS and WhatsApp, logistics, analytics and marketing cookies. Changed
+  for AGENTS.md §10: "send your 80G certificate" → "record your 80G claim" (Form 10BE is the Income Tax Department's);
+  no refund wording. Added (the site does it): sign-in by emailed code, event registrations and passes, the contact
+  form with its mobile number, the newsletter, a profile photograph, past volunteer applications. **No retention
+  period is stated** (the old page's eight years, three years, fourteen months and thirty days came from nobody).
+  Who to write to is the email in Admin → Settings (`getOrganisationRecords`), else the contact page; **the local
+  database has no organisation email entered, so the policy currently points to the contact page.** `LegalPage`
+  gained labelled list items, rich paragraphs and `after` paragraphs; Terms and Donation policy render as before.
+  AGENTS.md §11 item 43 (new); SECURITY.md (analytics row, checklist); §9 #25 and #62 closed.
+  - **Checked against the code:** no analytics or advertising script in `apps/web` (`NEXT_PUBLIC_GA_MEASUREMENT_ID`
+    is declared and unused); cookies are the two sign-in session cookies, theme is a `localStorage` key; email only
+    (no SMS code path); Razorpay; PAN stored as ciphertext and returned masked; IP and user agent in audit and
+    session rows, IP with contact messages and newsletter consent; avatar upload open to donors; recent supporters
+    shown by name unless anonymous.
+  - **For the owner:** it is still marked "Draft" and needs the organisation's approval with legal advice; decide
+    the retention periods; enter the organisation's email in Admin → Settings; the "under 18" clause and "we never
+    will" are the source's and now the foundation's commitments. **Not verified:** which roles can see a full PAN in
+    the admin (the page says only "restricted by role"), and whether Form 10BD is filed in practice.
+  - **Tests:** new `privacy-policy/__tests__/page.test.tsx` **6/6**; web **1119/1119** (131 files); tsc, eslint,
+    Prettier clean. axe (the e2e suite's tags) on the dev server: no violations. Seen at 390 and 1440px. No isolated
+    Playwright run for this content change.
+- **No FAQ page** (owner, 2026-12-01: "dont want that faq page remove"; chose "Public page only" over also removing
+  Admin → FAQs). Removed: `app/(public)/faq/page.tsx` and its loader `lib/content/faqs.ts`; the footer's "FAQ" link
+  (`lib/site-config.ts`); "View all FAQs" on a campaign's FAQ heading (`campaign-faqs.tsx`); the sitemap entry. `/faq`
+  redirects permanently to `/contact` (`next.config.ts`). **A campaign's own FAQs stay on its page.** **Admin → FAQs
+  stays, and what is written there is shown nowhere on the site**: the screen now carries a notice saying so and no
+  longer mentions `/faq`; the `faqs` table, `GET /faqs`, `admin/faqs` and the `faq.*` permissions are unchanged.
+  `lib/mock/faqs.ts` stays (a test reads it). AGENTS.md §11 item 42 (new) and item 13 (footer); ARCHITECTURE.md,
+  PROJECT.md and DATABASE.md amended; three older documents under `docs/` still describe `/faq` (§9 #63).
+  - **Tests:** web **1113/1113** (130 files); tsc, eslint, Prettier clean. Dev server: `GET /faq` → 308 `/contact`;
+    no link to `/faq` on five pages checked; not in the sitemap.
+  - **E2E (isolated copy, fresh build, `db:prepare-e2e`):** `admin-cms.spec.ts` desktop **11 passed, 2 failed** (the
+    two new FAQ tests pass; the failures are the known "Campaign Gallery" and "Forgot your password?" ones, §9 row
+    38). `journeys.spec.ts` quality, accessibility, contact and h1/title sweeps, four projects: **72 passed, 12
+    failed** — all twelve are `color-contrast` on the white-on-orange Donate button (3.17:1; the owner's recorded
+    exception) on `/`, a campaign and a story; confirmed by reading the failing node on each page; `/contact` has
+    none. `anchors.spec.ts`: 6 passed, 1 skipped, 1 failed ("moving focus into the stuck site header", desktop) and
+    passed on re-run. `campaign.spec.ts` + `shell.spec.ts` desktop: **26 passed, 7 failed** — three contrast checks;
+    "Staff sign-in" (known, §9 row 38); and **three campaign tests that look for "Other ways to support" / the
+    custom-amount field in the donation card** (`campaign.spec.ts:43`, `:80`, `:210`), which this change does not
+    touch and which were not found on the known-issues list: `donation-builder.tsx` now shows that panel only when a
+    campaign has no products. **Not investigated further; for the owner or the next session.**
+- **Contact page: no underline on the email and phone number** (owner, 2026-12-01: "remove the underline from the
+  email and mobile"). `VALUE_LINK` in `app/(public)/contact/page.tsx`: brand green and semibold, no underline at rest,
+  underlined under the pointer. They stand alone in their labelled panels; links inside running text keep theirs.
+  AGENTS.md §11 item 41 and `DESIGN.md` amended. axe (the e2e suite's tags) against the dev server at 1280, 390 and
+  320px: no violations; eslint and Prettier clean. The isolated Playwright run was not repeated for this change.
+- **Contact form asks for a phone number (migration `0042`); narrower cards; no FAQ line** (owner, 2026-12-01: "add
+  Phone Number * instead of this" — of the "What is this about?" menu — "remove this Looking for something specific?
+  See the frequently asked questions. also 20 percent less width of both card"; chose "Indian mobile" for the rule).
+  **Current state of `/contact`, on top of the two entries below.**
+  - **Phone number, end to end.** `contact-form.tsx`: a required "Phone number" beside Email; the subject menu is
+    gone and the web action files new messages as `general`. `contactSubmissionSchema` requires `phone` (the shared
+    `phoneSchema`: an Indian mobile, with or without +91 or a leading 0); `submitContact` stores the ten digits.
+    **Migration `0042_contact_message_phone`** (hand-written; journal entry; `schema/communications.ts`):
+    `contact_messages.phone varchar(10)`, nullable for older messages, with a CHECK. The worker's staff email shows
+    "Phone:"; Admin → Messages shows a `tel:` link. The form's line now reads "We use your name, email and phone
+    number only to reply to this message."
+  - **`0042`: applied to local `sailent_dev` on 2026-12-01 (`pnpm db:migrate --target=local`; column and CHECK
+    confirmed by a read-only query) and to `sailent_e2e` by `db:prepare-e2e`. NOT applied to production.** A person
+    must apply it before the code is deployed (`DEPLOYMENT.md` §6b; `SECURITY.md` checklist); without it every
+    message from the form fails. Deploy API, worker and web together.
+  - **Narrower:** from 1024px the two cards take 80% of the page width, centred, never under 52rem (1088px against
+    1360px at 1440px wide; the full 20% from about 1120px wide, less below). Email and phone pair when the form card
+    is at least 22rem wide. Heights now: 612px at 1440px, 656px at 1280px, 679px at 1024–1143px (narrower cards wrap
+    more).
+  - **The FAQ line under the details is removed**; the card ends with "Follow the work".
+  - **For the owner:** (1) apply `0042` to production before deploying; (2) the privacy policy describes donations
+    only and does not say what the contact form collects, or for how long messages are kept (§9 #62): wording to
+    decide; (3) the rule accepts Indian mobiles only, so a landline or a number abroad is refused (the owner's choice).
+  - **Tests:** validation **350/350**; API `cms-communications.spec.ts` **45/45** (new: no phone or a bad one is a 422
+    and nothing is stored; the database refuses a malformed number; staff see the number); worker **102/102**; web
+    **1113/1113** (130 files). Typecheck and lint clean across the repository (15/15 tasks each); Prettier clean.
+    E2E (isolated copy, fresh build, `db:prepare-e2e`): `journeys.spec.ts -g contact` **12/12** on all four projects;
+    one-h1 and unique-title sweeps **2/2**; `admin-cms.spec.ts` desktop **10 passed, 2 failed** — the contact form
+    test passes; the two failures are the known ones against changed admin wording ("Campaign Gallery", "Forgot your
+    password?"; §9 row 38). **`database.spec.ts` 30/31 locally:** "leaves the statutory registration numbers unset"
+    fails because the local `sailent_dev` holds registration details entered in Admin → Settings (local data, not
+    this change; the test was not altered). The full API suite and the full Playwright suite were not run.
+    Checked by eye at 320, 390, 768, 1024, 1143, 1280 and 1440px and in dark mode.
+- **Contact page: a stronger heading, shorter cards, lifted** (owner, 2026-12-01, on seeing the reference layout below:
+  "first the header text design or it should be more something and also the crads height make 20 percent less in
+  height also make the card more upfront"). **Current state of `/contact`, on top of the entry below.** The h1 is one
+  two-tone line at `text-display-lg` ("Get in touch." in ink, "We're here to help." in the brand green, as About's
+  and Programs' section headings; two lines on a phone) over "For donations, receipts, partnerships or documents. We
+  answer within three working days." Both cards are about a fifth shorter (606px against 760px at 1440px wide; 715px
+  against about 870px at 1024px): tighter panels, a detail and its note on one line where there is room, the address
+  on one line, 44px fields, a three-line message box that still grows. Both cards are `Card variant="elevated"` (a
+  shadow at rest, this page's own exception as on the sign-in card) and start 25px higher. **"More upfront" was read
+  as standing forward from the page and sitting higher; the owner has not yet confirmed that reading.** AGENTS.md
+  §11 item 41 and `apps/web/DESIGN.md` amended. Web **1112/1112** (130 files); tsc, eslint, Prettier clean. E2E
+  (isolated copy, fresh build, `db:prepare-e2e`): `journeys.spec.ts -g contact` **12/12** on all four projects; the
+  one-h1 and unique-title sweeps **2/2** and the `admin-cms.spec.ts` contact-form test **1/1** on desktop. Checked by
+  eye at 320, 390, 768, 1024, 1280 and 1440px and in dark mode. **Noted:** `DESIGN.md`'s Plain Heading Rule ("no
+  highlighted words inside headings") does not describe About, Programs or now Contact, whose headings carry a green
+  phrase (§9 #61).
+- **The contact page in the owner's reference layout** (owner, 2026-12-01, with a screenshot of a peer's contact page:
+  "i want of the contatc page design layout like this"). **Current state of `/contact`; it replaces the two entries
+  below.** A centred "Get in touch" with one line; from 1024px a details card beside the form card, one height.
+  Details card: the foundation's name with the logo mark in a soft panel, each detail in its own panel with a round
+  green-tint icon, "Follow the work" in a soft panel, one line to the FAQ. Form card: "Send a message" badge, "Tell us
+  how we can help", 48px fields with leading icons, email and subject side by side, a donor note panel, full-width
+  "Send message →". Below 1024px: heading, form, details. In the site's brand (green, Inter, sentence case, hairline
+  cards, no glow, shadow or orange), as items 30 and 32 adapted their references. **Not taken from the reference:**
+  its "Phone number" field (the form and API hold no phone number; adding one is a schema decision for the owner) and
+  its LinkedIn button. The panels inside the details card and its icon discs are this page's own exception to
+  `DESIGN.md`'s No Nesting Rule (AGENTS.md §11 item 41, rewritten; `DESIGN.md` "Contact page" rewritten). The
+  badge moved to `components/sections/hero-eyebrow.tsx` so the client form can use it; `interior-hero.tsx` imports
+  it. Tests: `contact-form.test.tsx` 4/4 and the `journeys.spec.ts` contact test updated for the new heading and
+  layout. Web **1112/1112** (130 files); tsc, eslint, Prettier clean. E2E (isolated copy, fresh build,
+  `db:prepare-e2e`): `journeys.spec.ts -g contact` **12/12** on all four projects; `admin-cms.spec.ts` contact-form
+  test **1/1**; About, Events and programme page checks **6/6** (desktop). Checked by eye at 320, 390, 768, 1024,
+  1280 and 1440px, in dark mode, with field errors and after sending. Not done: the `.impeccable` design sidecar was
+  not refreshed after the DESIGN.md edits (`/impeccable document`).
+- **Contact page: the heading and details in a card too** (owner, 2026-12-01, with a screenshot of the left column:
+  "kindly add these into card also"). From 1024px the heading and the details share one standard card beside the
+  form's card: 24px apart (32px from 1280px), the same height. Below 1024px the heading stays on the page and the
+  details are a card of their own under the form. The left card is drawn by two elements (the heading its top half,
+  the details its bottom half, no row gap) so the page's order stays heading, form, details for reading and tabbing.
+  The details' rows now set label beside value by the card's width (`@md`), so they stack at 1024px. AGENTS.md §11
+  item 41 and `apps/web/DESIGN.md` amended. Web **1112/1112**, tsc, eslint, Prettier clean. Checked by eye at 320,
+  390, 768, 1024, 1280 and 1440px and in dark mode. E2E (isolated copy, fresh build): `journeys.spec.ts -g contact` **12/12** on all four projects and the `admin-cms.spec.ts` contact-form test **1/1**. **Seen while checking:** after
+  several saves a second apart, `next dev` (Turbopack) kept serving a stylesheet without the newest classes until the
+  file's content changed again; a dev-server lag, not a fault in the code.
+- **The contact page redesigned: "Split"** (owner, 2026-11-30: "according to the design pattern kindly make the
+  contact page modern and elegant also … align with the wesbite design"; chose "Split" over a hero card on top or
+  the Team page's editorial hero, and "Remove it" for the drawn map). `app/(public)/contact/page.tsx`: the inside
+  pages' badge ("Contact us", `HeroEyebrow` — newly exported from `interior-hero.tsx`), "Get in touch" and the lead on
+  the left with the organisation's details as a ruled list under them; the message form in the page's one card on
+  the right from 1024px; one column below that, in the order heading, form, details. No tinted `PageHero` band,
+  colour wash, icon tiles or resting shadow (AGENTS.md §11 item 38's language). The drawn "Illustrative map" is
+  gone. `components/forms/contact-form.tsx`: name and email side by side by container query, the shared `Alert` and
+  loading button, "Message sent" as a titled status; fields, checks, wording and `submitContactMessage` unchanged.
+  The words on the page are the old ones, apart from the badge and "See the" before the FAQ link; the address is now
+  two lines. `PageHero` is still used by FAQ, Search and the two newsletter pages (not restyled; a candidate if the
+  owner wants them to match). AGENTS.md §11 item 41 and `apps/web/DESIGN.md` ("Contact page") added. Tests: new
+  `contact-form.test.tsx` 4/4; web **1112/1112** (130 files); tsc, eslint, Prettier clean. E2E (isolated copy, fresh
+  build, `db:prepare-e2e`): `journeys.spec.ts -g contact` **12/12** on all four projects (the new layout test, no
+  horizontal scroll, axe) and `admin-cms.spec.ts` "the contact form stores the message…" **1/1**. Checked by eye at
+  320, 390, 768, 1024 and 1440px, in dark mode, with field errors and keyboard focus. Not done: the `.impeccable`
+  design sidecar was not refreshed after the DESIGN.md edit (`/impeccable document`).
+- **About page: no PAN, 12A, 80G or CSR-1 numbers** (owner, 2026-11-30: "remove these from everywhere of public
+  pages", with a screenshot of the four rows). `registrationFields` in `app/(public)/about/page.tsx` now lists the
+  registered name, type, registration number, date and office only. **Kept, by the owner's choice the same day:**
+  the receipt screen after paying (`donation-success.tsx`, AGENTS.md §11 item 15) and the receipt PDF (item 16)
+  still print the PAN, 80G, 12A and registration numbers, and the About hero's "12A registration · 80G registration"
+  facts and the event pass's "Section 12A & 80G Registered NGO" line stay (names, no numbers). The numbers are still
+  served by `GET /settings/public` (checkout's 80G offer reads it). **CSR-1 is now shown nowhere public.** The
+  Admin → Settings note on where the numbers appear was rewritten. `e2e/journeys.spec.ts` "about carries the
+  identifiers…" now checks that the four rows are absent. E2E (isolated copy, fresh build, `db:prepare-e2e`; the
+  copy was installed with `--no-frozen-lockfile` because of the lockfile issue below): `journeys.spec.ts -g about`
+  **16/16** on all four projects. Web **1108/1108**, tsc, eslint and Prettier clean. The served
+  `/about` contains none of the four labels or the values saved locally. Not changed: the seed's comment
+  (`packages/database/src/seed/index.ts` ~294) still calls these "the identifiers the About page shows" (§9 #60).
+- **No LinkedIn link anywhere on the site** (owner, 2026-11-30: "remove the linkedin icon link button", then chose
+  "Everywhere on the site" over the footer only or a data-only change). `toOrganisation`
+  (`lib/content/organisation.ts`) filters LinkedIn out of the organisation's social links. Every public page gets
+  them from there: the desktop and phone footers, the header's phone menu, the contact page's "Follow the work" list
+  and the root layout's structured data (`socialProfiles`). **Admin → Settings still offers a LinkedIn field, and a
+  saved value is kept but not shown.** Whether to remove that field (`SOCIAL_NETWORKS` in
+  `packages/validation/src/domain/communications.ts`) is left to the owner, because saving the form without it
+  would delete the stored link. The demo links in `lib/demo-org.ts` no longer list LinkedIn. Team members' own
+  profile links (`team-member-card.tsx`, text links from each member's record) are not affected. AGENTS.md §11
+  item 13 amended. Tests: `organisation.test.ts` 7/7 (three new). Web **1108/1108**, tsc, eslint and Prettier clean.
+  The served `/`, `/contact` and `/about` contain no "linkedin". Footer screenshots at 390, 768, 1024 and 1440px
+  show Facebook, Instagram and YouTube. E2E not run (no e2e covers the footer's social links).
+- **No LinkedIn button and no "See open campaigns" on a blog article** (owner, 2026-11-29: "remove the linkedin icon
+  and the See open campaigns", with a screenshot of the share bar and the link under it). `share-article.tsx`: the
+  bar is Facebook, X, WhatsApp and Copy link. `article-view.tsx`: the green "See open campaigns →" under the bar
+  (the owner's choice of 2026-11-27) is gone, so the share bar is the last thing in the card. The site footer's own
+  LinkedIn link is unchanged. AGENTS.md §11 item 32 ("End") and `apps/web/DESIGN.md` amended. Tests:
+  `share-article.test.tsx` (four controls, no LinkedIn link, three network origins) and `article-view.test.tsx`
+  (the bar is the footer's last child; no LinkedIn or campaigns link) — web **1101/1101**, tsc, eslint, Prettier
+  clean. E2E (isolated copy, fresh build): `blog-article.spec.ts` (four 44px controls; three network links; no
+  LinkedIn link in the article and no campaigns link on the page; the focus test now moves between WhatsApp and Copy
+  link) **41 passed, 47 skipped, twice in a row** on all four projects; journeys' blog tests 6/6;
+  `admin-blog-editor.spec.ts` 3/3. Checked by eye at 1440.
+- **The blog article's share bar** (owner, 2026-11-29, with a reference image of a rounded bar — "Share This Story"
+  and four round icon buttons: "for refrence i atched a image kindly make the share blog design like that").
+  `components/blog/share-article.tsx` rewritten: a rounded panel (20px corners, hairline, the sunken ground) with
+  **"Share this article"** on the left and round 44px white buttons on the right, their icons in the brand green
+  (the reference's purple is its own brand colour), filling green on hover — **Facebook, X, LinkedIn, WhatsApp**
+  as plain new-tab links (`rel="noopener noreferrer"`) to each network's share page with the article's canonical
+  address (`canonicalUrl`), and **Copy link** ("Link copied" pill, else the link to copy by hand). On a phone the
+  words sit above the buttons. No third-party script, frame, image or counter. It replaced the single Share button
+  of 2026-11-27, so the phone's share sheet is no longer used here. **Two things beyond the reference, for the
+  owner to keep or drop:** the X mark where the reference drew the old Twitter bird, and the fifth button, Copy
+  link (kept so copying, which the old button did, was not lost). "See open campaigns →" now sits under the bar,
+  right-aligned; the hairline above the end row is gone. `social-icons.tsx` exports `XLogo`. AGENTS.md §11 item 32
+  ("End" rewritten; "Never" no longer bans a row of share buttons, still bans counts, sticky bars and network
+  widgets) and `apps/web/DESIGN.md` amended. Tests: `share-article.test.tsx` rewritten (6: the group and its five
+  controls, each network's encoded address, https origins only, nothing loaded from the networks, copy, blocked
+  clipboard); `article-view.test.tsx` end-matter test updated — web **1101/1101**, tsc, eslint, Prettier clean.
+  E2E (isolated copy, fresh build): `blog-article.spec.ts` — Copy link copies the address; the bar is a rounded
+  panel in the column with five 44px round controls inside it at every project's width; each network link equals
+  the expected address built from the page's own canonical link; the focus test now tabs between Copy link and
+  the campaigns link — **41 passed, 47 skipped, twice in a row** on all four projects, axe included; journeys'
+  blog tests 6/6; `admin-blog-editor.spec.ts` 3/3. Checked by eye at 1440 and 390, light and dark. **Not checked:**
+  that each network's share page accepts the link (they need a signed-in account and the public address; locally
+  the address is `localhost`).
+- **The blog article's card is glass on a soft glow** (owner, 2026-11-29: "make the card design more elegant and modern
+  and card and background of the acrd design make nexus like design"). No "Nexus" design exists in the repository or
+  in earlier sessions and several templates carry the name, so the owner was asked and chose **"Soft glow and glass
+  card"** over "Clean dashboard card" and sending a reference. `apps/web/src/styles/globals.css` gains two utilities
+  used by `article-view.tsx` only: `article-glass` (the surface at 78%, 66% in dark, over a 20px backdrop blur; a
+  light hairline; a soft neutral shadow and a fine top highlight) and `article-glow` (an empty `aria-hidden`
+  element behind the card: brand green from the left and the info blue from the right — the logo's two colours —
+  fading into the ground within about 46rem; lower in dark). The card's corners are 24px (20px on a phone); its
+  width, padding and everything inside it are unchanged. **An owner-chosen exception for `/blog/[slug]` only** to
+  DESIGN.md's no-colour-wash rule and "Only-What-Floats" (recorded in AGENTS.md §11 item 32 and DESIGN.md
+  "Elevation"); not to be reused elsewhere without the owner. Fallbacks: a solid surface with no backdrop blur or
+  under `prefers-reduced-transparency`; no glow in forced colours; neither card nor glow in print. **Contrast
+  measured on the glass at its most tinted points** (pixels sampled from screenshots, 1440 and 390, light and dark):
+  the summary, the line of record and the caption are at least 7.2:1, the title at least 14:1. Tests:
+  `article-view.test.tsx` (the glass card; one decorative glow outside the card) — web **1100/1100**, tsc, eslint,
+  Prettier clean. E2E (isolated copy, fresh build): `blog-article.spec.ts` pins the card at every width (1px edge,
+  24px / 20px corners, a shadow, the blur, a ground that is not the page's), the glow (two gradients, full width,
+  behind, no pointer events, hidden from screen readers, no sideways scroll) and a print with neither — **36
+  passed, 44 skipped, twice in a row** on all four projects, axe included; the journeys' blog tests 6/6;
+  `admin-blog-editor.spec.ts` 3/3.
+- **The blog article is a card** (owner, 2026-11-29: "i want something like the content should be in card design and
+  make the desig modern and elegant", with a screenshot of the plain column). `article-view.tsx`: the `<article>` is
+  now the site's standard card (`card-standard`: white surface, hairline, no shadow at rest — DESIGN.md
+  "Only-What-Floats"; 16px corners) centred on the page's tinted ground, at most 47.625rem wide (680px of text +
+  40px of padding each side + the border, so from 1024px the lines still break where the admin editor's do);
+  padding 40px from 768px, 32px from 640px, 20px on a phone. Inside it nothing moved: title, summary, the line of
+  record, the photograph at the text's width, the body, then the hairline with Share / "See open campaigns". The
+  photograph's `sizes` follow the card's inner width. In print the card is dropped (`print:border-0`,
+  `print:bg-transparent`, `print:p-0`). `ARTICLE_PROSE` is unchanged. AGENTS.md §11 item 32 (new "The card" bullet)
+  and `apps/web/DESIGN.md` amended. Measured at 320 / 390 / 640 / 768 / 1024 / 1440: text 246 / 316 / 542 / 638 /
+  680 / 680px, one left edge, no sideways scroll; light and dark by eye. Tests: `article-view.test.tsx` (the card
+  holds every part, standard card, no shadow, dropped in print) — web **1099/1099**, tsc, eslint, Prettier clean.
+  E2E (isolated copy, fresh build): `blog-article.spec.ts` now pins the card at every width (1px border, 16px
+  corners, no shadow, a surface that is not the page's ground, equal padding, centred, 680px of text from 1024px)
+  and that print has no card — **36 passed, 44 skipped, twice in a row** on all four projects; the journeys' blog
+  tests 6/6; `admin-blog-editor.spec.ts` 3/3.
+- **No "Latest articles" under a blog article** (owner, 2026-11-29: "remove this section", with a screenshot of the
+  end of an article: the Share / "See open campaigns" row and, filling most of it, "Latest articles"). Read as the
+  "Latest articles" list; **the Share / "See open campaigns" row is kept** (the owner chose that link on 2026-11-27)
+  and can go too if that was meant. `article-view.tsx` no longer renders it and
+  `components/blog/latest-articles.tsx` is deleted; the page ends with the article's own footer. The API still sends
+  `related` (unused by the page now; left). The Blog listing's side panel of the same name (`blog-sidebar.tsx`) is a
+  different component and stays. AGENTS.md §11 item 32 ("Next reads: none") and `apps/web/DESIGN.md` amended. Tests:
+  `article-view.test.tsx` — three tests of the list replaced by one that the page shows no other post even when the
+  API sends three — web **1099/1099**, tsc, eslint, Prettier clean. E2E (isolated copy, fresh build):
+  `blog-article.spec.ts` updated (no list at any width; the page ends with the article's footer; the print test no
+  longer looks for the list) **36 passed, 44 skipped, three runs in a row**, the journeys' blog tests 6/6,
+  `admin-blog-editor.spec.ts` 3/3.
+  **A latent race in an existing test, exposed and fixed:** "a control focused from the keyboard under the header is
+  scrolled out from under it" adds 3000px of body padding for scroll room and scrolled at once. Under reduced motion
+  every property still transitions for 0.01ms (`tokens.css`), so the padding lands a frame later; the old list made
+  the page tall enough that the clamped scroll still worked. The test now waits for its scroll room before
+  scrolling. What it asserts is unchanged.
+- **Blog article: "Plain single column"** (owner, 2026-11-29: "for blog page details i want simple design can you
+  impliment this"; no image arrived with the message, so three choices were offered and the owner chose "Plain single
+  column" over "Plain column, keep picture cards" and sending a reference). It replaces "Modern refresh" of the same
+  day (the entry below). `article-view.tsx`: ONE centred 680px column for everything, nothing wider than the text —
+  the title at `text-h1` (it was Display), the summary at 18px, one line of record (name · date · "N min read"; the
+  initials disc is gone), the photograph at the text's width (16:9, 12px corners) with its caption, the body, the
+  end, and `latest-articles.tsx` as plain rows of titles with dates (no picture cards). `ARTICLE_PROSE` (shared with
+  the admin editor): headings back to 24 / 20 / 18px, the quote plain at 20px in the body's weight behind the 2px
+  rule (a quote with its speaker is still one figure), images 32px apart. AGENTS.md §11 item 32 and
+  `apps/web/DESIGN.md` rewritten. Tests: `article-view.test.tsx` updated to the new rules (one column, the line of
+  record, the photograph at 680px, plain rows) — web **1101/1101**, tsc and eslint clean; e2e in the isolated copy:
+  `blog-article.spec.ts` updated (every part shares the column's edge and width at 320–1440; the line of record;
+  whole-row links with no photograph) **36 passed, 44 skipped** (once-only checks) on all four projects, the
+  journeys' blog tests 8/8, `admin-blog-editor.spec.ts` 3/3 (the editor still shows what readers see). Screenshots at
+  390 / 768 / 1024 / 1440 and dark.
+  **Found, not from this change, not fixed:** `e2e/admin-blog.spec.ts` › "opens the blog list" looks for a link
+  named "Write a post"; the committed page (`app/admin/(workspace)/blog/page.tsx`, unchanged here) says "Write
+  article", so the test fails and the lifecycle test after it does not run.
+- **No Donate page** (owner, 2026-11-29: "kindly remove the donate page i dont want it", then chose "Campaigns
+  list"). Deleted `app/(public)/donate/page.tsx`, `components/donations/donate-flow.tsx` (its campaign picker) and
+  `components/sections/how-donations-work.tsx` (used only there). Every "Donate now" that opened `/donate` now opens
+  `/campaigns`: the header menu button (`primaryCta`), the homepage hero (`hero-section.tsx`, `home-hero.tsx`), the
+  homepage bands (`home-bands.tsx`, `community-cta.tsx`), `/about`, the Stories band (`stories-cta.tsx`) and
+  `/sign-up`. A success story whose campaign is gone shows the campaigns of its programme
+  (`/campaigns?category=<programme>`). On the way: the programme page's "View all campaigns" used `?program=`, which
+  the listing ignores, and now uses `?category=`. `next.config.ts` redirects `/donate` to `/campaigns` permanently
+  (308, query kept; the old page read no parameters), and the sitemap no longer lists it. The checkout dialog is
+  unchanged and opens from the campaign page only. Tests: `sitemap.test.ts` asserts `/donate` is absent; e2e
+  `admin-cms` checks `/campaigns` in its place, `journeys` drops it from the no-scroll and axe lists and gains
+  "the old /donate address lands on the campaigns, and Donate now goes there". `robots.ts` still disallows
+  `/donate/checkout` and `/donate/status/` (routes that no longer exist; harmless, left). AGENTS.md §11 item 39 new,
+  items 22 and 30 amended; `PROJECT.md` route list. Checked live: `/donate` → 308 → `/campaigns`; no link to
+  `/donate` on `/`, `/about`, `/sign-up`, `/stories` or three stories; the 390px menu's "Donate now" lands on
+  `/campaigns`. Web 1100/1100, tsc clean.
+- **"In the spotlight": no white edges in dark mode** (owner, 2026-11-29: "in dark mode you can see the edages of the
+  spotlight is white kindly fix it"). The two edge fades in `components/home/spotlight-section.tsx` were hard-coded
+  `from-white`; they now use the container's own `surface` token (white in light, dark in dark). Checked light and
+  dark at 1440 and dark at 390; `spotlight-section.test.tsx` 5/5.
+- **The save heart is red** (owner, 2026-11-29: "kindly make the hear color red", on a campaign card). `HEART_DISC`
+  (`components/dashboard/save-campaign-button.tsx`): `text-destructive` (outline when not saved, filled when saved)
+  and a `destructive-subtle` hover, instead of the brand green; both tokens have dark-mode values. The donor's
+  "remove" trash button is unchanged. New `save-campaign-heart.test.tsx` (2); web 1100/1100.
+- **No "lives already impacted" strip under the homepage hero** (owner, 2026-11-29: "remove this section", with a
+  screenshot of the four supporter photos and "6,232 lives already impacted across India"). Removed from
+  `components/home/hero-section.tsx` with its `metrics` prop (the page and `section-renderer.tsx` no longer pass
+  it); the figure is still on the homepage in "Our impact" (`ImpactStats`). Checked at 1440 and 390: hero, then
+  Featured campaigns, no overflow. Web suite green.
+- **Header menu without "Home", reordered** (owner, 2026-11-29: "remove the home button from the navbar and then re
+  arrange the button campaigns, programs, team, stories, events, about"). `primaryNav` (`lib/site-config.ts`) is now
+  Campaigns, Programs, Team, Stories, Events, Blog, About (owner, then: "about should be in last") — Blog, which
+  the request did not name, kept before About. The
+  logo is the link home (`BrandLockup`); the phone menu uses the same list. AGENTS.md (the header line in §11)
+  amended. Checked at 1024/1280/1440 (one line, current page marked, no overflow) and the 390 menu; web suite green.
+- **Search finds campaigns by their old short description again** (found by the e2e journey "searches through the
+  API", 2026-11-29: "school" no longer found the school kits campaign once search read the title and the story
+  only). The public listing's `q`, site search and the admin list now match the title, the stored
+  `short_description` (never shown) and the story's words. `campaign-summary.spec` updated: the old text FINDS the
+  campaign but never appears in an answer (10/10).
+- **Found 2026-11-29, not fixed (owner's change):** commit `31069a6` added `"playwright": "^1.65.1"` to the root
+  `package.json` without updating `pnpm-lock.yaml`, so `pnpm install --frozen-lockfile` fails — locally and in CI —
+  until the lockfile is regenerated (`pnpm install`, commit `pnpm-lock.yaml`) or the entry is removed.
+- **Report exports work again** (owner, 2026-11-29: "fix them these are not working", the Reports page's Donations,
+  Donors, Campaigns and Impact records buttons). Cause: an export is `@Sensitive`, so the first click comes back as
+  `/admin/reports?…&exportError=REAUTH_REQUIRED` and shows the password panel; on success the panel only
+  refreshed that same address, whose flag shows the panel again — a loop, so no export ever downloaded. Fixed: the
+  export route adds `dataset` to that redirect; the panel's `returnTo` is the reports page WITHOUT the flag and with
+  `download=<dataset>`; `ReauthPanel` now goes to `returnTo` when it is another address (still refreshes when it is
+  the same, as every other page uses it); the new `components/admin/export-download.tsx` starts that download once,
+  says "Password confirmed. Your … export is downloading", and takes `download` out of the address so a reload
+  never downloads again. Checked in the browser signed in: confirm → Donations CSV (13 rows) downloads by itself;
+  then Donations 13, Donors 3, Campaigns 10, Impact records 0 rows (none in range); reload downloads nothing
+  (files deleted after counting). Tests: web 1096/1096 (new `app/api/reports/export/__tests__/route.test.ts` 3,
+  `components/admin/__tests__/reauth-panel.test.tsx` 3).
+- **No "Impact metrics" on the admin Reports page** (owner, 2026-11-29: "remove this from reports page"). It summed
+  the impact updates dated in the range by type (with how many were published) — but no admin page creates impact
+  updates (local data: two seeded rows, August 2026), so it always read "No verified impact entries recorded in
+  this range", and "verified" was wrong (it counted every row). Removed from
+  `app/admin/(workspace)/reports/page.tsx` with its fetch, and the unused `impactReport` / `ImpactReport` from
+  `lib/admin/api.ts`; the page's description no longer says "verified impact". Kept: the API's
+  `GET admin/reports/impact` (and its test in `reports.spec`) and the "Impact records" CSV export. Web 1090/1090;
+  checked signed in at 1440 and 390.
+- **The programme page unslopped** (owner, 2026-11-29: ran the newly installed `unslop` skill, then "yes" to its
+  audit and direction for `/programs/education`). AGENTS.md §11 item 38. Fixed: the header line and the About,
+  challenge and approach texts were typed into the components for Education and invented for other programmes —
+  now each is the record's own field (`Program.description` newly read from the API's `description`), and an empty
+  part is left out; the three hard-coded "showcase" campaigns with made-up figures are replaced by the programme's
+  real campaigns (one for Education locally), the section left out when there are none; no colour wash, blurred
+  blobs or resting shadows; sentence-case "Program" badge with the programme's icon; headings at 600; one reading
+  size; the districts from the record as the signature line; one outline button, only when there are campaigns;
+  every section on the site's page width (it was 112px in at 1440). Tests: web 1090/1090 (new
+  `program-detail.test.tsx`, 7); typecheck, lint, Prettier clean; screenshots at 390/768/1024/1440 and dark: all
+  headings 600, no blur, no resting shadow, no uppercase, content aligned with the logo, no overflow. The e2e
+  journey checks the three headings, which are kept (not run).
 - **No breadcrumb trail on the public website** (owner, 2026-11-29: "i dont want this navigation in public website",
   with a screenshot of "Home › Campaigns › Skills for a Brighter Future"). Done: no visible trail on a campaign,
   programme, story or blog post, the contact, Donate and FAQ pages, the legal pages, or the inside-page heroes
@@ -857,9 +1358,8 @@ every suite, a fresh isolated build, Playwright on four projects), and the docum
   there is one staff role).
 
 **Found by the 2026-11-29 review, existing before this work, not yet fixed (for the owner):**
-- `/programs/education` shows hard-coded "showcase" campaign cards with invented figures (₹5,45,700 raised, 397
-  donors…) instead of the real campaigns (`components/programs/program-campaigns-section.tsx`, since 2026-10-23),
-  against decision A14; its links point at a real campaign's URL.
+- ~~`/programs/education` shows hard-coded "showcase" campaign cards with invented figures~~ — **fixed 2026-11-29**
+  with the programme page's unslop pass (AGENTS.md §11 item 38).
 - The blog's new-post form has no URL field (2026-11-22), so a post titled only in Hindi is refused ("Enter one
   explicitly"); the campaign fix (`fallback`) would apply with one line.
 - `updateCampaign` (and other actions using `text()`) turns an emptied field into "not sent", so clearing a story,
@@ -1750,6 +2250,14 @@ Statuses: COMPLETE · PARTIALLY COMPLETE · IN PROGRESS · NOT STARTED · BLOCKE
 
 ## 5. CURRENT KNOWN ISSUES (highest first) — as of 2026-10-06
 
+**Added 2026-12-01 — the full API suite can overwrite the local organisation settings.** `apps/api/test/settings.spec.ts`
+and `cms-communications.spec.ts` both save and then restore the `organization_contact`, `organization_social`,
+`registration_details` and `organization_name` rows of whatever database the API tests use (locally, `sailent_dev`).
+Vitest runs the files in parallel, so one can restore the other's test values: on 2026-12-01 the site showed "1 Test
+Road, Pune" until the rows were put back from the audit log (§2, "Sign-in and sign-up fit one screen"). Until the two
+specs are made to share one lock or run in sequence, **check those rows after a full API run**, and prefer running
+single spec files. Not fixed here (test infrastructure; no owner decision yet).
+
 ### 5.0 Protected admin actions: the password prompt cannot be found (HIGH, usability — found 2026-11-22)
 
 - **What happens.** The 17 `@Sensitive()` admin actions (18 until product archive stopped being one, 2026-11-23) need the password re-entered within five minutes (`sessions.reauthenticated_at`, `AuthService.hasFreshReauth`; signing in does not set it): publishing or archiving a blog post, story or page (and reverting a page), every staff-account change (create, invite, roles, suspend, reactivate), editing a donor, exporting a report, document visibility and deletion, media deletion, product delete (always refused) / "provided", notification retry. A refused action shows **"Confirm your password to continue. This action needs a recent sign-in." with no password field and no pointer to one.** The password panel (`ReauthPanel`) appears only where a refusal comes back to a page: **Admin → Reports after a refused export** (`/admin/reports?exportError=REAUTH_REQUIRED`). Confirming there opens the window for every action. Admin → Settings had the other panel until 2026-11-19 (removed with the owner's settings decision, `CHANGELOG.md`); the panels on the blog, stories and users pages answer a refused **page load**, and no page load is `@Sensitive()`. So publishing works, but a staff member is not told how.
@@ -1925,7 +2433,7 @@ These are recorded here and **not** silently resolved in the source documents.
 | 24 | `donations.service.ts` comment: a failed order leaves a pending donation "swept by the same reconciliation"; `razorpay.client.ts` comment: `isConfigured` is "checked by the donation endpoints" | Since Phase 11 reconciliation exists and cancels such a donation after 24 h (when the worker is configured). `isConfigured` is still checked only inside `RazorpayClient.call()`, after the donation has been committed (`DEPLOYMENT.md` §6). |
 | 20 | Owner decision: Google Cloud Run is the intended host | **Resolved in Phase 14:** Dockerfiles and Cloud Run templates exist (`infrastructure/cloud-run/`); nothing is deployed. Older docs that named Vercel/Render were updated on 2026-10-07 |
 | 21 | Local databases | One applied migration is absent from the repo, and `0014` was edited after it was applied (§5.1) |
-| 25 | `/privacy-policy` ("Cookies and analytics"): "Analytics load only after you consent, and declining is remembered"; analytics data kept fourteen months | No analytics and no consent mechanism exist (GA4 not wired, Phase 14 decision). For the Phase 15 legal review; the page is unchanged |
+| 25 | `/privacy-policy` ("Cookies and analytics"): "Analytics load only after you consent, and declining is remembered"; analytics data kept fourteen months | No analytics and no consent mechanism exist (GA4 not wired, Phase 14 decision). **Closed 2026-12-01:** the policy was rewritten (`AGENTS.md` §11 item 43) and now says there are no advertising cookies and no analytics, and gives no retention period |
 | 26 | `docs/design-system.md` (Accessibility, about line 180 and 378): touch targets at least 44×44px, with 8px between adjacent targets | The phone menu, built to the owner's mobile menu design (2026-10-07, uncommitted): its rows are 44px tall with no gap between them, and the links inside an open group are 32px apart (the design spaces them about 31px). 32px passes WCAG 2.2 AA 2.5.8 (24px). `site-header.tsx` |
 | 27 | `apps/web/src/app/layout.tsx` comment: Manrope loads 600 and 700 only, "anything heavier than 700 on Manrope at 700 — the cap is part of the system" | Since 2026-10-08 (uncommitted), `lib/fonts.ts` loads Manrope 800 for three headings only — the /programs hero, /sign-in and /sign-up (owner's designs). Every other page still loads 600/700 only |
 | 28 | `CHANGELOG.md` 2026-10-17 (the events page redesign) and the owner's 17 October design | **Resolved 2026-10-21:** the panel and the past events are back under the listing; the panoramic banner stays |
@@ -1959,6 +2467,12 @@ These are recorded here and **not** silently resolved in the source documents.
 | 56 | `SECURITY.md` "Rate limiting" (2026-11-27) and the gate checkpoint's open item 1: one 100-a-minute budget per address shared by every gate call ("five phones scanning ten guests a minute … already need about 100") | Every limit is per route AND per client: `@nestjs/throttler` 6.7.0 `generateKey` hashes class + handler + throttler name + tracker (`dist/throttler.guard.js:151-154`). Look-ups, admissions and polling each have their own 100 per address. **Corrected 2026-11-28** in both places; the owner was told the corrected figures |
 | 57 | `packages/database/src/seed/permissions.ts`: permissions flagged `sensitive: true` | The flag is a label; only a route's `@Sensitive()` asks for the password again. Flagged permissions whose routes have no `@Sensitive()`: `product.archive` (owner decision, 2026-11-23) and `event.registration.read` (owner decision, 2026-11-28), and also `campaign.archive`, `campaign.delete` and `program.archive`, with no decision on record. Found 2026-11-28 by the review of this work and a scan of the controllers; **not changed** — for the owner. The catalogue's note now says this |
 | 58 | The type scale (`docs/design-system.md`; `packages/ui/src/styles/tokens.css`) | Three custom sizes were used but never defined, so each silently fell back: `text-2xs` (gate screens, defined 2026-11-28 by the owner's decision), `text-display-xs` (check-in scanner headings, now `text-h3`/`text-h4`), and `sm:text-display-sm` (homepage testimonials heading). The last never did anything, so it was removed and the heading looks the same; **whether that heading should be larger from 640px is the owner's call**. Guarded by `components/__tests__/tokens-type-scale.test.ts` |
+| 59 | `docs/information-architecture.md`, `docs/user-flows.md`, `docs/phase-2.md`, `docs/seo-strategy.md`: a `/donate` page (general donation entry, its FAQ, `HowItWorks`, `TrustPanel`, the 80G search landing) | Removed 2026-11-29 by the owner (AGENTS.md §11 item 39): `/donate` redirects to `/campaigns`, and a gift is given only from a campaign's own page. The phase documents are left as written. |
+| 60 | `packages/database/src/seed/index.ts` (comment, ~line 294): "the remaining identifiers the About page shows" (`registeredAs`, `trustDeedNumber`, `registeredOn`, `csr1`); `lib/mock/faqs.ts`: registration details "published in full on the transparency page" | Since 2026-11-30 the About page shows no CSR-1 number, and no PAN, 12A or 80G number (AGENTS.md §11 item 40); `/transparency` was removed earlier. Comments and mock text only; the seed was left untouched (CLAUDE.md §6) |
+| 61 | `apps/web/DESIGN.md`, Plain Heading Rule: "No highlighted words inside headings"; a two-tone phrase in ink and muted ink is the furthest a heading goes | Section headings on About (`How this started`, `How we work`, `Our presence`, `Who runs it`, `Check us before you give`) and Programs (`Explore our programs`) set a phrase in the brand green, and since 2026-12-01 so does the contact page's h1 (AGENTS.md §11 item 41, at the owner's request for a stronger heading). The rule was left as written; whether to amend it is the owner's decision |
+| 62 | `apps/web/src/app/(public)/privacy-policy/page.tsx`, "What we collect": donations (name, email, mobile number) and past volunteer applications only | The contact form has stored a name, an email and a message since Phase 13 and, since 2026-12-01, a mobile number (migration `0042`); messages are never deleted by the application (`DATABASE.md` §2). The policy said nothing about either. **Closed 2026-12-01, later the same day:** the owner supplied a policy to adapt, and the page now lists what the contact form collects (`AGENTS.md` §11 item 43); it gives no retention period, and it is still a draft for the organisation's approval |
+| 63 | `docs/information-architecture.md`, `docs/phase-2.md`, `docs/seo-strategy.md`: a `/faq` page (general questions by section, FAQPage structured data, a footer link) | Removed 2026-12-01 by the owner (`AGENTS.md` §11 item 42). `/faq` redirects to `/contact`; the general questions remain in the database and in Admin → FAQs, shown nowhere. The older documents are left unchanged |
+| 64 | `AGENTS.md` §11 item 39: "Every 'Donate now' opens `/campaigns`: the header button …, the community band, the About page, the Stories band and `/sign-up`" | Since 2026-12-01 `/sign-up` is the sign-up form and has no "Donate now" (item 27). Item 39's list was left as the owner wrote it |
 
 ---
 

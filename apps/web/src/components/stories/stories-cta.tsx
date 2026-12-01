@@ -37,7 +37,7 @@ export function StoriesCta() {
               asChild
               className="mt-6 h-12 px-[4.75rem] text-[0.9375rem] font-bold"
             >
-              <Link href="/donate">
+              <Link href="/campaigns">
                 Donate now
                 <ArrowRight aria-hidden="true" />
               </Link>

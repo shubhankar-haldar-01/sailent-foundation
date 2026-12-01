@@ -55,6 +55,8 @@ export async function submitContactMessage(form: FormData): Promise<PublicFormSt
   return post('contact', {
     name: text(form, 'name'),
     email: text(form, 'email'),
+    phone: text(form, 'phone'),
+    // The form no longer offers a subject (owner, 2026-12-01).
     subject: text(form, 'subject') || 'general',
     message: text(form, 'message'),
     // The honeypot travels as typed; the API discards anything that fills it.

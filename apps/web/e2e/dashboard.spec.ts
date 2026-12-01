@@ -1,7 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { createHash } from 'node:crypto';
+
+import pg from 'pg';
+
 import { donorFor, donorStateFor } from './global-setup.js';
+import { e2eStack } from '../playwright.config.js';
 
 /**
  * The donor dashboard, end to end.
@@ -117,19 +122,21 @@ test.describe('signed out', () => {
     await expect(page.getByLabel('OTP', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Login', exact: true })).toHaveCount(0);
 
-    // "Sign up" explains that there is no separate sign-up (owner decision,
-    // 2026-10-08), rather than offering a form that could never send a code.
-    // In the page, not the header's "Login / Sign up". Settled first, like every
-    // other click in this file: on the tablet (WebKit) project a click that lands
-    // while the page is still hydrating could be lost.
+    // "Sign up" opens the sign-up form (owner, 2026-12-01): name, email and
+    // phone, and still no password. In the page, not the header's "Login /
+    // Sign up". Settled first, like every other click in this file: on the
+    // tablet (WebKit) project a click that lands while the page is still
+    // hydrating could be lost.
     await settle(page);
     await page
       .getByRole('main')
       .getByRole('link', { name: /Sign up/ })
       .click();
     await page.waitForURL('**/sign-up');
-    await expect(page.getByText(/no separate sign-up form/i)).toBeVisible();
-    await expect(page.getByText(/nothing to set or remember/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await expect(page.getByLabel('Full name')).toBeVisible();
+    await expect(page.getByLabel('Email address')).toBeVisible();
+    await expect(page.getByLabel('Phone number')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
   });
 
@@ -153,8 +160,113 @@ test.describe('signed out', () => {
     await page.getByLabel('Email address').fill(unknown);
     await page.getByRole('button', { name: /send otp/i }).click();
 
-    await expect(page.getByText(/if .* matches a donation/i)).toBeVisible();
+    // Accounts come from a donation, an event registration or sign-up (2026-12-01).
+    await expect(page.getByText(/if .* has an account/i)).toBeVisible();
     await expect(page.getByLabel('OTP', { exact: true })).toBeFocused();
+  });
+
+  /**
+   * Sign-up, end to end (owner, 2026-12-01): name, email and phone; the code
+   * that arrives opens the account and signs the person in. The emailed code
+   * is hashed and cannot be read back, so the test writes a newer live one
+   * with a value it knows, the same way global setup plants sign-in codes.
+   */
+  test('signs up with a name, email and phone, and lands signed in on the dashboard', async ({
+    page,
+  }, testInfo) => {
+    const email = `signup-${testInfo.project.name}-${Date.now().toString(36)}@example.test`;
+    await page.goto('/sign-up');
+    await settle(page);
+
+    // Nothing missing is accepted, and the messages say what is wanted.
+    await page.getByRole('button', { name: /send otp/i }).click();
+    await expect(page.getByText('Enter your name.')).toBeVisible();
+    await expect(page.getByText('Enter your mobile number.')).toBeVisible();
+
+    await page.getByLabel('Full name').fill('Asha E2E');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Phone number').fill('98765 43210');
+    await page.getByRole('button', { name: /send otp/i }).click();
+    await expect(page.getByText(/code sent to/i)).toBeVisible();
+    await expect(page.getByLabel('OTP', { exact: true })).toBeFocused();
+
+    const known = '424242';
+    const client = new pg.Client({ connectionString: e2eStack.databaseUrl });
+    await client.connect();
+    try {
+      await client.query(
+        `INSERT INTO otp_codes (identifier, purpose, code_hash, expires_at)
+         VALUES ($1, 'donor_signup', $2, now() + interval '10 minutes')`,
+        [email, createHash('sha256').update(known).digest('hex')],
+      );
+    } finally {
+      await client.end();
+    }
+
+    await page.getByLabel('OTP', { exact: true }).fill(known);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.waitForURL('**/dashboard');
+
+    const check = new pg.Client({ connectionString: e2eStack.databaseUrl });
+    await check.connect();
+    try {
+      const { rows } = await check.query(
+        `SELECT first_name, last_name, phone, source FROM donors WHERE lower(btrim(email)) = $1`,
+        [email],
+      );
+      expect(rows).toEqual([
+        { first_name: 'Asha', last_name: 'E2E', phone: '9876543210', source: 'signup' },
+      ]);
+    } finally {
+      await check.query(
+        `DELETE FROM sessions WHERE donor_id IN (SELECT id FROM donors WHERE lower(btrim(email)) = $1)`,
+        [email],
+      );
+      await check.query(`DELETE FROM donors WHERE lower(btrim(email)) = $1`, [email]);
+      await check.query(`DELETE FROM otp_codes WHERE identifier = $1`, [email]);
+      await check.end();
+    }
+  });
+
+  /**
+   * One screen, no scrolling (owner, 2026-12-01: "both login and signup
+   * screen should be in same screen dont need to scroll"). On a 1280×720
+   * window — with the development banner, which production does not have —
+   * the line under the card ("… have an account?") ends inside the window,
+   * on both pages and at both steps. The site footer below is not counted.
+   */
+  for (const path of ['/sign-in', '/sign-up'] as const) {
+    test(`${path} fits a 1280×720 window at both steps, without scrolling`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'A laptop window; phones stack the page.');
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goto(path);
+      await settle(page);
+
+      const endsInView = async (step: string) => {
+        const line = page.getByText(/have an account\?/).last();
+        const box = await line.boundingBox();
+        expect(box, step).not.toBeNull();
+        expect(box!.y + box!.height, `${path} ${step}`).toBeLessThanOrEqual(720);
+      };
+      await endsInView('first step');
+
+      // The code step. The E2E stack has no email worker, so nothing is sent.
+      const email = `fit-${path.slice(1)}-${Date.now().toString(36)}@example.test`;
+      if (path === '/sign-up') await page.getByLabel('Full name').fill('Fit Check');
+      await page.getByLabel('Email address').fill(email);
+      if (path === '/sign-up') await page.getByLabel('Phone number').fill('9876543210');
+      await page.getByRole('button', { name: /send otp/i }).click();
+      await expect(page.getByLabel('OTP', { exact: true })).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await endsInView('code step');
+    });
+  }
+
+  test('the sign-up page has no accessibility violations', async ({ page }) => {
+    await page.goto('/sign-up');
+    await expectNoAxeViolations(page);
   });
 
   test('the sign-in page has no accessibility violations', async ({ page }) => {

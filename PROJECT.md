@@ -53,7 +53,8 @@ Product overview, verified against the code on 2026-10-06 and updated for Phase 
 - Home, `/about`, `/programs` and `/programs/[slug]`.
 - `/campaigns` (search, cause filter, status filter Active/Closed/Completed/All, View More pagination) and `/campaigns/[slug]` (donation builder or status card).
 - `/stories` and `[slug]`, `/events` and `[slug]`, `/team` and `[slug]`, `/impact` and `/impact/[slug]`.
-- `/blog` and `[slug]`, `/volunteer` (with the application form), `/donate`, `/contact`, `/faq`.
+- `/blog` and `[slug]`, `/volunteer` (with the application form), `/contact`, `/faq` (the `/faq` page was removed on 2026-12-01; `AGENTS.md` §11 item 42).
+- No `/donate` page (removed 2026-11-29): the address redirects to `/campaigns`, and a gift is given from a campaign's own page.
 
 **Utility routes:**
 - `/donation/[reference]`: a status page that polls.
@@ -79,7 +80,7 @@ Product overview, verified against the code on 2026-10-06 and updated for Phase 
 
 **Homepage composition:** a published `home` page from the page composer can reorder the sections. Otherwise the order above is used.
 
-**Database-backed since Phase 13:** the `/faq` questions (Admin → FAQs), site search (published content only), and the organisation's contact and registration details (Admin → Settings; footer, `/contact`, `/about`). The contact form stores and emails each message; the newsletter sign-up is double opt-in.
+**Database-backed since Phase 13:** the general FAQ questions (Admin → FAQs; their public `/faq` page was removed on 2026-12-01, so they are shown nowhere), site search (published content only), and the organisation's contact and registration details (Admin → Settings; footer, `/contact`, `/about`). The contact form stores and emails each message; the newsletter sign-up is double opt-in.
 
 **Still static, by design (Phase 13 boundary):** the homepage and `/volunteer` testimonials are fixtures in `src/lib/mock` — there is no testimonial table or admin screen, and Phase 13 did not invent one (their "monthly donor" wording was corrected). The dead "Once / Monthly" donation widget was deleted: donations are one-time only.
 
@@ -104,7 +105,7 @@ Product overview, verified against the code on 2026-10-06 and updated for Phase 
 - Stories (with consent gate) and blog.
 - Pages (section composer, revisions, preview).
 - Media library (R2; EXIF/GPS removed from new uploads since Phase 13) and documents (public, private or admin-only; signed downloads; deletion with re-authentication and a reason since Phase 13).
-- General FAQs for `/faq` (Phase 13).
+- General FAQs (Phase 13; managed in the admin, not shown on the site since `/faq` was removed on 2026-12-01).
 
 **Communication:**
 - Notifications: inbox, send log, retry (sends again through the email queue since Phase 13).

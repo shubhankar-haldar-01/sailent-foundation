@@ -35,12 +35,8 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <ProgramDetailHero program={program} />
-
-      {/* About this program card section matching exact design */}
+      <ProgramDetailHero program={program} hasCampaigns={relatedCampaigns.length > 0} />
       <ProgramAboutSection program={program} />
-
-      {/* Campaigns supporting this program section matching exact design */}
       <ProgramCampaignsSection program={program} campaigns={relatedCampaigns} />
     </>
   );

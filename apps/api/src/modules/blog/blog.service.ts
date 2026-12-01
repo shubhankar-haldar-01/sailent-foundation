@@ -463,6 +463,8 @@ export class BlogService {
       authorName: this.authorName(),
       featuredImageUrl: media.url,
       featuredImageAlt: media.altText,
+      // Shown under the article's photograph when the library holds one (owner, 2026-11-29: "Modern refresh").
+      featuredImageCaption: media.caption,
       publishedAt: blogPosts.publishedAt,
       updatedAt: blogPosts.updatedAt,
     };

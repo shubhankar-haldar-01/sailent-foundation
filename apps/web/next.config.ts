@@ -103,6 +103,14 @@ const config: NextConfig = {
       // to the shorter, more linkable /reports — which serves that reasoning
       // better. The old nested URL redirects so external links survive.
       { source: '/transparency/reports', destination: '/reports', permanent: true },
+      // The general Donate page is gone (owner, 2026-11-29: "kindly remove the
+      // donate page i dont want it"; chose "Campaigns list"): giving starts from a
+      // campaign. Old links, posters and bookmarks land on the campaigns.
+      { source: '/donate', destination: '/campaigns', permanent: true },
+      // The general FAQ page is gone (owner, 2026-12-01: "dont want that faq page
+      // remove"). Someone following an old link wanted an answer, so they land
+      // where they can ask. A campaign's own FAQs stay on its page.
+      { source: '/faq', destination: '/contact', permanent: true },
     ];
   },
 };

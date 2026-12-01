@@ -108,6 +108,19 @@ const EMPTY: ApiOrganisationSettings = {
   organization_social: [],
 };
 
+/**
+ * Networks the public site never links to, whatever Admin → Settings holds
+ * (owner, 2026-11-30: "remove the linkedin icon link button", everywhere on
+ * the site). Filtered here, where every page gets its social links, so the
+ * header's phone menu, both footers, the contact page and the structured data
+ * agree. The saved setting is left as it is; only what is shown changes.
+ */
+const HIDDEN_NETWORKS = new Set(['linkedin']);
+
+function shownOnSite(link: { label: string }): boolean {
+  return !HIDDEN_NETWORKS.has(link.label.trim().toLowerCase());
+}
+
 /** Pure, for tests: settings merged with the demo values when `useDemo`. */
 export function toOrganisation(settings: ApiOrganisationSettings, useDemo: boolean): Organisation {
   let demoUsed = false;
@@ -129,12 +142,13 @@ export function toOrganisation(settings: ApiOrganisationSettings, useDemo: boole
     country: pick(contact.address.country, demoOrg.address.country),
   };
   const phoneDisplay = pick(contact.phone, demoOrg.phoneDisplay);
-  const social =
+  const social = (
     settings.organization_social.length > 0
       ? settings.organization_social
       : useDemo
         ? ((demoUsed = true), demoOrg.social.map((link) => ({ ...link })))
-        : [];
+        : []
+  ).filter(shownOnSite);
 
   const addressParts = [
     address.line1,

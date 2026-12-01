@@ -69,6 +69,8 @@ export class CommunicationsService {
       .values({
         name: input.name,
         email: normaliseEmail(input.email),
+        // Ten bare digits: `contactSubmissionSchema` has normalised it.
+        phone: input.phone,
         subject: input.subject,
         message: input.message,
         ipAddress: context.ipAddress ?? null,

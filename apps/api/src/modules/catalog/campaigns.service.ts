@@ -276,7 +276,9 @@ export class CampaignsService {
       const term = `%${query.q}%`;
       const search = or(
         ilike(campaigns.title, term),
-        // The story's words, not the short description, which is no longer typed (2026-11-29).
+        // The story's words (2026-11-29), and the short description typed before
+        // the field went, so a campaign stays findable by it.
+        ilike(campaigns.shortDescription, term),
         ilike(CAMPAIGN_STORY_WORDS, term),
         ilike(campaigns.slug, term),
         ilike(campaigns.location, term),

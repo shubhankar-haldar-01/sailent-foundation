@@ -84,6 +84,7 @@ function toProgram(row: ApiProgramSummary | ApiProgramDetail): Program {
     // Editorial fields. A program the CMS has not filled in yet renders the
     // section empty rather than inventing one — decision A14 applies to prose
     // as much as to statistics.
+    description: detail.description ?? '',
     problem: detail.problem ?? '',
     approach: detail.approach ?? '',
     beneficiaries: detail.beneficiaries ?? '',

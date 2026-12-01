@@ -20,7 +20,7 @@ Raise one-time donations for specific campaigns, priced from real items (a schoo
 
 - One-time donations only: no recurring giving, subscriptions or mandates.
 - No refunds in the platform, and no refund or tax-benefit promises on the site until the organisation provides them.
-- An account starts with the first donation (or an event registration); there is no separate sign-up form, and sign-in codes are only sent to an address the foundation already holds.
+- An account starts with signing up (name, email and phone, confirmed by an emailed code; since 2026-12-01), the first donation, or an event registration. There is no password. Sign-in codes are only sent to an address the foundation already holds; the sign-up form sends its code to the address being confirmed.
 - Currency is INR only; no foreign contributions.
 
 ## Brand Commitments

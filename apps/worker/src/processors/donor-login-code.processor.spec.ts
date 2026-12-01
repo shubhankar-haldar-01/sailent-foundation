@@ -163,6 +163,27 @@ describe('donor.login_code', () => {
     expect(row).toMatchObject({ status: 'sent', title: 'Event registration code', data: null });
   });
 
+  // Owner, 2026-12-01: the sign-up form emails a code to an address we did not hold.
+  it('gives a sign-up code its own wording and label, and greets nobody by name', async () => {
+    const { sent } = resend();
+
+    const result = await processDonorLoginCode(
+      job({ purpose: 'sign_up', name: null }),
+      { mailer: configured(), appUrl: 'https://sailent.example', database },
+      logger,
+    );
+
+    expect(result).toEqual({ sent: true });
+    expect(sent[0]!.subject).toBe('Your Sailent Foundation sign-up code');
+    expect(sent[0]!.text).toContain(`create your Sailent Foundation account is ${CODE}`);
+    expect(sent[0]!.text).toContain('If you did not ask to create an account');
+    expect(sent[0]!.text.startsWith('Hello,')).toBe(true);
+    expect(sent[0]!.html).toContain(CODE);
+    expect(JSON.stringify(logs)).not.toContain(CODE);
+    const row = await rowFor(`m-${RUN}-${sends}`);
+    expect(row).toMatchObject({ status: 'sent', title: 'Sign-up code', data: null });
+  });
+
   it('without Resend configured, sends nothing and records the code as not sent', async () => {
     const { fetchMock } = resend();
 

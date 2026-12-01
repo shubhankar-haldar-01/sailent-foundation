@@ -298,10 +298,11 @@ export class ContentService {
       );
     }
     if (query.q) {
-      // The title or the story: the short description is no longer typed, so
-      // what is stored in it is not searched either (2026-11-29).
+      // The title, the story's words (2026-11-29) and the short description
+      // typed before the field went: no longer shown, but a campaign stays
+      // findable by it, as it always was ("school" finds the school kits).
       filters.push(
-        sql`(${campaigns.title} ILIKE ${'%' + query.q + '%'} OR ${CAMPAIGN_STORY_WORDS} ILIKE ${'%' + query.q + '%'})`,
+        sql`(${campaigns.title} ILIKE ${'%' + query.q + '%'} OR ${campaigns.shortDescription} ILIKE ${'%' + query.q + '%'} OR ${CAMPAIGN_STORY_WORDS} ILIKE ${'%' + query.q + '%'})`,
       );
     }
 

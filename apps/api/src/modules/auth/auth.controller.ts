@@ -20,9 +20,13 @@ import {
   ReauthDto,
   RefreshDto,
   SessionResponseDto,
+  SignUpRequestDto,
+  SignUpVerifyDto,
   StaffLoginDto,
   otpRequestSchema,
   otpVerifySchema,
+  signUpRequestSchema,
+  signUpVerifySchema,
   reauthSchema,
   refreshSchema,
   staffForgotPasswordSchema,
@@ -160,6 +164,48 @@ export class AuthController {
     return this.auth.verifyOtp({
       email: body.email,
       code: body.code,
+      ip: this.clientIp(request),
+      userAgent: request.headers['user-agent'],
+    });
+  }
+
+  @Public()
+  @Post('donor/signup/request')
+  @HttpCode(200)
+  // The same limit as a sign-in code: this route can mail a new address.
+  @Throttle({ default: { limit: 3, ttl: 900_000 } })
+  @ApiOperation({
+    summary: 'Start a donor sign-up: email a 6-digit code',
+    description:
+      'Always 200 when accepted, whether or not the address already has an account (it then gets a sign-in code). Nothing is stored about the account until the code is verified.',
+  })
+  @ApiBody({ type: SignUpRequestDto })
+  async requestSignUp(
+    @Body(new ZodValidationPipe(signUpRequestSchema))
+    body: { name: string; email: string; phone: string },
+    @Req() request: Request,
+  ) {
+    return this.auth.requestSignUpCode({ email: body.email, ip: this.clientIp(request) });
+  }
+
+  @Public()
+  @Post('donor/signup/verify')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({
+    summary: 'Finish a donor sign-up: open the account and a session',
+    description:
+      'An address that already has an account is signed into it, and the account is not changed.',
+  })
+  @ApiBody({ type: SignUpVerifyDto })
+  @ApiResponse({ status: 200, type: SessionResponseDto })
+  async verifySignUp(
+    @Body(new ZodValidationPipe(signUpVerifySchema))
+    body: { name: string; email: string; phone: string; code: string },
+    @Req() request: Request,
+  ) {
+    return this.auth.verifySignUp({
+      ...body,
       ip: this.clientIp(request),
       userAgent: request.headers['user-agent'],
     });

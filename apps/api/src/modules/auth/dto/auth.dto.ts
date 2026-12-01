@@ -1,7 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { z } from 'zod';
 
-import { emailSchema, staffPasswordSchema, staffTokenSchema } from '@sailent/validation';
+import {
+  emailSchema,
+  phoneSchema,
+  staffPasswordSchema,
+  staffTokenSchema,
+} from '@sailent/validation';
 
 /**
  * Auth request schemas.
@@ -33,6 +38,24 @@ export const otpVerifySchema = z.object({
   email: emailSchema,
   code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
 });
+
+/**
+ * Donor sign-up (owner, 2026-12-01): a name, an email and an Indian mobile
+ * (the shared `phoneSchema`, stored as ten digits). The same three travel
+ * again with the code, because nothing is stored about the account until the
+ * code proves the mailbox.
+ */
+const signUpFields = {
+  name: z.string().trim().min(1, 'Enter your name').max(120, 'Keep your name under 120 characters'),
+  email: emailSchema,
+  phone: phoneSchema,
+};
+
+export const signUpRequestSchema = z.object(signUpFields).strict();
+
+export const signUpVerifySchema = z
+  .object({ ...signUpFields, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') })
+  .strict();
 
 export const refreshSchema = z.object({
   refreshToken: z.string().min(1),
@@ -72,6 +95,25 @@ export class OtpVerifyDto {
   @ApiProperty({ example: 'asha@example.com' })
   email!: string;
 
+  @ApiProperty({ example: '123456' })
+  code!: string;
+}
+
+export class SignUpRequestDto {
+  @ApiProperty({ example: 'Asha Verma' })
+  name!: string;
+
+  @ApiProperty({ example: 'asha@example.com' })
+  email!: string;
+
+  @ApiProperty({
+    example: '9876543210',
+    description: 'An Indian mobile; +91 or a leading 0 is accepted',
+  })
+  phone!: string;
+}
+
+export class SignUpVerifyDto extends SignUpRequestDto {
   @ApiProperty({ example: '123456' })
   code!: string;
 }

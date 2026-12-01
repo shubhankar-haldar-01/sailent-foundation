@@ -103,6 +103,8 @@ describe('sitemap segments', () => {
 
     expect(pages.some((url) => url.endsWith('/blog'))).toBe(true);
     expect(pages.some((url) => url.endsWith('/campaigns'))).toBe(true);
+    // No Donate page since 2026-11-29: the address only redirects to /campaigns.
+    expect(pages.some((url) => url.endsWith('/donate'))).toBe(false);
 
     // The same set robots.txt disallows. The two must not disagree.
     for (const forbidden of [

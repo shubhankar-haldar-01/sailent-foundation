@@ -38,6 +38,13 @@ import {
  * Phase 13 (`getOrganisation`); a field nobody has entered is left out. In
  * development an empty field shows the DEMO value, marked so it cannot be
  * mistaken for a real registration, and the note below the list says so.
+ *
+ * NO PAN, 12A, 80G OR CSR-1 NUMBERS (owner, 2026-11-30: "remove these from
+ * everywhere of public pages"). They stay in Admin → Settings and on what a
+ * donor is given for tax: the receipt screen after paying and the receipt
+ * PDF (AGENTS.md §11 items 15 and 16). The hero's "12A registration" and
+ * "80G registration" facts name the registrations without their numbers and
+ * stay (the owner's choice, the same day).
  */
 function registrationFields(organisation: Organisation) {
   return [
@@ -49,10 +56,6 @@ function registrationFields(organisation: Organisation) {
       value: formatRegisteredOn(organisation.registration.registeredOn),
     },
     { label: 'Registered office', value: organisation.addressLine },
-    { label: 'PAN', value: organisation.registration.pan },
-    { label: 'Section 12A registration', value: organisation.registration.section12A },
-    { label: 'Section 80G registration', value: organisation.registration.section80G },
-    { label: 'CSR-1 registration', value: organisation.registration.csr1 },
   ].filter((field): field is { label: string; value: string } => Boolean(field.value));
 }
 
@@ -610,7 +613,7 @@ export default async function AboutPage() {
 
             <div className="mt-5 flex flex-wrap items-center gap-3.5">
               <Link
-                href="/donate"
+                href="/campaigns"
                 className="bg-action text-action-foreground hover:bg-action-hover active:bg-action-active inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:shadow sm:px-6 sm:py-2.5"
               >
                 Donate now

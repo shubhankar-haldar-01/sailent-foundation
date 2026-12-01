@@ -2562,8 +2562,8 @@ export async function setContactMessageStatus(
 }
 
 function revalidateFaqs() {
+  // The public /faq page these fed was removed on 2026-12-01; only the admin list is left.
   updateTag('faqs');
-  revalidatePath('/faq');
   revalidatePath('/admin/faqs');
 }
 

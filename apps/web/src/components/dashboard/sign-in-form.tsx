@@ -27,9 +27,8 @@ const SIGN_IN_STEPS = ['Email', 'OTP'] as const;
  *
  * ══════════════════════════════════════════════════════════════════════════
  * NO PASSWORD EXISTS (decision A8). Donors authenticate with a six-digit code
- * emailed to an address the foundation already holds — from a donation.
- * There is no separate sign-up; "Sign up" on the page
- * explains that rather than pretending otherwise.
+ * emailed to an address the foundation already holds: from a donation, an
+ * event registration, or the sign-up form (since 2026-12-01).
  *
  * THE FIRST STEP ALWAYS ADVANCES. The API answers identically whether or not
  * the address belongs to anyone, because anything else would make this a way
@@ -148,9 +147,9 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
   return (
     <div>
       <AuthSteps steps={SIGN_IN_STEPS} current={onCodeStep ? 1 : 0} label="Sign-in steps" />
-      {header ? <div className="mt-7">{header}</div> : null}
+      {header ? <div className="mt-3">{header}</div> : null}
 
-      <form id="sign-in-request" action={requestAction} noValidate className="mt-6">
+      <form id="sign-in-request" action={requestAction} noValidate className="mt-3">
         <div className="flex items-baseline justify-between gap-4">
           <Label htmlFor="email" className="text-foreground text-[0.9375rem] font-semibold">
             Email address
@@ -165,7 +164,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
             </button>
           ) : null}
         </div>
-        <div className="relative mt-1.5">
+        <div className="relative mt-1">
           <Mail
             aria-hidden="true"
             className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2"
@@ -188,7 +187,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
               requestError || localError ? 'email-error' : onCodeStep ? 'email-sent' : undefined
             }
             className={cn(
-              'h-12 rounded-lg pl-11 pr-4 text-[0.9375rem]',
+              'h-11 rounded-lg pl-11 pr-4 text-[0.9375rem]',
               onCodeStep && 'bg-muted/40 text-foreground/80',
             )}
           />
@@ -205,9 +204,9 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
             role="status"
             className="text-muted-foreground mt-2 text-[0.875rem] leading-relaxed"
           >
-            If <strong className="text-foreground font-semibold">{sentTo}</strong> matches a
-            donation, a <span className="whitespace-nowrap">6-digit</span> code is on its way. It
-            expires in 10 minutes.
+            If <strong className="text-foreground font-semibold">{sentTo}</strong> has an account, a{' '}
+            <span className="whitespace-nowrap">6-digit</span> code is on its way. It expires in 10
+            minutes.
           </p>
         ) : null}
 
@@ -218,7 +217,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
             type="submit"
             size="lg"
             disabled={requesting}
-            className="mt-3 h-12 w-full text-base"
+            className="mt-3 h-11 w-full text-base"
           >
             {requesting ? 'Sending…' : 'Send OTP'}
             <ArrowRight aria-hidden="true" />
@@ -230,7 +229,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
       {onCodeStep ? (
         <>
           {/* The step indicator above now says "OTP"; no divider is needed to announce it. */}
-          <form action={verifyAction} onSubmit={checkBeforeLogin} noValidate className="mt-5">
+          <form action={verifyAction} onSubmit={checkBeforeLogin} noValidate className="mt-3">
             <input type="hidden" name="email" value={signInEmail} />
             {/*
           Where to go once the code is accepted — e.g. straight back to the event
@@ -243,7 +242,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
             <Label htmlFor="code" className="text-foreground text-[0.9375rem] font-semibold">
               OTP
             </Label>
-            <div className="relative mt-1.5">
+            <div className="relative mt-1">
               <ShieldCheck
                 aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2"
@@ -264,7 +263,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
                 placeholder="Enter 6-digit OTP"
                 hasError={Boolean(verifyError)}
                 aria-describedby={verifyError ? 'code-error' : undefined}
-                className="h-12 rounded-lg pl-11 pr-4 text-[0.9375rem] tracking-wide"
+                className="h-11 rounded-lg pl-11 pr-4 text-[0.9375rem] tracking-wide"
               />
             </div>
             {verifyError ? (
@@ -277,7 +276,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
               type="submit"
               size="lg"
               disabled={verifying}
-              className="mt-3 h-12 w-full text-base"
+              className="mt-3 h-11 w-full text-base"
             >
               {verifying ? 'Checking…' : 'Login'}
               <ArrowRight aria-hidden="true" />

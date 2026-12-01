@@ -35,6 +35,8 @@ export interface BlogPostSummary {
   authorName: string | null;
   featuredImageUrl: string | null;
   featuredImageAlt: string | null;
+  /** The library's caption for the photograph, shown under it on the article. */
+  featuredImageCaption?: string | null;
   publishedAt: string | null;
   updatedAt: string;
 }

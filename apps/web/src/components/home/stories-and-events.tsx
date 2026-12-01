@@ -16,7 +16,7 @@ import type { SailentEvent, Story } from '@/lib/mock/types';
  * what lets three of these share a row without the band running to a full
  * screen.
  */
-function StoryCard({ story }: { story: Story }) {
+function StoryCard({ story, wide }: { story: Story; wide: boolean }) {
   return (
     <article className="card-interactive group relative flex h-full w-full flex-col rounded-[22px] p-3.5 sm:p-4">
       {/* Photograph on top: rounded with card inset */}
@@ -25,7 +25,12 @@ function StoryCard({ story }: { story: Story }) {
           media={story.cover}
           aspect="video"
           rounded={false}
-          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 260px"
+          // Three across the page's full width when there are no events beside them.
+          sizes={
+            wide
+              ? '(max-width: 640px) 92vw, (max-width: 1024px) 33vw, 400px'
+              : '(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 260px'
+          }
           className="hover-zoom size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:scale-100"
         />
       </div>
@@ -110,7 +115,15 @@ function EventRow({ event }: { event: SailentEvent }) {
 }
 
 /**
- * Stories and events, side by side.
+ * Stories and events, side by side: the stories in two-thirds of the width,
+ * the upcoming events in the last third.
+ *
+ * ONE ALONE TAKES THE WHOLE WIDTH (owner, 2026-11-29: "the corner side is
+ * completely empty, it's not aligned with the whole homepage"). With no
+ * upcoming events the events column is left out, and the stories used to keep
+ * their two-thirds, leaving the right third of the band empty. Now a column on
+ * its own spans the page like every other homepage section: the three stories
+ * across the full width, or the events as cards three across.
  */
 export function StoriesAndEvents({
   stories,
@@ -122,13 +135,17 @@ export function StoriesAndEvents({
   className?: string;
 }) {
   if (stories.length === 0 && events.length === 0) return null;
+  const both = stories.length > 0 && events.length > 0;
 
   return (
     <section className={cn('bg-background border-border border-b', className)}>
       <PageShell className="band-y">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-10">
           {stories.length > 0 ? (
-            <div className="flex flex-col lg:col-span-8">
+            <div
+              data-column="stories"
+              className={cn('flex flex-col', both ? 'lg:col-span-8' : 'lg:col-span-12')}
+            >
               <SectionHead
                 id="stories-title"
                 title="Stories of change"
@@ -137,7 +154,7 @@ export function StoriesAndEvents({
               <ul className="mt-6 grid flex-1 gap-4 sm:grid-cols-3">
                 {stories.map((story) => (
                   <li key={story.slug} className="flex h-full">
-                    <StoryCard story={story} />
+                    <StoryCard story={story} wide={!both} />
                   </li>
                 ))}
               </ul>
@@ -145,13 +162,21 @@ export function StoriesAndEvents({
           ) : null}
 
           {events.length > 0 ? (
-            <div className="flex flex-col lg:col-span-4">
+            <div
+              data-column="events"
+              className={cn('flex flex-col', both ? 'lg:col-span-4' : 'lg:col-span-12')}
+            >
               <SectionHead
                 id="events-title"
                 title="Upcoming events"
                 viewAll={{ href: '/events', label: 'View all events' }}
               />
-              <ul className="mt-6 space-y-3.5">
+              <ul
+                className={cn(
+                  'mt-6',
+                  both ? 'space-y-3.5' : 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3',
+                )}
+              >
                 {events.map((event) => (
                   <EventRow key={event.slug} event={event} />
                 ))}

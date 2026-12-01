@@ -1,4 +1,9 @@
-import { parseMarkdownBlocks, plainTextFrom, type MarkdownBlock } from '@/lib/blog/markdown';
+import {
+  parseMarkdownBlocks,
+  plainTextFrom,
+  quoteSpeaker,
+  type MarkdownBlock,
+} from '@/lib/blog/markdown';
 
 import { isPlaceholderText } from './campaign-copy';
 
@@ -60,39 +65,15 @@ export interface CampaignStoryParts {
   chapters: StoryChapter[];
 }
 
-/** A line that names the speaker: a dash, then the name. */
-const NAME_LINE = /^(?:—|–|―|-{1,2})\s*(\S.*)$/;
-
-/** A name is a name, not a paragraph: anything longer is ordinary text. */
-const NAME_MAX = 120;
-
 /** A paragraph made only of images, as the editor inserts them. */
 const IMAGES_ONLY = /^(?:!\[[^\]]*\]\([^)\s]+\)\s*)+$/;
-
-function hasImage(text: string): boolean {
-  return /!\[[^\]]*\]\(/.test(text);
-}
-
-/** The speaker's name, when `block` is the line naming the quote before it. */
-function speakerName(block: MarkdownBlock | undefined): string | null {
-  if (!block) return null;
-  let candidate: string | null = null;
-  if (block.type === 'paragraph') {
-    candidate = NAME_LINE.exec(block.text)?.[1] ?? null;
-  } else if (block.type === 'list' && !block.ordered && block.items.length === 1) {
-    candidate = block.items[0]!;
-  }
-  const name = candidate?.trim() ?? '';
-  if (name === '' || name.length > NAME_MAX || hasImage(name)) return null;
-  return name;
-}
 
 function toPieces(blocks: readonly MarkdownBlock[]): StoryPiece[] {
   const pieces: StoryPiece[] = [];
   for (let index = 0; index < blocks.length; index += 1) {
     const block = blocks[index]!;
     if (block.type === 'quote') {
-      const name = speakerName(blocks[index + 1]);
+      const name = quoteSpeaker(blocks[index + 1]);
       pieces.push({ kind: 'quote', text: block.text, name });
       if (name !== null) index += 1;
     } else if (block.type === 'paragraph' && IMAGES_ONLY.test(block.text)) {

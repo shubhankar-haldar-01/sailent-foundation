@@ -154,3 +154,98 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* -----------------------------------------------------------------------
+   THE BLOG ARTICLE'S GLOW AND GLASS CARD (owner, 2026-11-29: "make the card
+   design more elegant and modern and card and background of the card design
+   make nexus like design"; chose "Soft glow and glass card").
+
+   AN EXCEPTION, FOR `/blog/[slug]` ONLY, to two rules in DESIGN.md: no colour
+   wash behind content, and no shadow on a card at rest (AGENTS.md §11 item
+   32). Do not use these on another page without the owner.
+
+   The glow is the logo's two colours, green and blue, soft at the top of the
+   page and gone within a screen. The card is a pane of frosted glass over it:
+   the surface at part strength, a light edge, a soft neutral shadow.
+   ----------------------------------------------------------------------- */
+@utility article-glow {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 46rem;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 44rem 26rem at 18% 0,
+      color-mix(in oklab, var(--brand-400) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 42rem 28rem at 84% 2rem,
+      color-mix(in oklab, var(--info) 17%, transparent),
+      transparent 72%
+    );
+
+  /* Dark: the same two lights, lower, on the deep ground. */
+  &:where(.dark, .dark *) {
+    background:
+      radial-gradient(
+        ellipse 44rem 26rem at 18% 0,
+        color-mix(in oklab, var(--brand-500) 20%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 42rem 28rem at 84% 2rem,
+        color-mix(in oklab, var(--info) 15%, transparent),
+        transparent 72%
+      );
+  }
+
+  @media print, (forced-colors: active) {
+    display: none;
+  }
+}
+
+@utility article-glass {
+  /* Part of the surface, so the glow shows through, softened by the blur. */
+  background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--surface) 85%, transparent);
+  box-shadow:
+    /* a fine edge, where the light border meets the page */
+    0 0 0 1px oklch(0.21 0.032 264.7 / 0.05),
+    0 1px 2px oklch(0.21 0.032 264.7 / 0.04),
+    /* the lift: wide, soft, neutral (the ink's hue), never coloured */ 0 28px 64px -28px
+      oklch(0.21 0.032 264.7 / 0.18),
+    /* the glass's top highlight */ inset 0 1px 0 oklch(1 0 0 / 0.7);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+
+  &:where(.dark, .dark *) {
+    background-color: color-mix(in oklab, var(--surface) 66%, transparent);
+    border-color: oklch(1 0 0 / 0.1);
+    box-shadow:
+      0 0 0 1px oklch(0 0 0 / 0.35),
+      0 28px 64px -28px oklch(0 0 0 / 0.7),
+      inset 0 1px 0 oklch(1 0 0 / 0.06);
+  }
+
+  /* No blur available, or the reader asked for less transparency: a solid card. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--surface);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* On paper there is no card at all. */
+  @media print {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

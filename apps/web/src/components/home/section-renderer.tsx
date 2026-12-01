@@ -60,7 +60,7 @@ export function renderSection(section: PageSection, data: SectionData, key: stri
 
   switch (section.type) {
     case 'hero':
-      return <HeroSection key={key} metrics={data.metrics} />;
+      return <HeroSection key={key} />;
 
     case 'campaigns':
       return (

@@ -63,6 +63,10 @@ export async function GET(request: NextRequest) {
 
     back.searchParams.set('exportError', payload.error?.code ?? 'EXPORT_FAILED');
     if (payload.error?.message) back.searchParams.set('exportMessage', payload.error.message);
+    // Which export was asked for, so that once the password is confirmed the
+    // reports page can start it, rather than send the operator back to press
+    // it again (2026-11-29: the confirmation used to loop, "these are not working").
+    if (dataset) back.searchParams.set('dataset', dataset);
     return NextResponse.redirect(back);
   }
 

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 
 import { API_PREFIX } from '@sailent/config';
+import { phoneSchema } from '@sailent/validation';
 
 import { actionForwardingHeaders } from '@/lib/api/forwarding';
 
@@ -56,7 +57,7 @@ export async function requestSignInCode(
   const email = normaliseEmail(String(formData.get('email') ?? ''));
 
   if (!email) {
-    return { error: 'Enter the email address you gave with your donation.' };
+    return { error: 'Enter the email address of your account.' };
   }
 
   let response: Response;
@@ -173,6 +174,146 @@ export async function verifySignInCode(
   });
 
   redirect(safeReturnPath(formData.get('next')));
+}
+
+/** The sign-up form's state: field messages, then the details a code was sent for. */
+export interface DonorSignUpState {
+  error?: string;
+  fieldErrors?: { name?: string; email?: string; phone?: string };
+  sent?: boolean;
+  /** What the code was sent for. The code step sends these back with the code. */
+  details?: { name: string; email: string; phone: string };
+}
+
+/** The three fields, checked the way the API checks them; field messages when not. */
+function readSignUpFields(
+  formData: FormData,
+):
+  | { ok: true; details: { name: string; email: string; phone: string } }
+  | { ok: false; fieldErrors: NonNullable<DonorSignUpState['fieldErrors']> } {
+  const name = String(formData.get('name') ?? '').trim();
+  const email = normaliseEmail(String(formData.get('email') ?? ''));
+  const phone = phoneSchema.safeParse(String(formData.get('phone') ?? ''));
+
+  const fieldErrors: NonNullable<DonorSignUpState['fieldErrors']> = {};
+  if (!name) fieldErrors.name = 'Enter your name.';
+  else if (name.length > 120) fieldErrors.name = 'Keep your name under 120 characters.';
+  if (!email) fieldErrors.email = 'Enter a valid email address.';
+  if (!phone.success) {
+    fieldErrors.phone = String(formData.get('phone') ?? '').trim()
+      ? (phone.error.issues[0]?.message ?? 'Enter a 10-digit mobile number.')
+      : 'Enter your mobile number.';
+  }
+
+  if (Object.keys(fieldErrors).length > 0 || !email || !phone.success) {
+    return { ok: false, fieldErrors };
+  }
+  return { ok: true, details: { name, email, phone: phone.data } };
+}
+
+/**
+ * Start a sign-up: email a code to the address given (owner, 2026-12-01).
+ *
+ * Like `requestSignInCode`, the step always advances when the API accepts it,
+ * and says nothing about whether the address already has an account: if it
+ * does, the code that arrives signs its owner in instead (the owner's choice).
+ */
+export async function requestSignUpCode(
+  _previous: DonorSignUpState,
+  formData: FormData,
+): Promise<DonorSignUpState> {
+  const fields = readSignUpFields(formData);
+  if (!fields.ok) return { fieldErrors: fields.fieldErrors };
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/${API_PREFIX}/auth/donor/signup/request`, {
+      method: 'POST',
+      // The real client, so the API's limits apply per person (Phase 11).
+      headers: { 'Content-Type': 'application/json', ...(await actionForwardingHeaders()) },
+      body: JSON.stringify(fields.details),
+      cache: 'no-store',
+    });
+  } catch {
+    return { error: 'Could not reach the server. Try again in a moment.' };
+  }
+
+  if (response.status === 429) {
+    return { error: 'Too many codes requested. Wait a few minutes, then try again.' };
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: { details?: { field?: string; message?: string }[] };
+    };
+    const fieldErrors: NonNullable<DonorSignUpState['fieldErrors']> = {};
+    for (const detail of body.error?.details ?? []) {
+      if (
+        (detail.field === 'name' || detail.field === 'email' || detail.field === 'phone') &&
+        detail.message
+      ) {
+        fieldErrors[detail.field] = detail.message;
+      }
+    }
+    return Object.keys(fieldErrors).length > 0
+      ? { fieldErrors }
+      : { error: 'We could not send a code just now. Try again in a moment.' };
+  }
+
+  return { sent: true, details: fields.details };
+}
+
+/** Exchange the sign-up code for the account and a session, then open the dashboard. */
+export async function verifySignUpCode(
+  previous: DonorSignUpState,
+  formData: FormData,
+): Promise<DonorSignUpState> {
+  const fields = readSignUpFields(formData);
+  if (!fields.ok) {
+    return { error: 'Enter your details again, then ask for a new code.' };
+  }
+  const code = String(formData.get('code') ?? '').trim();
+  if (!/^\d{6}$/.test(code)) {
+    return { ...previous, sent: true, details: fields.details, error: 'The code is six digits.' };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/${API_PREFIX}/auth/donor/signup/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await actionForwardingHeaders()) },
+      body: JSON.stringify({ ...fields.details, code }),
+      cache: 'no-store',
+    });
+  } catch {
+    return { sent: true, details: fields.details, error: 'Could not reach the server.' };
+  }
+
+  const body = (await response.json().catch(() => ({}))) as {
+    data?: {
+      accessToken: string;
+      refreshToken: string;
+      expiresIn: number;
+      actor: { id: string; permissions: string[]; name?: string | null };
+    };
+    error?: { message?: string };
+  };
+
+  if (!response.ok || !body.data) {
+    return {
+      sent: true,
+      details: fields.details,
+      error: body.error?.message ?? 'That code is not correct.',
+    };
+  }
+
+  await writeDonorSession({
+    accessToken: body.data.accessToken,
+    refreshToken: body.data.refreshToken,
+    expiresAt: Date.now() + body.data.expiresIn * 1000,
+    actor: body.data.actor,
+  });
+
+  redirect('/dashboard');
 }
 
 /**

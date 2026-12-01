@@ -1,7 +1,15 @@
 import { FAQ_CATEGORIES } from '@sailent/validation';
 import { HelpCircle } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@sailent/ui';
+import {
+  Alert,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+} from '@sailent/ui';
 
 import { CreateFaqForm, FaqRow } from '@/components/admin/faq-admin';
 import { AdminApiError, listGeneralFaqs } from '@/lib/admin/api';
@@ -19,10 +27,16 @@ function sectionOf(category: string | null | undefined): string {
 }
 
 /**
- * General FAQs — the questions on /faq (Phase 13).
+ * General FAQs (Phase 13).
  *
- * Drafts are listed here and nowhere else. Campaign FAQs are edited on their
- * campaign and appear only on its page.
+ * NOT SHOWN ON THE SITE SINCE 2026-12-01. The public /faq page that listed
+ * them was removed (owner: "dont want that faq page remove"), and the owner
+ * kept this screen ("Public page only"): the questions stay in the database
+ * and can still be written, edited and deleted here, but no public page reads
+ * them. The notice at the top of the screen says so, so nobody writes an
+ * answer expecting it to appear.
+ *
+ * Campaign FAQs are edited on their campaign and appear only on its page.
  */
 export default async function AdminFaqsPage() {
   const actor = await currentActor();
@@ -46,9 +60,15 @@ export default async function AdminFaqsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Frequently asked questions"
-        description="Public site FAQs organized by topic section. Campaign-specific FAQs are managed on their respective campaign."
+        description="General questions, by topic section. Campaign-specific FAQs are managed on their respective campaign."
         count={faqs.length}
       />
+
+      <Alert variant="warning">
+        <span className="font-semibold">These questions are not shown on the website.</span> The
+        public FAQ page was removed on 1 December 2026, so nothing written here appears to visitors.
+        A campaign&rsquo;s own FAQs are edited on that campaign and still show on its page.
+      </Alert>
 
       {canManage ? (
         <Card>
@@ -70,8 +90,7 @@ export default async function AdminFaqsPage() {
       {faqs.length === 0 ? (
         <Card>
           <CardContent className="text-body-sm text-muted-foreground py-12 text-center">
-            No questions yet. The public FAQ page shows a placeholder message until at least one
-            item is published.
+            No questions yet.
           </CardContent>
         </Card>
       ) : (
@@ -79,13 +98,13 @@ export default async function AdminFaqsPage() {
           ...FAQ_CATEGORIES,
           /*
             Rows whose section no longer exists (the "volunteering" section,
-            removed on 2026-11-22). /faq does not show them; listing them here
-            is what lets an administrator move or delete them.
+            removed on 2026-11-22). Listing them here is what lets an
+            administrator move or delete them.
           */
           {
             id: RETIRED,
             label: 'Retired section',
-            description: 'Not shown on /faq. Move each question to a section, or delete it.',
+            description: 'Move each question to a section, or delete it.',
           },
         ].map((category) => {
           const items = faqs.filter((faq) => sectionOf(faq.category) === category.id);

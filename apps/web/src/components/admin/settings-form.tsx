@@ -175,11 +175,12 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
           rather than for us.
         */}
         <Alert>
-          These identifiers are shown on the About page and printed on every new donation receipt —
-          the PAN, the 80G number with its validity, the 12A number and the registration number. A
-          receipt keeps what it printed when it was issued, so a later change here affects only new
-          receipts. Leave a field blank if it has not been issued yet — a blank reads as “not
-          supplied”, which is accurate, while a placeholder would read as real.
+          The PAN, the 80G number with its validity, the 12A number and the registration number are
+          printed on every new donation receipt and shown to the donor after paying. The public
+          About page shows the registration number and date but never the PAN, 12A, 80G or CSR-1
+          numbers. A receipt keeps what it printed when it was issued, so a later change here
+          affects only new receipts. Leave a field blank if it has not been issued yet — a blank
+          reads as “not supplied”, which is accurate, while a placeholder would read as real.
         </Alert>
 
         <Field

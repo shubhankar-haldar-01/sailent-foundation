@@ -26,9 +26,11 @@ import { reauthenticate, type ActionState } from '@/lib/admin/actions';
  * one" costs an operator who does not exactly nothing.
  * ══════════════════════════════════════════════════════════════════════════
  *
- * On success it refreshes the route rather than navigating: the window is now
- * open, and the same URL will now return the data that was refused a moment
- * ago.
+ * On success it goes to `returnTo`: when that is this very address it
+ * refreshes (the window is now open, and the same URL now returns the data
+ * refused a moment ago); when it is another — the reports page's export,
+ * whose refused address carries the flag that shows this panel — it goes
+ * there, or confirming would show this panel again (2026-11-29).
  */
 export function ReauthPanel({
   returnTo,
@@ -42,8 +44,11 @@ export function ReauthPanel({
   const router = useRouter();
 
   React.useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+    if (!state.ok) return;
+    const here = `${window.location.pathname}${window.location.search}`;
+    if (returnTo === here) router.refresh();
+    else router.replace(returnTo);
+  }, [state.ok, router, returnTo]);
 
   return (
     <div className="border-border mx-auto max-w-md rounded-lg border p-6">

@@ -13,8 +13,11 @@ import { SectionHeading } from '@/components/sections/section-heading';
  * things to open. The hairlines were missing until 2026-11-29 (owner: "faq
  * design are not seprated they are merge"; see the `list` variant).
  *
- * Renders nothing when the campaign has no questions of its own; the link to
- * the general FAQ page is not a reason to show an empty section.
+ * Renders nothing when the campaign has no questions.
+ *
+ * No "View all FAQs" link: the general FAQ page it opened was removed (owner,
+ * 2026-12-01: "dont want that faq page remove"; AGENTS.md §11 item 42). These
+ * questions are the campaign's own and stay.
  */
 export function CampaignFaqs({ faqs }: { faqs: Campaign['faqs'] }) {
   if (faqs.length === 0) return null;
@@ -26,7 +29,6 @@ export function CampaignFaqs({ faqs }: { faqs: Campaign['faqs'] }) {
         size="md"
         title="FAQs"
         lead="Find answers to common questions about this campaign."
-        viewAll={{ href: '/faq', label: 'View all FAQs' }}
       />
 
       <Accordion type="single" collapsible variant="list" className="mt-4">

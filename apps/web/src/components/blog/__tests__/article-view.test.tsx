@@ -4,12 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MediaFrameProps } from '@/components/media/media-frame';
 import { ARTICLE_PROSE } from '@/lib/blog/article-prose';
 import { samplePost } from '@/lib/blog/sample-article';
+import { siteConfig } from '@/lib/site-config';
 
 /*
-  The blog article, "Quiet Essay" (owner, 2026-11-27; AGENTS.md §11 item 32):
-  one centred column — trail, title, standfirst, line of record, photograph,
-  body, end matter, latest articles — with the body styled only by
-  ARTICLE_PROSE, which the editor shares.
+  The blog article is A GLASS CARD ON A SOFT GLOW (owner, 2026-11-29: "make the
+  card design more elegant and modern … nexus like design"; chose "Soft glow
+  and glass card"; AGENTS.md §11 item 32): the article is a frosted card
+  (`article-glass`, in `styles/globals.css`) over a decorative glow
+  (`article-glow`), holding one column — title, summary, one line of record,
+  the photograph at the text's width with its caption, the body and the end
+  matter. Nothing after it: no "Latest articles" (owner, the same day: "remove
+  this section"). The body is styled only by ARTICLE_PROSE, which the editor
+  shares.
 */
 
 const frames: MediaFrameProps[] = [];
@@ -60,43 +66,124 @@ describe('ArticleView: the page', () => {
     expect(screen.queryByText(/What goes into a kit, what it costs/)).toBeNull();
   });
 
-  it('gives one line of record: author, the date, and the reading time from 2 minutes', () => {
+  it('gives one line of record: the author, the date and the reading time — no initials disc', () => {
     const long = { ...samplePost(), content: 'word '.repeat(450) };
     const { container, unmount } = render(<ArticleView post={long} />);
 
-    expect(screen.getByText('Sample author')).toBeInTheDocument();
     const time = container.querySelector('header time')!;
     expect(time).toHaveAttribute('dateTime', '2026-01-26T04:30:00.000Z');
     expect(time).toHaveTextContent('26 January 2026');
-    expect(container.querySelector('header')).toHaveTextContent('2 min read');
+    // One paragraph holds all three, and nothing stands in for a portrait.
+    const record = time.closest('p')!;
+    expect(within(record).getByText('Sample author')).toBeInTheDocument();
+    expect(screen.queryByText('SA')).toBeNull();
+    expect(container.querySelector('header .rounded-full')).toBeNull();
 
     // What a screen reader hears: the dots are hidden from it, the spaces are
     // not, so the date and the reading time never run together ("…20262 min").
-    const line = container.querySelector('header p:last-child')!.cloneNode(true) as HTMLElement;
+    const line = record.cloneNode(true) as HTMLElement;
     line.querySelectorAll('[aria-hidden="true"]').forEach((dot) => dot.remove());
     expect(line.textContent!.replace(/\s+/g, ' ').trim()).toBe(
       'Sample author 26 January 2026 2 min read',
     );
     unmount();
 
-    // A short post: no "1 min read" noise.
+    // A short post says so too (since 2026-11-29).
     const short = render(<ArticleView post={samplePost('short')} />);
-    expect(short.container.querySelector('header')).not.toHaveTextContent(/min read/);
+    expect(short.container.querySelector('header')).toHaveTextContent('1 min read');
   });
 
-  it('loads the photograph first, at the column’s width, with its stored alt', () => {
+  it('is one glass card: the article itself, rounded, holding every part', () => {
+    const { container } = render(<ArticleView post={samplePost()} />);
+
+    const card = container.querySelector('article')!;
+    // This page's own card (owner, 2026-11-29): frosted glass, 24px corners
+    // (20px on a phone) — not the site's standard card.
+    expect(card).toHaveClass('article-glass', 'rounded-[1.25rem]', 'sm:rounded-3xl');
+    expect(card).not.toHaveClass('card-standard');
+    for (const part of [
+      ':scope > header',
+      ':scope > figure',
+      ':scope > [data-article-body]',
+      ':scope > footer',
+    ]) {
+      expect(card.querySelector(part), part).not.toBeNull();
+    }
+    // 680px of text + the padding and border, centred; nothing breaks out of it.
+    const frame = card.parentElement!;
+    expect(frame).toHaveClass('mx-auto', 'max-w-[47.625rem]');
+    expect(container.querySelector('[class*="max-w-[60rem]"]')).toBeNull();
+    // On paper it is the article alone (the utility drops its glass in print).
+    expect(card).toHaveClass('print:rounded-none', 'print:p-0');
+  });
+
+  it('puts one glow behind the card, as decoration only', () => {
+    const { container } = render(<ArticleView post={samplePost()} />);
+
+    const glows = container.querySelectorAll('[data-article-glow]');
+    expect(glows).toHaveLength(1);
+    const glow = glows[0]!;
+    expect(glow).toHaveClass('article-glow');
+    expect(glow).toHaveAttribute('aria-hidden', 'true');
+    expect(glow).toBeEmptyDOMElement();
+    // Behind the content, in the page's own stacking context; never inside the card.
+    expect(glow.parentElement).toHaveClass('relative', 'isolate');
+    expect(glow.closest('article')).toBeNull();
+  });
+
+  it('loads the photograph first, at the width of the text, with its stored alt', () => {
     render(<ArticleView post={samplePost()} />);
 
+    // The only photograph on the page.
     expect(frames).toHaveLength(1);
     expect(frames[0]).toMatchObject({
-      aspect: 'hero',
+      aspect: 'video',
       priority: true,
-      sizes: '(min-width: 712px) 680px, calc(100vw - 2rem)',
+      sizes:
+        '(min-width: 1024px) 680px, (min-width: 768px) calc(100vw - 8.125rem), (min-width: 640px) calc(100vw - 6.125rem), calc(100vw - 4.625rem)',
       media: {
         url: '/images/campaign-school-kits-jharkhand.webp',
         alt: 'Children in a classroom holding their new school kits',
       },
     });
+    // The site's own 12px corners (the frame's default), nothing of its own.
+    expect(frames[0]!.rounded).toBeUndefined();
+    expect(frames[0]!.className).toBeUndefined();
+  });
+
+  it('shows the library caption under the photograph only when there is one', () => {
+    const { container, unmount } = render(
+      <ArticleView
+        post={{ ...samplePost(), featuredImageCaption: 'Kits handed out in Ranchi.' }}
+      />,
+    );
+    expect(container.querySelector('article > figure > figcaption')).toHaveTextContent(
+      'Kits handed out in Ranchi.',
+    );
+    unmount();
+
+    const bare = render(<ArticleView post={{ ...samplePost(), featuredImageCaption: null }} />);
+    expect(bare.container.querySelector('article > figure > figcaption')).toBeNull();
+  });
+
+  it('draws a quote with its speaker as one figure, and a quote alone as a quote', () => {
+    const content = [
+      '> She asks to read out her answers now.',
+      '— Mrs. Kumari, class teacher',
+      'Between them.',
+      '> A quote with nobody named.',
+    ].join('\n\n');
+    const { container } = render(<ArticleView post={{ ...samplePost(), content }} />);
+    const body = container.querySelector('[data-article-body]')!;
+
+    const pull = body.querySelector(':scope > figure')!;
+    expect(pull.querySelector('blockquote')).toHaveTextContent(
+      'She asks to read out her answers now.',
+    );
+    expect(pull.querySelector('figcaption')).toHaveTextContent('— Mrs. Kumari, class teacher');
+    // The name is not also left as a paragraph of its own.
+    expect(body.querySelectorAll(':scope > p')).toHaveLength(1);
+    expect(body.querySelectorAll(':scope > blockquote')).toHaveLength(1);
   });
 
   it('draws no photograph when the post has none', () => {
@@ -130,46 +217,49 @@ describe('ArticleView: the end of the article', () => {
     expect(screen.queryByText(/Filed under/)).toBeNull();
   });
 
-  it('ends with one Share and the quiet way to the open campaigns — no orange', () => {
+  it('ends with the share bar alone — no LinkedIn, no "See open campaigns", no orange', () => {
     const { container } = render(<ArticleView post={samplePost()} />);
+    const footer = container.querySelector('article > footer') as HTMLElement;
 
-    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See open campaigns' })).toHaveAttribute(
-      'href',
-      '/campaigns',
-    );
-    // The owner's choice (2026-11-27): a green link, not a Donate button.
+    // The share bar (owner, 2026-11-29, from a reference image), inside the card's end.
+    const bar = within(footer).getByRole('group', { name: 'Share this article' });
+    expect(within(bar).getAllByRole('link')).toHaveLength(3);
+    expect(within(bar).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    // Each network link carries THIS article's public address.
+    const address = encodeURIComponent(`${siteConfig.url}/blog/${samplePost().slug}`);
+    for (const link of within(bar).getAllByRole('link')) {
+      expect(link.getAttribute('href')).toContain(address);
+    }
+    // No hairline above it: the bar is its own divider.
+    expect(footer).not.toHaveClass('border-t');
+
+    // Removed (owner, 2026-11-29: "remove the linkedin icon and the See open campaigns").
+    expect(screen.queryByRole('link', { name: /LinkedIn/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'See open campaigns' })).toBeNull();
+    // The bar is the last thing in the card's end.
+    expect(footer.lastElementChild).toBe(bar);
+    // No Donate button and no orange (owner, 2026-11-27).
     expect(container.querySelector('.bg-action')).toBeNull();
     expect(screen.queryByRole('link', { name: /donate/i })).toBeNull();
   });
 
-  it('lists the latest articles as text rows: an h2, then one h3 link each, never clamped', () => {
-    render(<ArticleView post={samplePost()} />);
-    const next = screen.getByRole('navigation', { name: 'Latest articles' });
+  it('ends there: no "Latest articles" or other next reads, even when the API sends some', () => {
+    const post = samplePost();
+    // The sample still carries three other posts; the page shows none of them.
+    expect(post.related).toHaveLength(3);
+    const { container } = render(<ArticleView post={post} />);
 
-    expect(within(next).getByRole('heading', { level: 2, name: 'Latest articles' })).toBeVisible();
-    const rows = within(next).getAllByRole('heading', { level: 3 });
-    expect(rows).toHaveLength(3);
-    const longest = within(next).getByRole('link', {
-      name: 'How Women in Ranchi Turned One Sewing Machine Each Into a Cooperative That Pays Each Month',
-    });
-    expect(longest).toHaveAttribute('href', '/blog/sample-related-cooperative');
-    expect(next.querySelector('[class*="line-clamp"]')).toBeNull();
-    expect(within(next).getByRole('link', { name: 'All articles' })).toHaveAttribute(
-      'href',
-      '/blog',
-    );
-    // Rows are list items, so the page keeps exactly one <article>.
-    expect(next.querySelector('article')).toBeNull();
-  });
-
-  it('leaves the next reads out when there are none', () => {
-    render(<ArticleView post={samplePost('bare')} />);
     expect(screen.queryByRole('navigation', { name: 'Latest articles' })).toBeNull();
-  });
-
-  it('never calls the next reads "Related" or "More from the blog"', () => {
-    const { container } = render(<ArticleView post={samplePost()} />);
-    expect(container).not.toHaveTextContent(/Related|More from the blog/);
+    expect(container).not.toHaveTextContent(
+      /Latest articles|All articles|Related|More from the blog/,
+    );
+    for (const other of post.related) {
+      expect(screen.queryByText(other.title)).toBeNull();
+      expect(container.querySelector(`a[href="/blog/${other.slug}"]`)).toBeNull();
+    }
+    // The card is the last thing on the page, and its footer the last thing in it.
+    const card = container.querySelector('article')!;
+    expect(card.nextElementSibling).toBeNull();
+    expect(card.lastElementChild!.tagName).toBe('FOOTER');
   });
 });

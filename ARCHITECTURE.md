@@ -47,7 +47,7 @@ There are three deployables and one shared database. The packages are consumed a
 - **Startup** (`src/instrumentation.ts`): validates `webEnvSchema` and refuses to start production with mock data or the internal secret / client-IP header missing.
 - **Organisation details** (Phase 13, `src/lib/content/organisation.ts`): the footer, `/contact`, `/about`, the site-wide JSON-LD and the "years of service" figure read `GET /settings/public` (Admin → Settings). An unset detail is left out; `lib/demo-org.ts` fills gaps only while mock data is on, never in production. The loader never throws (it feeds every page's footer).
 - **Public forms** (Phase 13): the contact form and newsletter sign-up are server actions (`src/lib/communications/actions.ts`) forwarding the client address; newsletter links land on `/newsletter/confirm` and `/newsletter/unsubscribe`, which act only on a button press.
-- **Search and FAQ** (Phase 13): `/search` is a GET form whose results come from `GET /search` on the server (published content only); `/faq` reads `GET /faqs`. Fixtures are only the development fallback.
+- **Search and FAQ** (Phase 13): `/search` is a GET form whose results come from `GET /search` on the server (published content only). **The `/faq` page was removed on 2026-12-01 (`AGENTS.md` §11 item 42; it redirects to `/contact`)**: `GET /faqs` and Admin → FAQs remain, but no public page reads the general questions. Fixtures are only the development fallback.
 - **Staff account pages** (Phase 13): `/admin/accept-invite`, `/admin/forgot-password`, `/admin/reset-password` are reachable without a session (the proxy's allow-list); the token is read from the link's `#` fragment in the browser.
 - **Proxy** `src/proxy.ts` (Next.js's middleware, renamed in Next 16; it always runs on Node) checks only that the session cookie *exists* for `/admin/*` and `/dashboard/*`. This is for redirect UX; it is not authorization.
 - **Tokens:** `src/lib/auth/token-store.ts` keeps one httpOnly JSON cookie per audience: `{accessToken, refreshToken, expiresAt, actor}`. It refreshes 60s before expiry. There is a known risk: a refresh during a server-component render cannot set the cookie (see `SECURITY.md`).
@@ -87,7 +87,7 @@ sequenceDiagram
   participant A as API AuthService
   participant D as Postgres
   B->>W: email + password (staff) / email + OTP (donor)
-  W->>A: POST /auth/staff/login | /auth/donor/otp/verify
+  W->>A: POST /auth/staff/login | /auth/donor/otp/verify | /auth/donor/signup/verify
   A->>D: verify Argon2id / hashed OTP, create session (token family)
   A-->>W: access JWT (sub,aud,sid; 15m) + opaque refresh token
   W-->>B: Set-Cookie httpOnly sailent_*_session

@@ -19,7 +19,7 @@ export interface DonorLoginCodeJob {
    * wording differs, and the stored `donor.login_code` template (which talks
    * about signing in) is not used for it.
    */
-  purpose?: 'login' | 'email_change' | 'event_registration';
+  purpose?: 'login' | 'email_change' | 'event_registration' | 'sign_up';
 }
 
 function escapeHtml(value: string): string {
@@ -62,6 +62,12 @@ export async function processDonorLoginCode(
   const { email, name, code, ttlMinutes } = job.data;
   const isEventReg = job.data.purpose === 'event_registration';
   const emailChange = job.data.purpose === 'email_change';
+  /*
+    Sign-up (owner, 2026-12-01): a code to open an account at an address we
+    did not hold. The API sends no name with it, so nothing a visitor typed
+    reaches that inbox; the wording below is fixed.
+  */
+  const signUp = job.data.purpose === 'sign_up';
 
   if (!email) {
     logger.warn({ jobId: job.id }, 'Donor sign-in code job had no address; nothing sent');
@@ -77,7 +83,9 @@ export async function processDonorLoginCode(
       ? `Your verification code for Sailent Foundation event registration is ${code}`
       : emailChange
         ? `Your code to confirm this as your new Sailent Foundation email address is ${code}`
-        : `Your Sailent Foundation sign-in code is ${code}`,
+        : signUp
+          ? `Your code to create your Sailent Foundation account is ${code}`
+          : `Your Sailent Foundation sign-in code is ${code}`,
     '',
     `It is valid for ${ttlMinutes} minutes and can be used once.`,
     '',
@@ -85,12 +93,16 @@ export async function processDonorLoginCode(
       ? 'If you did not request this registration code, you can safely ignore this message.'
       : emailChange
         ? 'If you did not ask to use this address, ignore this message — the address'
-        : 'If you did not ask to sign in, you can ignore this message — nobody can',
+        : signUp
+          ? 'If you did not ask to create an account, ignore this message — no account'
+          : 'If you did not ask to sign in, you can ignore this message — nobody can',
     isEventReg
       ? ''
       : emailChange
         ? 'will not be added to any account without this code.'
-        : 'use this code without it, and it will expire on its own.',
+        : signUp
+          ? 'is opened without this code.'
+          : 'use this code without it, and it will expire on its own.',
     '',
     'We will never ask you for this code by phone, email or message.',
     '',
@@ -105,7 +117,9 @@ export async function processDonorLoginCode(
           ? 'Your verification code for event registration is:'
           : emailChange
             ? 'Your code to confirm this new email address is:'
-            : 'Your sign-in code is:'
+            : signUp
+              ? 'Your code to create your account is:'
+              : 'Your sign-in code is:'
       }</p>
       <p style="font-size:32px;font-weight:700;letter-spacing:0.18em;margin:0 0 20px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">${escapeHtml(code)}</p>
       <p style="font-size:14px;color:#555;margin:0 0 20px">Valid for ${ttlMinutes} minutes, and it can be used once.</p>
@@ -114,7 +128,9 @@ export async function processDonorLoginCode(
           ? 'If you did not request this registration, you can safely ignore this email.'
           : emailChange
             ? 'If you did not ask to use this address, ignore this message. It will not be added to any account without this code.'
-            : 'If you did not ask to sign in, you can ignore this message. Nobody can use this code without it and it will expire on its own.'
+            : signUp
+              ? 'If you did not ask to create an account, ignore this message. No account is opened without this code.'
+              : 'If you did not ask to sign in, you can ignore this message. Nobody can use this code without it and it will expire on its own.'
       }</p>
       <p style="font-size:14px;color:#555;margin:0 0 24px">
         <strong>We will never ask you for this code</strong> by phone, email or message.
@@ -123,10 +139,10 @@ export async function processDonorLoginCode(
     </div>
   `.trim();
 
-  // The stored template is the SIGN-IN email; an email-change or event registration code uses the
-  // built-in wording above.
+  // The stored template is the SIGN-IN email; an email-change, event registration or sign-up
+  // code uses the built-in wording above.
   const rendered =
-    emailChange || isEventReg
+    emailChange || isEventReg || signUp
       ? null
       : await renderFromTemplate(
           deps.database.db,
@@ -145,7 +161,9 @@ export async function processDonorLoginCode(
           ? 'Your event registration verification code'
           : emailChange
             ? 'Confirm your new Sailent Foundation email address'
-            : 'Your Sailent Foundation sign-in code'),
+            : signUp
+              ? 'Your Sailent Foundation sign-up code'
+              : 'Your Sailent Foundation sign-in code'),
       html: rendered?.html ?? html,
       text: rendered?.text ?? text,
       // No tag carrying the code or the phone number — the provider stores tags.
@@ -185,12 +203,16 @@ export async function processDonorLoginCode(
       ? 'Event registration code'
       : emailChange
         ? 'Email change code'
-        : 'Sign-in code',
+        : signUp
+          ? 'Sign-up code'
+          : 'Sign-in code',
     message: isEventReg
       ? 'A code to confirm an email address for an event registration was requested.'
       : emailChange
         ? 'A code to confirm a new email address was requested.'
-        : 'A one-time sign-in code was requested.',
+        : signUp
+          ? 'A code to create an account was requested.'
+          : 'A one-time sign-in code was requested.',
     data: null,
     channel: 'email',
     status: result.sent ? 'sent' : 'failed',

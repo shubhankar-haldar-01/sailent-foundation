@@ -245,13 +245,15 @@ export function SpotlightSection({
         <div className="relative mx-auto mt-6 w-full max-w-5xl px-3 sm:mt-8 sm:px-6">
           {/* Large White Rounded Container */}
           <div className="border-border bg-surface dark:border-border dark:bg-surface shadow-elevated relative w-full overflow-hidden rounded-[24px] border p-2.5 sm:rounded-[28px] sm:p-3.5 md:p-4 lg:rounded-[32px]">
-            {/* Soft inner edge fades for seamless ingress/egress */}
+            {/* Soft inner edge fades for seamless ingress/egress, in the container's own
+                surface colour so they are dark in dark mode (2026-11-29, owner: "in dark
+                mode you can see the edages of the spotlight is white"; they were white). */}
             <div
-              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-white via-white/80 to-transparent sm:w-10"
+              className="from-surface via-surface/80 pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r to-transparent sm:w-10"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-white via-white/80 to-transparent sm:w-10"
+              className="from-surface via-surface/80 pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l to-transparent sm:w-10"
               aria-hidden="true"
             />
 

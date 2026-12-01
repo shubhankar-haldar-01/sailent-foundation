@@ -58,8 +58,9 @@ function excerpt(value: string | null | undefined): string | null {
  * browser, so in production it would have offered records that do not exist.
  * Matching is a plain case-insensitive substring on the title and summary —
  * enough for a site of this size; no search engine to run. A campaign's
- * summary is its story's first lines, and it is matched on its title and its
- * story's words (2026-11-29, when the short description stopped being typed).
+ * summary is its story's first lines, and it is matched on its title, its
+ * story's words and its stored short description (2026-11-29, when the short
+ * description stopped being typed and shown).
  * ══════════════════════════════════════════════════════════════════════════
  */
 @Injectable()
@@ -77,9 +78,9 @@ export class SearchService {
         .select({
           title: campaigns.title,
           slug: campaigns.slug,
-          // A campaign's summary is its story's first lines, and it is found
-          // by its title or its story (2026-11-29: the short description is no
-          // longer typed, so what is stored in it is neither shown nor searched).
+          // A campaign's summary is its story's first lines (2026-11-29), and it
+          // is found by its title, its story's words or the short description
+          // typed before the field went (no longer shown, still searched).
           storyStart: CAMPAIGN_STORY_START,
         })
         .from(campaigns)
@@ -87,7 +88,7 @@ export class SearchService {
           and(
             inArray(campaigns.status, PUBLIC_CAMPAIGN_STATUSES),
             isNull(campaigns.deletedAt),
-            match(campaigns.title, CAMPAIGN_STORY_WORDS),
+            match(campaigns.title, campaigns.shortDescription, CAMPAIGN_STORY_WORDS),
           ),
         )
         .orderBy(desc(campaigns.createdAt))

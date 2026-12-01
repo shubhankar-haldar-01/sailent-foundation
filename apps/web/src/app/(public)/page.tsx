@@ -116,7 +116,7 @@ export default async function HomePage() {
       {/* The NGO / Organization JSON-LD is emitted once by the root layout,
           so it is not repeated here — two blocks describing one organization
           is a validation warning and no benefit. */}
-      <HeroSection metrics={headlineMetrics} />
+      <HeroSection />
       {/*
         The featured campaigns band, straight after the hero. The focus-area
         strip that sat between them was removed at the client's request.

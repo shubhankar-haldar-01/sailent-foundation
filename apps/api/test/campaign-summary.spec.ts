@@ -119,7 +119,7 @@ describe('A campaign’s summary is its story’s first lines (integration)', ()
     expect(JSON.stringify(response.body)).not.toContain(OLD_WORD);
   });
 
-  it('is each listed campaign’s, found by a word of its story and not by the old text', async () => {
+  it('is each listed campaign’s, found by its story or its old text, never showing the old text', async () => {
     const found = await request(server).get(`${PREFIX}/campaigns?q=${STORY_WORD}`).expect(200);
     const items = (found.body as Envelope<{ items: Record<string, unknown>[] }>).data!.items;
     expect(items.map((item) => item.slug)).toEqual([slug]);
@@ -134,8 +134,15 @@ describe('A campaign’s summary is its story’s first lines (integration)', ()
       (deeper.body as Envelope<{ items: { slug: string }[] }>).data!.items.map((i) => i.slug),
     ).toEqual([slug]);
 
+    // The short description typed before the field went still FINDS the
+    // campaign — as it always did ("school" finds the school kits) — but is
+    // never what the list shows.
     const old = await request(server).get(`${PREFIX}/campaigns?q=${OLD_WORD}`).expect(200);
-    expect((old.body as Envelope<{ items: unknown[] }>).data!.items).toEqual([]);
+    const oldItems = (old.body as Envelope<{ items: { slug: string; shortDescription: string }[] }>)
+      .data!.items;
+    expect(oldItems.map((item) => item.slug)).toEqual([slug]);
+    expect(oldItems[0]!.shortDescription).toBe(summary);
+    expect(JSON.stringify(old.body)).not.toContain(OLD_WORD);
   });
 
   it('is what the programme page lists for it', async () => {
@@ -147,7 +154,7 @@ describe('A campaign’s summary is its story’s first lines (integration)', ()
     expect(listed[0]).not.toHaveProperty('storyStart');
   });
 
-  it('is the site search’s excerpt, found by its story and not by the old text', async () => {
+  it('is the site search’s excerpt, found by its story or its old text, never showing the old text', async () => {
     const response = await request(server).get(`${PREFIX}/search?q=${STORY_WORD}`).expect(200);
     const results = (
       response.body as Envelope<{ results: { type: string; title: string; excerpt: string }[] }>
@@ -158,11 +165,15 @@ describe('A campaign’s summary is its story’s first lines (integration)', ()
 
     const old = await request(server).get(`${PREFIX}/search?q=${OLD_WORD}`).expect(200);
     expect(
-      (old.body as Envelope<{ results: { title: string }[] }>).data!.results.map((r) => r.title),
-    ).not.toContain(`Summary ${RUN}`);
+      (old.body as Envelope<{ results: { title: string; excerpt: string }[] }>).data!.results,
+    ).toEqual([expect.objectContaining({ title: `Summary ${RUN}`, excerpt: summary })]);
+    // The response echoes the query itself; the results never hold the old text.
+    expect(
+      JSON.stringify((old.body as Envelope<{ results: unknown[] }>).data!.results),
+    ).not.toContain(OLD_WORD);
   });
 
-  it('lets the admin list find a campaign by a word of its story, not by the old text', async () => {
+  it('lets the admin list find a campaign by a word of its story or its old text', async () => {
     const slugsFor = async (query: string) =>
       (
         (await request(server).get(`${PREFIX}/admin/campaigns?${query}`).set(auth()).expect(200))
@@ -170,7 +181,7 @@ describe('A campaign’s summary is its story’s first lines (integration)', ()
       ).data!.items.map((item) => item.slug);
 
     expect(await slugsFor(`q=${CHAPTER_WORD}`)).toEqual([slug]);
-    expect(await slugsFor(`q=${OLD_WORD}`)).toEqual([]);
+    expect(await slugsFor(`q=${OLD_WORD}`)).toEqual([slug]);
     // The admin preview's exact look-up by URL.
     expect(await slugsFor(`slug=${slug}&status=all`)).toEqual([slug]);
     expect(await slugsFor(`slug=${RUN}&status=all`)).toEqual([]);

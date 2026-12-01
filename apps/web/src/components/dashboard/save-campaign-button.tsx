@@ -65,13 +65,18 @@ export function UnsaveButton({
  *
  * 36px drawn, with a pseudo-element widening the hit area to 44px — the disc
  * is small so it does not cover the picture, the target is not.
+ *
+ * THE HEART IS RED (owner, 2026-11-29: "kindly make the hear color red"): an
+ * outline when the campaign is not saved, filled when it is, on a light red
+ * tint under the pointer. The site's red token (`destructive`, which has a
+ * dark-mode value) — it was the brand green.
  */
 const HEART_DISC = cn(
-  'relative grid size-9 place-items-center rounded-full bg-surface text-primary shadow-sm',
+  'relative grid size-9 place-items-center rounded-full bg-surface text-destructive shadow-sm',
   'before:absolute before:-inset-1 before:content-[""]',
   // Grows and warms under the pointer, presses in when tapped.
   'transition-[scale,background-color] duration-(--duration-base) ease-(--ease-out-soft)',
-  'hover:bg-accent motion-safe:hover:scale-110 motion-safe:active:scale-95',
+  'hover:bg-destructive-subtle motion-safe:hover:scale-110 motion-safe:active:scale-95',
   'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
 );
 

@@ -305,6 +305,7 @@ describe('CMS and communications (integration)', () => {
   describe('contact messages', () => {
     const message = {
       name: 'Asha',
+      phone: '+91 98765 43210',
       subject: 'partnership',
       message: 'We would like to discuss a CSR partnership for school kits.',
     };
@@ -317,9 +318,10 @@ describe('CMS and communications (integration)', () => {
       expect(response.status).toBe(202);
 
       const row = await one(
-        sql`SELECT id, email, status FROM contact_messages WHERE email = ${email.toLowerCase()}`,
+        sql`SELECT id, email, phone, status FROM contact_messages WHERE email = ${email.toLowerCase()}`,
       );
-      expect(row).toMatchObject({ status: 'new' });
+      // The phone number is stored as its ten bare digits (migration 0042).
+      expect(row).toMatchObject({ status: 'new', phone: '9876543210' });
       const [job] = jobs('contact.received');
       expect(job).toEqual({ queue: QUEUE_NAMES.EMAIL, data: { contactMessageId: row!.id } });
     });
@@ -343,6 +345,46 @@ describe('CMS and communications (integration)', () => {
       expect(response.status).toBe(422);
     });
 
+    // Owner, 2026-12-01: the form asks for a phone number, and so does the API.
+    it('refuses a message with no phone number, or one that is not an Indian mobile, and stores nothing', async () => {
+      const { phone: _phone, ...withoutPhone } = message;
+      const noPhone = address('nophone');
+      const missing = await request(server)
+        .post(`${PREFIX}/contact`)
+        .send({ ...withoutPhone, email: noPhone });
+      expect(missing.status).toBe(422);
+
+      for (const [label, phone] of [
+        ['short', '12345'],
+        ['landline', '02012345678'],
+        ['foreign', '+1 415 555 0100'],
+        ['words', 'call me'],
+      ] as const) {
+        const email = address(`badphone-${label}`);
+        const response = await request(server)
+          .post(`${PREFIX}/contact`)
+          .send({ ...message, email, phone });
+        expect(response.status, label).toBe(422);
+        expect(
+          await one(sql`SELECT id FROM contact_messages WHERE email = ${email}`),
+          label,
+        ).toBeUndefined();
+      }
+      expect(
+        await one(sql`SELECT id FROM contact_messages WHERE email = ${noPhone}`),
+      ).toBeUndefined();
+      expect(jobs('contact.received')).toHaveLength(0);
+    });
+
+    it('the database itself refuses a phone number that is not ten digits', async () => {
+      await expect(
+        db().execute(
+          sql`INSERT INTO contact_messages (name, email, phone, subject, message)
+              VALUES ('Asha', ${address('rawphone')}, '12345', 'general', 'A message long enough.')`,
+        ),
+      ).rejects.toThrow();
+    });
+
     it('is staff-only to read, needs contact.read, and never shows the sender IP', async () => {
       expect((await request(server).get(`${PREFIX}/admin/contact-messages`)).status).toBe(401);
       expect(
@@ -362,6 +404,11 @@ describe('CMS and communications (integration)', () => {
         .set(auth(admin));
       expect(detail.status).toBe(200);
       expect(JSON.stringify(detail.body)).not.toContain('ipAddress');
+      // Staff who may read a message see the number to ring back on.
+      const stored = await one(sql`SELECT phone FROM contact_messages WHERE id = ${mine!.id}`);
+      const shown = (detail.body as Envelope<{ phone: string | null }>).data!.phone;
+      expect(shown).toBe(stored!.phone);
+      expect(shown).toMatch(/^[6-9]\d{9}$/);
     });
 
     it('marks a message handled (who and when) and audits it; needs contact.manage', async () => {

@@ -625,21 +625,25 @@ export class AuthService {
     return null;
   }
 
-  async verifyOtp(input: {
-    email: string;
-    code: string;
-    ip?: string;
-    userAgent?: string;
-  }): Promise<IssuedSession> {
-    const identifier = normaliseEmail(input.email);
-
+  /**
+   * Check a presented code against the newest live one for this address and
+   * purpose, and burn it. Throws exactly as sign-in always has: "expired" when
+   * there is no live code, "not correct" for a wrong one, and a rate limit once
+   * the attempts are spent. Shared by sign-in and sign-up (2026-12-01).
+   */
+  private async consumeDonorCode(
+    identifier: string,
+    purpose: 'donor_login' | 'donor_signup',
+    code: string,
+    context: { ipAddress?: string; userAgent?: string },
+  ): Promise<void> {
     const [record] = await this.database.db
       .select()
       .from(otpCodes)
       .where(
         and(
           eq(otpCodes.identifier, identifier),
-          eq(otpCodes.purpose, 'donor_login'),
+          eq(otpCodes.purpose, purpose),
           isNull(otpCodes.consumedAt),
           gt(otpCodes.expiresAt, new Date()),
         ),
@@ -647,13 +651,17 @@ export class AuthService {
       .orderBy(sql`${otpCodes.createdAt} DESC`)
       .limit(1);
 
-    const context = { ipAddress: input.ip, userAgent: input.userAgent };
     const failed = (reason: string) =>
       this.audit.record({
         action: 'auth.donor.otp_failed',
         entityType: 'auth',
         actorType: 'donor',
-        newValues: { reason, emailHandle: emailHandle(identifier) },
+        newValues: {
+          reason,
+          emailHandle: emailHandle(identifier),
+          // Sign-in entries read as they always have; a sign-up code says so.
+          ...(purpose === 'donor_signup' ? { purpose } : {}),
+        },
         severity: 'warning',
         ...context,
       });
@@ -674,7 +682,7 @@ export class AuthService {
     }
 
     // Constant-time: both sides are SHA-256 hex digests of equal length.
-    const presented = Buffer.from(createHash('sha256').update(input.code).digest('hex'));
+    const presented = Buffer.from(createHash('sha256').update(code).digest('hex'));
     const matches =
       presented.length === record.codeHash.length &&
       timingSafeEqual(presented, Buffer.from(record.codeHash));
@@ -690,6 +698,18 @@ export class AuthService {
       .update(otpCodes)
       .set({ consumedAt: new Date() })
       .where(eq(otpCodes.id, record.id));
+  }
+
+  async verifyOtp(input: {
+    email: string;
+    code: string;
+    ip?: string;
+    userAgent?: string;
+  }): Promise<IssuedSession> {
+    const identifier = normaliseEmail(input.email);
+
+    const context = { ipAddress: input.ip, userAgent: input.userAgent };
+    await this.consumeDonorCode(identifier, 'donor_login', input.code, context);
 
     const [donor] = await this.database.db
       // The two name columns come back with the id, so the display name
@@ -794,6 +814,177 @@ export class AuthService {
       entityId: account.id,
       actorType: 'donor',
       userId: account.id,
+      ...context,
+    });
+
+    return session;
+  }
+
+  // -------------------------------------------------------------------------
+  // Donors: sign-up (owner, 2026-12-01). Name, email and phone, then a code.
+  // -------------------------------------------------------------------------
+
+  /**
+   * Email a code to somebody signing up.
+   *
+   * ══════════════════════════════════════════════════════════════════════════
+   * THE ONE DONOR ROUTE THAT MAILS AN ADDRESS WE DO NOT YET HOLD.
+   *
+   * Sign-in (`requestOtp`) sends only to an address on a donor record. Signing
+   * up has to reach a new one, as event registration already does, so the
+   * guards are these:
+   *
+   *   • THE SAME LIMITS AS SIGN-IN: three codes per address per 15 minutes
+   *     (counted across every purpose, so sign-up and sign-in share the bucket),
+   *     and the route's own per-client throttle.
+   *   • NOTHING THE VISITOR TYPED REACHES A STRANGER'S INBOX. A new address gets
+   *     a fixed message with no name in it: otherwise the form would let anyone
+   *     put words of their choosing ("Hi <your bank> …") into an email from the
+   *     foundation to any address.
+   *   • THE SAME ANSWER WHETHER OR NOT THE ADDRESS HAS AN ACCOUNT (the owner's
+   *     choice, 2026-12-01). An address that already has one gets a SIGN-IN
+   *     code instead, and the next step signs them in; nothing about the
+   *     response says which happened.
+   *
+   * Nothing is stored about the would-be account until the code comes back:
+   * the name and phone travel again with the code (`verifySignUp`), and
+   * proving the mailbox is what makes them worth keeping.
+   * ══════════════════════════════════════════════════════════════════════════
+   */
+  async requestSignUpCode(input: { email: string; ip?: string }): Promise<{ sent: true }> {
+    const identifier = normaliseEmail(input.email);
+
+    const recent = await this.database.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(otpCodes)
+      .where(
+        and(
+          eq(otpCodes.identifier, identifier),
+          gt(otpCodes.createdAt, new Date(Date.now() - 15 * 60_000)),
+        ),
+      );
+    if ((recent[0]?.count ?? 0) >= 3) {
+      throw new RateLimitException('Too many codes requested. Try again in a few minutes.');
+    }
+
+    const code = String(randomInt(100_000, 1_000_000));
+    await this.database.db.insert(otpCodes).values({
+      identifier,
+      purpose: 'donor_signup',
+      codeHash: createHash('sha256').update(code).digest('hex'),
+      expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60_000),
+      ipAddress: input.ip ?? null,
+    });
+
+    // An existing account is greeted by the name on it, in the sign-in wording;
+    // a new address gets the sign-up wording and no name at all (see above).
+    const existing = await this.signInRecipient(identifier);
+    try {
+      await this.queue.enqueue(
+        QUEUE_NAMES.EMAIL,
+        'donor.login_code',
+        {
+          email: existing?.email ?? identifier,
+          name: existing?.name ?? null,
+          code,
+          ttlMinutes: OTP_TTL_MINUTES,
+          purpose: existing ? 'login' : 'sign_up',
+        },
+        { removeOnComplete: true, removeOnFail: { age: OTP_TTL_MINUTES * 60 } },
+      );
+    } catch (error) {
+      // As for sign-in: the caller is told to expect a code either way.
+      this.logger.error(
+        `Could not enqueue a donor sign-up code: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+
+    // Development only, as for sign-in (`mockDataEnabled` is never true in production).
+    if (this.config.mockDataEnabled) {
+      this.logger.warn(`[dev] sign-up OTP for ${identifier}: ${code}`);
+    }
+
+    return { sent: true };
+  }
+
+  /**
+   * Exchange a sign-up code for an account and a session.
+   *
+   * The code proves the mailbox; only then is an account created, with the
+   * name and phone the visitor gave. An address that ALREADY has an account is
+   * signed into it and the account is left exactly as it was — the rule
+   * checkout keeps (Phase 12): a form must never rewrite somebody's record.
+   */
+  async verifySignUp(input: {
+    name: string;
+    email: string;
+    phone: string;
+    code: string;
+    ip?: string;
+    userAgent?: string;
+  }): Promise<IssuedSession> {
+    const identifier = normaliseEmail(input.email);
+    const context = { ipAddress: input.ip, userAgent: input.userAgent };
+
+    await this.consumeDonorCode(identifier, 'donor_signup', input.code, context);
+
+    const columns = {
+      id: donors.id,
+      firstName: donors.firstName,
+      lastName: donors.lastName,
+      avatarUrl: donors.avatarUrl,
+    };
+    const findAccount = async () =>
+      (
+        await this.database.db
+          .select(columns)
+          .from(donors)
+          .where(sql`lower(btrim(${donors.email})) = ${identifier}`)
+          .limit(1)
+      )[0];
+
+    const existing = await findAccount();
+    let account = existing;
+    if (!account) {
+      const [firstName, ...rest] = input.name.trim().split(/\s+/);
+      const [created] = await this.database.db
+        .insert(donors)
+        .values({
+          donorCode: `DNR-${new Date().getFullYear()}-${referenceCode('', 6).replace('-', '')}`,
+          firstName: (firstName ?? input.name).slice(0, 120),
+          lastName: rest.join(' ').slice(0, 120) || null,
+          email: identifier,
+          // Ten bare digits: `signUpVerifySchema` normalised it with `phoneSchema`.
+          phone: input.phone,
+          source: 'signup',
+        })
+        // Two sign-ups for one address at once: the unique index on
+        // lower(btrim(email)) (migration 0011) keeps one; the other joins it.
+        .onConflictDoNothing()
+        .returning(columns);
+      account = created ?? (await findAccount());
+    }
+    if (!account) {
+      throw new UnauthenticatedException('Could not open an account for that address.');
+    }
+
+    const session = await this.issueSession({
+      subject: account.id,
+      audience: 'donor',
+      permissions: [],
+      name: [account.firstName, account.lastName].filter(Boolean).join(' ').trim() || null,
+      avatarUrl: sessionAvatarUrl(account.avatarUrl),
+      ip: input.ip,
+      userAgent: input.userAgent,
+    });
+
+    await this.audit.record({
+      action: existing ? 'auth.donor.otp_verified' : 'auth.donor.account_created',
+      entityType: 'donor',
+      entityId: account.id,
+      actorType: 'donor',
+      userId: account.id,
+      newValues: { via: 'sign_up' },
       ...context,
     });
 

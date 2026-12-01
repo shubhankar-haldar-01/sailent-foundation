@@ -77,7 +77,7 @@ function FaqFields({
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor={`${prefix}-category`}>Section on /faq</Label>
+          <Label htmlFor={`${prefix}-category`}>Section</Label>
           <Select name="category" defaultValue={faq?.category ?? 'general'}>
             <SelectTrigger id={`${prefix}-category`}>
               <SelectValue placeholder="Select section" />

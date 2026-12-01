@@ -50,24 +50,8 @@ test('a campaign section link lands the section just under the section nav, at 1
   expect(await topOf(page, '#campaign-about')).toBeLessThanOrEqual(130);
 });
 
-test('an FAQ category link lands its section level with the category list, at 96px', async ({
-  page,
-}) => {
-  await page.goto('/faq');
-  const categories = page.getByRole('navigation', { name: 'FAQ categories' });
-  const first = categories.getByRole('link').first();
-  await expect(first).toBeVisible();
-  const target = `#${(await first.getAttribute('href'))!.split('#')[1]}`;
-  await makeRoom(page);
-  // Start below the section, so the jump has to bring it up.
-  await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
-
-  await first.click();
-
-  // The section's own scroll-mt-24 (the list is sticky at 96px from lg).
-  await expect.poll(() => topOf(page, target)).toBeGreaterThanOrEqual(94);
-  expect(await topOf(page, target)).toBeLessThanOrEqual(98);
-});
+// The FAQ category test that stood here went with the /faq page (owner,
+// 2026-12-01: "dont want that faq page remove"; AGENTS.md §11 item 42).
 
 test('moving focus into the stuck site header never scrolls the page', async ({
   page,

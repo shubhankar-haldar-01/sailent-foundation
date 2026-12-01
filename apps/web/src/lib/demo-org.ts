@@ -61,11 +61,13 @@ export const demoOrg = {
     csr1: 'DEMO-CSR-00000000',
   },
 
-  /** Order matches the approved footer: Facebook, Instagram, LinkedIn, YouTube. */
+  /**
+   * Order matches the approved footer: Facebook, Instagram, YouTube. No
+   * LinkedIn anywhere on the site (owner, 2026-11-30; `lib/content/organisation.ts`).
+   */
   social: [
     { label: 'Facebook', url: 'https://example.org/sailent' },
     { label: 'Instagram', url: 'https://example.org/sailent' },
-    { label: 'LinkedIn', url: 'https://example.org/sailent' },
     { label: 'YouTube', url: 'https://example.org/sailent' },
   ],
 

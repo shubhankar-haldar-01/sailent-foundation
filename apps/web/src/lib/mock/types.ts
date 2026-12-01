@@ -47,6 +47,12 @@ export interface Program extends Omit<ProgramCardModel, 'coverImage'> {
   cover: MediaRef;
   /** One line, used as the page subtitle. */
   tagline: string;
+  /**
+   * The long description, "About this program", as the admin wrote it. Optional
+   * because the fixtures have none; empty when the CMS has none (decision A14:
+   * the section is left out, never filled in).
+   */
+  description?: string;
   /** The problem this program exists to address. */
   problem: string;
   /** What the organization actually does about it. */

@@ -16,12 +16,13 @@ const ACTIONS = [
       offered something this platform does not have. Peer-to-peer fundraising
       is a PERMANENT exclusion (`docs/product-requirements.md`): campaigns are
       run by the organisation, and there is no route, table or admin screen by
-      which a supporter could start one. The link went to `/donate`, so anyone
+      which a supporter could start one. The link went to `/donate` (a page
+      removed on 2026-11-29; donating starts from /campaigns now), so anyone
       who took it up was quietly handed a donation form instead — the worst
       version of the mistake, because the promise was only withdrawn after the
       click.
     */
-    href: '/donate',
+    href: '/campaigns',
     icon: FlagSolid,
     title: 'Donate',
     blurb: 'Fund a campaign that needs it',
@@ -126,7 +127,7 @@ export function CommunityCta() {
                 size="md"
                 className="bg-surface-inverse/35 hover:bg-surface-inverse/55 text-white ring-1 ring-white/70"
               >
-                <Link href="/donate">
+                <Link href="/campaigns">
                   Make a donation
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>

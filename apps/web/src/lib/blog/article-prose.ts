@@ -22,7 +22,9 @@ export const ARTICLE_PROSE = [
   '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
   // Paragraphs, 24px apart.
   '[&>p]:my-6',
-  // The author's #, ## and ### → 24 / 20 / 18px at 600 (base layer), more space above than below.
+  // The author's #, ## and ### → 24 / 20 / 18px at 600 (base layer), more space above than
+  // below. The calm scale again since 2026-11-29 (owner: "simple design", "Plain single
+  // column"): the title is 38px there, and a 30px section heading crowded it.
   '[&>:is(h2,h3,h4)]:text-foreground',
   '[&>h2]:text-h3 [&>h2]:mt-12 [&>h2]:mb-3',
   '[&>h3]:text-h4 [&>h3]:mt-10 [&>h3]:mb-2',
@@ -32,8 +34,13 @@ export const ARTICLE_PROSE = [
   // Flat lists in the paragraph's size, ink and leading; muted markers; tabular numbers.
   '[&>:is(ul,ol)]:my-6 [&>:is(ul,ol)]:pl-7 [&>ul]:list-disc [&>ol]:list-decimal [&_li+li]:mt-3',
   '[&_li]:marker:text-muted-foreground [&_ol>li]:marker:[font-variant-numeric:tabular-nums]',
-  // A quote: upright 20px in full ink behind a 1px neutral rule.
-  '[&>blockquote]:my-10 [&>blockquote]:border-l [&>blockquote]:border-border-strong [&>blockquote]:pl-4 sm:[&>blockquote]:pl-6 [&>blockquote]:text-xl/normal [&>blockquote]:text-foreground',
+  // A quote: plain — upright 20px in full ink at the body's weight, behind a 2px neutral
+  // rule (2026-11-29, "Plain single column"; the 24px pull-quote at 500 went). On the
+  // article page a quote with its speaker is a figure, the name under it in small muted
+  // type (the editor has no figure: it shows the name as the line it is).
+  '[&>:is(blockquote,figure)]:my-10 [&>blockquote]:border-l-2 [&>blockquote]:border-border-strong [&>blockquote]:pl-5 sm:[&>blockquote]:pl-6 [&>blockquote]:text-xl/normal [&>blockquote]:text-foreground',
+  '[&>figure]:border-l-2 [&>figure]:border-border-strong [&>figure]:pl-5 sm:[&>figure]:pl-6 [&>figure>blockquote]:text-xl/normal [&>figure>blockquote]:text-foreground',
+  '[&>figure>figcaption]:mt-3 [&>figure>figcaption]:text-body-sm [&>figure>figcaption]:text-muted-foreground',
   // Links: the only colour in the text, always underlined, thicker on hover (instant).
   '[&_a]:text-primary [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[0.18em] [&_a]:hover:decoration-2',
   // Bold at 600 in full ink; inside a link it keeps the link's green.

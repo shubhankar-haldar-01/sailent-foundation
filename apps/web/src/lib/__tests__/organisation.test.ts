@@ -53,6 +53,39 @@ describe('toOrganisation', () => {
     expect(organisation.isDemo).toBe(false);
   });
 
+  // Owner, 2026-11-30: "remove the linkedin icon link button", everywhere on the site.
+  it('never shows a LinkedIn link, even when Admin → Settings has one', () => {
+    const organisation = toOrganisation(
+      {
+        ...empty,
+        organization_social: [
+          { label: 'Facebook', url: 'https://facebook.com/sailent' },
+          { label: 'LinkedIn', url: 'https://linkedin.com/company/sailent' },
+          { label: 'YouTube', url: 'https://youtube.com/@sailent' },
+        ],
+      },
+      false,
+    );
+    expect(organisation.social.map((link) => link.label)).toEqual(['Facebook', 'YouTube']);
+  });
+
+  it('leaves LinkedIn out of the DEMO social links too', () => {
+    const organisation = toOrganisation(empty, true);
+    expect(organisation.social.length).toBeGreaterThan(0);
+    expect(organisation.social.some((link) => /linkedin/i.test(link.label))).toBe(false);
+  });
+
+  it('shows nothing, not a demo fallback, when LinkedIn is the only saved link', () => {
+    const organisation = toOrganisation(
+      {
+        ...empty,
+        organization_social: [{ label: 'LinkedIn', url: 'https://linkedin.com/company/sailent' }],
+      },
+      false,
+    );
+    expect(organisation.social).toEqual([]);
+  });
+
   it('in development fills only the gaps with DEMO values, and says so', () => {
     const organisation = toOrganisation(
       {

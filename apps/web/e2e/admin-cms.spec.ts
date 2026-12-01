@@ -25,6 +25,8 @@ test.describe('public forms and content', () => {
     await page.goto('/contact');
     await page.getByLabel('Your name').fill('E2E Visitor');
     await page.getByLabel('Email').fill(email);
+    // Asked for since 2026-12-01 (owner: "add Phone Number *"); stored as ten digits.
+    await page.getByLabel('Phone number').fill('+91 98765 43210');
     await page.getByLabel('Message').fill('Asking about a CSR partnership for school kits.');
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByRole('status')).toContainText('Message sent');
@@ -38,6 +40,10 @@ test.describe('public forms and content', () => {
       .first()
       .click();
     await expect(admin.getByText(email)).toBeVisible();
+    await expect(admin.getByRole('link', { name: '9876543210' })).toHaveAttribute(
+      'href',
+      'tel:+919876543210',
+    );
     await admin.getByRole('button', { name: 'Mark handled' }).click();
     // The status pill, then the buttons a handled message offers.
     await expect(admin.getByText('handled', { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -63,12 +69,27 @@ test.describe('public forms and content', () => {
     await expect(page.getByRole('button', { name: 'Confirm my subscription' })).toHaveCount(0);
   });
 
-  test('/faq shows the published questions from the database, never a draft', async ({ page }) => {
+  // The general FAQ page was removed (owner, 2026-12-01: "dont want that faq
+  // page remove"; AGENTS.md §11 item 42). It showed the published general
+  // questions and never a draft; no public page reads them now.
+  test('/faq is gone: the old address opens the contact page, and no question shows', async ({
+    page,
+  }) => {
     await page.goto('/faq');
-    await expect(
-      page.getByRole('button', { name: 'Can I set up a regular donation?' }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page.getByRole('heading', { level: 1, name: /get in touch/i })).toBeVisible();
+    await expect(page.getByText('Can I set up a regular donation?')).toHaveCount(0);
     await expect(page.getByText('Demo unpublished general question')).toHaveCount(0);
+  });
+
+  test('nothing on the site links to the FAQ page', async ({ page }) => {
+    // The footer's "FAQ" link and a campaign's "View all FAQs" went with the page.
+    for (const path of ['/', '/contact', '/campaigns/school-kits-jharkhand']) {
+      await page.goto(path);
+      await expect(page.locator('a[href="/faq"], a[href^="/faq#"]'), path).toHaveCount(0);
+    }
+    // A campaign's own questions stay on its page.
+    await expect(page.getByRole('heading', { name: 'FAQs', exact: true })).toBeVisible();
   });
 
   test('search finds published content through the API', async ({ page }) => {
@@ -78,7 +99,8 @@ test.describe('public forms and content', () => {
   });
 
   test('no page offers monthly or recurring giving', async ({ page }) => {
-    for (const path of ['/', '/faq', '/donate']) {
+    // /campaigns, where giving starts since the /donate page went (2026-11-29).
+    for (const path of ['/', '/campaigns']) {
       await page.goto(path);
       await expect(
         page.getByText(/give monthly|monthly (giving|donation|donor)|recurring (donation|gift)/i),

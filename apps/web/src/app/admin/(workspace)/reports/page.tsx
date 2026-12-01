@@ -8,12 +8,18 @@ import {
   Alert,
   formatCurrency,
 } from '@sailent/ui';
-import { FileSpreadsheet, HeartHandshake, Flag, Activity } from 'lucide-react';
-import { EXPORT_DATASET_KEYS, datasetPermission, type ExportDataset } from '@sailent/validation';
+import { FileSpreadsheet, HeartHandshake, Flag } from 'lucide-react';
+import {
+  EXPORT_DATASETS,
+  EXPORT_DATASET_KEYS,
+  datasetPermission,
+  type ExportDataset,
+} from '@sailent/validation';
 
+import { ExportDownload } from '@/components/admin/export-download';
 import { ExportLinks, RangePicker, Stat } from '@/components/admin/report-controls';
 import { ReauthPanel } from '@/components/admin/reauth-panel';
-import { AdminApiError, campaignReport, donationReport, impactReport } from '@/lib/admin/api';
+import { AdminApiError, campaignReport, donationReport } from '@/lib/admin/api';
 import { can, currentActor } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +42,11 @@ function defaultRange(): { from: string; to: string } {
  * site. It shows pending money, failed payments and applications that were
  * turned down — the things a public "impact" page must never imply. Keeping
  * them apart is why the reports module has no public controller.
+ *
+ * NO "IMPACT METRICS" SECTION (owner, 2026-11-29: "remove this from reports
+ * page"). It summed the impact updates dated in the range, which no admin page
+ * creates, so it was always empty; the API's `admin/reports/impact` and the
+ * impact CSV export are unchanged.
  * ══════════════════════════════════════════════════════════════════════════
  */
 export default async function AdminReportsPage({
@@ -46,35 +57,50 @@ export default async function AdminReportsPage({
     to?: string;
     exportError?: string;
     exportMessage?: string;
+    /** The export that was refused for a password (set by the export route). */
+    dataset?: string;
+    /** The export to start now that the password is confirmed. */
+    download?: string;
   }>;
 }) {
   const params = await searchParams;
   const fallback = defaultRange();
   const range = { from: params.from || fallback.from, to: params.to || fallback.to };
   const actor = await currentActor();
+  const rangeQuery = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`;
 
-  // A failed download comes back here as a flag, because a download cannot
-  // render a password prompt.
+  const exportable = EXPORT_DATASET_KEYS.filter((dataset: ExportDataset) => {
+    const extra = datasetPermission(dataset);
+    return can(actor, 'reports.export') && (!extra || can(actor, extra));
+  });
+  const asked = (value: string | undefined) =>
+    exportable.find((dataset) => dataset === value) ?? null;
+
+  /*
+    A failed download comes back here as a flag, because a download cannot
+    render a password prompt. Once the password is confirmed the panel goes to
+    `returnTo` — this page WITHOUT the flag, so it does not ask again, and with
+    the export that was asked for, which is then started (`ExportDownload`).
+    It used to come back to the flagged address and ask again, for ever
+    (2026-11-29, owner: "fix them these are not working").
+  */
   if (params.exportError === 'REAUTH_REQUIRED') {
+    const dataset = asked(params.dataset);
     return (
       <ReauthPanel
-        returnTo={`/admin/reports?from=${range.from}&to=${range.to}`}
+        returnTo={`/admin/reports?${rangeQuery}${dataset ? `&download=${dataset}` : ''}`}
         what="An export is a file of real records leaving the platform."
       />
     );
   }
+  const download = asked(params.download);
 
   let donations;
   let campaigns;
-  let impact;
   let failure: string | null = null;
 
   try {
-    [donations, campaigns, impact] = await Promise.all([
-      donationReport(range),
-      campaignReport(range),
-      impactReport(range),
-    ]);
+    [donations, campaigns] = await Promise.all([donationReport(range), campaignReport(range)]);
   } catch (error) {
     if (error instanceof AdminApiError && error.code === 'REAUTH_REQUIRED') {
       return <ReauthPanel returnTo="/admin/reports" what="These are the platform's figures." />;
@@ -83,16 +109,11 @@ export default async function AdminReportsPage({
       error instanceof AdminApiError ? error.message : 'Could not build those reports just now.';
   }
 
-  const exportable = EXPORT_DATASET_KEYS.filter((dataset: ExportDataset) => {
-    const extra = datasetPermission(dataset);
-    return can(actor, 'reports.export') && (!extra || can(actor, extra));
-  });
-
   return (
     <div className="space-y-8">
       <PageHeader
         title="Administrative reports"
-        description="Donations, campaigns and verified impact over selected date range. Figures represent administrative ledger states including pending and reconciling items."
+        description="Donations and campaigns over the selected date range. Figures represent administrative ledger states including pending and reconciling items."
       />
 
       <Card>
@@ -108,6 +129,14 @@ export default async function AdminReportsPage({
       ) : null}
 
       {failure ? <Alert variant="destructive">{failure}</Alert> : null}
+
+      {download ? (
+        <ExportDownload
+          href={`/api/reports/export?dataset=${download}&${rangeQuery}`}
+          label={EXPORT_DATASETS[download].label}
+          cleanUrl={`/admin/reports?${rangeQuery}`}
+        />
+      ) : null}
 
       {donations ? (
         <section aria-labelledby="donations-report" className="space-y-4">
@@ -241,48 +270,6 @@ export default async function AdminReportsPage({
           </Card>
         </section>
       ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {impact ? (
-          <section aria-labelledby="impact-report" className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Activity className="text-primary h-5 w-5" />
-              <h2 id="impact-report" className="text-foreground text-lg font-bold">
-                Impact metrics
-              </h2>
-            </div>
-
-            {impact.items.length === 0 ? (
-              <Card className="border-dashed">
-                <CardContent className="text-muted-foreground p-6 text-center text-xs">
-                  No verified impact entries recorded in this range.
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="overflow-hidden">
-                <ul className="divide-border divide-y">
-                  {impact.items.map((row) => (
-                    <li
-                      key={row.metricType}
-                      className="hover:bg-muted/30 flex items-center justify-between p-4 text-sm transition-colors"
-                    >
-                      <span className="text-foreground font-medium capitalize">
-                        {row.metricType.replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {row.total.toLocaleString()}{' '}
-                        <span className="text-muted-foreground text-xs font-normal">
-                          ({row.published} of {row.records} published)
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-          </section>
-        ) : null}
-      </div>
 
       <Card>
         <CardHeader>

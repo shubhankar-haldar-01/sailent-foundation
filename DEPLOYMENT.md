@@ -230,6 +230,11 @@ Set **`APP_ENV=production`** when building and starting the web: it turns on HST
 
 **Content-Security-Policy.** Scripts load only from the site and `checkout.razorpay.com`. If a new third-party script or embed is added (analytics, chat, video), its origin must be added to `apps/web/src/lib/security/content-security-policy.ts`, or the browser will block it.
 
+**Phone number on contact messages (2026-12-01, migration `0042`). Human only:**
+- Apply `0042` to production **before** deploying the code that writes it (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8). It adds one nullable column, `contact_messages.phone`, and a CHECK on its shape; existing messages are untouched.
+- Without it, every message sent from the contact form fails (the insert names a column that does not exist) and the visitor sees "That did not go through".
+- Deploy the API, the worker and the web app together: the API now refuses a contact message without a phone number, so an older web build's form would be refused.
+
 **Paid event orders (2026-11-27, migrations `0040` and `0041`). Human only:**
 - Apply `0040` **and** `0041` to production together, **before** deploying the code that writes `event_payment_orders` (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8). They add one empty table and enable RLS on it.
 - Without them, the new code fails at the first paid event order: a missing table is a 500.

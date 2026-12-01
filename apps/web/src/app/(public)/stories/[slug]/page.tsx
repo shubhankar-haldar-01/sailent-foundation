@@ -337,7 +337,14 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                     Fund a specific item, or give any amount.
                   </p>
                   <Button asChild fullWidth size="lg" variant="action" className="mt-5">
-                    <Link href="/donate">
+                    {/* A campaign of this story's programme (the /donate page is gone, 2026-11-29). */}
+                    <Link
+                      href={
+                        story.programSlug
+                          ? `/campaigns?category=${story.programSlug}`
+                          : '/campaigns'
+                      }
+                    >
                       Donate
                       <ArrowRight aria-hidden="true" className="ml-1.5 size-4" />
                     </Link>

@@ -840,8 +840,8 @@ test.describe('journey: homepage → blog', () => {
       .click();
     await page.waitForURL('**/blog/**');
 
-    // THE article — and the only one: the "Latest articles" under it are list
-    // rows, not <article>s (owner's layout, 2026-11-27; AGENTS.md §11 item 32).
+    // THE article — and the only one: nothing follows it (no "Latest articles"
+    // since 2026-11-29; AGENTS.md §11 item 32).
     const article = page.locator('article', {
       has: page.getByRole('heading', { level: 1, name: E2E_POST.title }),
     });
@@ -881,6 +881,10 @@ test.describe('journey: about → registration', () => {
    * claiming relief under Section 80G needs the registration number, and
    * "verify us against the public register" is the most useful thing an NGO
    * site offers someone deciding whether to give. They sit on About now.
+   *
+   * Without the PAN, 12A, 80G and CSR-1 numbers since 2026-11-30 (owner:
+   * "remove these from everywhere of public pages"); a donor gets them on the
+   * receipt after paying.
    */
   test('about carries the identifiers a donor can verify us by', async ({ page }) => {
     await page.goto('/about');
@@ -888,8 +892,15 @@ test.describe('journey: about → registration', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: /check us before you give/i }),
     ).toBeVisible();
-    await expect(page.getByText('Section 80G registration')).toBeVisible();
-    await expect(page.getByText('Section 12A registration')).toBeVisible();
+    await expect(page.getByText('Registered name')).toBeVisible();
+    for (const removed of [
+      'PAN',
+      'Section 12A registration',
+      'Section 80G registration',
+      'CSR-1 registration',
+    ]) {
+      await expect(page.getByText(removed, { exact: true })).toHaveCount(0);
+    }
   });
 
   test('registration identifiers are unmistakably marked as dummy values', async ({ page }) => {
@@ -927,6 +938,50 @@ test.describe('journey: about → registration', () => {
   });
 });
 
+test.describe('journey: contact', () => {
+  /**
+   * The contact page (owner, 2026-12-01, from a reference image: "i want of
+   * the contatc page design layout like this"; AGENTS.md §11 item 41): a
+   * centred heading, then the details card beside the message form, and no
+   * drawn "Illustrative map" (removed 2026-11-30).
+   */
+  test('contact puts the form first, the details after, and draws no map', async ({ page }) => {
+    await page.goto('/contact');
+
+    const title = page.getByRole('heading', { level: 1, name: 'Get in touch' });
+    const form = page.getByRole('heading', { level: 2, name: 'Tell us how we can help' });
+    const details = page.getByText('Response time', { exact: true });
+    await expect(title).toBeVisible();
+    await expect(form).toBeVisible();
+    await expect(details).toBeVisible();
+    // The line to the FAQ under the details was removed (owner, 2026-12-01).
+    await expect(page.getByText(/looking for something specific/i)).toHaveCount(0);
+    // A phone number where the subject menu was (owner, the same day).
+    await expect(page.getByLabel('Phone number')).toBeVisible();
+    await expect(page.getByText('What is this about?')).toHaveCount(0);
+
+    await expect(page.getByText(/illustrative map/i)).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /map/i })).toHaveCount(0);
+
+    const [titleBox, formBox, detailsBox] = await Promise.all([
+      title.boundingBox(),
+      form.boundingBox(),
+      details.boundingBox(),
+    ]);
+    if (!titleBox || !formBox || !detailsBox) throw new Error('The contact page did not lay out');
+    // The heading leads at every width.
+    expect(formBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
+    expect(detailsBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      // Two cards: the details on the left, the form on the right.
+      expect(detailsBox.x).toBeLessThan(formBox.x);
+    } else {
+      // One column: heading, form, details.
+      expect(detailsBox.y).toBeGreaterThan(formBox.y);
+    }
+  });
+});
+
 test.describe('site-wide quality', () => {
   const pages = [
     { path: '/', name: 'homepage' },
@@ -934,8 +989,6 @@ test.describe('site-wide quality', () => {
     { path: '/campaigns/school-kits-jharkhand', name: 'campaign detail' },
     { path: '/programs/education', name: 'program detail' },
     { path: '/stories/sunita-finished-school', name: 'story detail' },
-    { path: '/donate', name: 'donate' },
-    { path: '/faq', name: 'faq' },
     { path: '/contact', name: 'contact' },
     { path: '/blog', name: 'blog' },
     { path: '/events', name: 'events' },
@@ -1047,6 +1100,25 @@ test.describe('site-wide quality', () => {
   });
 });
 
+/*
+  No /donate page (owner, 2026-11-29: "kindly remove the donate page i dont want
+  it"; chose "Campaigns list"): every "Donate now" leads to the campaigns, and
+  the old address — on posters, in bookmarks — lands there too.
+*/
+test.describe('giving starts from the campaigns', () => {
+  test('the old /donate address lands on the campaigns, and Donate now goes there', async ({
+    page,
+  }) => {
+    await page.goto('/donate');
+    await expect(page).toHaveURL(/\/campaigns$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    await page.goto('/');
+    const donate = page.getByRole('link', { name: /^Donate now/ }).first();
+    await expect(donate).toHaveAttribute('href', '/campaigns');
+  });
+});
+
 test.describe('accessibility', () => {
   const auditPages = [
     '/',
@@ -1054,8 +1126,6 @@ test.describe('accessibility', () => {
     '/campaigns/school-kits-jharkhand',
     '/programs/education',
     '/stories/sunita-finished-school',
-    '/donate',
-    '/faq',
     '/contact',
     // A REAL article (seeded by global-setup). The slug this used to audit was
     // deleted with the mock posts, so the check had been running on the

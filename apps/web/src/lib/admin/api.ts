@@ -1000,11 +1000,6 @@ export interface CampaignReport {
   }[];
 }
 
-export interface ImpactReport {
-  range: ReportRangeQuery;
-  items: { metricType: string; records: number; total: number; published: number }[];
-}
-
 export interface ReconciliationReport {
   range: ReportRangeQuery;
   summary: {
@@ -1045,12 +1040,6 @@ export function donationReport(range: ReportRangeQuery) {
 
 export function campaignReport(range: ReportRangeQuery) {
   return adminFetch<CampaignReport>('admin/reports/campaigns', {
-    query: { from: range.from, to: range.to },
-  });
-}
-
-export function impactReport(range: ReportRangeQuery) {
-  return adminFetch<ImpactReport>('admin/reports/impact', {
     query: { from: range.from, to: range.to },
   });
 }
@@ -1203,6 +1192,8 @@ export interface AdminContactMessage {
   id: string;
   name: string;
   email: string;
+  /** Ten bare digits; null on messages sent before the form asked for it (2026-12-01). */
+  phone: string | null;
   subject: string;
   message: string;
   status: ContactStatus;

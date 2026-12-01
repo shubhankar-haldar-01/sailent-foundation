@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { emailSchema } from '../schemas/primitives.js';
+import { emailSchema, phoneSchema } from '../schemas/primitives.js';
 
 /**
  * Phase 13 — the rules shared by the API and the web for inbound
@@ -56,6 +56,13 @@ export const contactSubmissionSchema = z
   .object({
     name: z.string().trim().min(1, 'Enter your name').max(120),
     email: emailSchema,
+    /**
+     * The sender's mobile (owner, 2026-12-01; migration 0042): an Indian
+     * mobile, as for donors, stored as its ten bare digits. Required of every
+     * new message; messages received before it have none.
+     */
+    phone: phoneSchema,
+    /** The form no longer offers a choice and sends 'general' (2026-12-01). */
     subject: z.enum(CONTACT_FORM_SUBJECTS),
     message: z
       .string()

@@ -2,12 +2,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import { Button, formatNumber } from '@sailent/ui';
+import { Button } from '@sailent/ui';
 
 import { MediaFrame } from '@/components/media/media-frame';
 import { PageShell } from '@/components/layout/page-shell';
-import type { ImpactMetric } from '@/lib/content';
-import { localMedia, publicAssetExists } from '@/lib/media/public-asset';
+import { publicAssetExists } from '@/lib/media/public-asset';
 
 /**
  * Supplied hero banner creatives for desktop and mobile viewports.
@@ -35,11 +34,13 @@ const hasHeroMobile = publicAssetExists(HERO_PHOTO_MOBILE);
  * narrower frame) and the words are set beside it in Inter: the headline, one
  * supporting line, and one orange "Donate now" — the page's single primary
  * call to action (§11 item 12). On a phone the photograph sits above them.
+ *
+ * No strip under it (owner, 2026-11-29: "remove this section"): the line of
+ * four supporter photographs and "N lives already impacted across India" is
+ * gone. The figure is still on the page, in "Our impact" (`ImpactStats`).
  * ══════════════════════════════════════════════════════════════════════════
  */
-export function HeroSection({ metrics }: { metrics: ImpactMetric[] }) {
-  // Live aggregate "beneficiaries reached" metric for social proof.
-  const reached = metrics.find((metric) => metric.id === 'beneficiaries');
+export function HeroSection() {
   const photo = hasHeroDesktop ? HERO_PHOTO_DESKTOP : hasHeroMobile ? HERO_PHOTO_MOBILE : null;
 
   return (
@@ -89,7 +90,7 @@ export function HeroSection({ metrics }: { metrics: ImpactMetric[] }) {
             </p>
             <div>
               <Button asChild variant="action" size="lg">
-                <Link href="/donate">
+                <Link href="/campaigns">
                   Donate now
                   <ArrowRight aria-hidden="true" />
                 </Link>
@@ -98,45 +99,6 @@ export function HeroSection({ metrics }: { metrics: ImpactMetric[] }) {
           </div>
         </div>
       </PageShell>
-
-      {/* Live Impact Ticker Bar */}
-      {reached ? (
-        <aside
-          aria-label="Impact summary"
-          className="border-border bg-surface shadow-xs relative z-10 mt-4 border-y py-2.5 sm:mt-6 sm:py-3"
-        >
-          <PageShell>
-            <div className="flex items-center justify-center gap-2 sm:justify-start sm:gap-3">
-              <ul aria-hidden="true" className="flex shrink-0 -space-x-2 sm:-space-x-2">
-                {['a', 'b', 'c', 'd'].map((seed) => (
-                  <li
-                    key={seed}
-                    className="border-surface size-6.5 shadow-xs sm:size-7.5 overflow-hidden rounded-full border-2"
-                  >
-                    <MediaFrame
-                      media={localMedia(`team-supporter-${seed}`, '')}
-                      aspect="square"
-                      rounded={false}
-                      sizes="30px"
-                    />
-                  </li>
-                ))}
-              </ul>
-              {/*
-                One line from 360px up. Below that (WCAG reflow requires 320px)
-                the four avatars and the sentence do not fit side by side, so
-                the sentence may wrap rather than push the page sideways.
-              */}
-              <p className="text-foreground sm:text-body-sm min-w-0 whitespace-nowrap text-xs font-medium max-[359px]:whitespace-normal max-[359px]:leading-snug">
-                <span data-numeric="" className="text-primary font-bold tabular-nums">
-                  {formatNumber(reached.value)}
-                </span>{' '}
-                <span className="text-muted-foreground">lives already impacted across India</span>
-              </p>
-            </div>
-          </PageShell>
-        </aside>
-      ) : null}
     </section>
   );
 }

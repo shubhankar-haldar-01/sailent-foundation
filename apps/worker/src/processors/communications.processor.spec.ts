@@ -112,10 +112,19 @@ function resend(...statuses: number[]) {
   return { sent, fetchMock };
 }
 
-async function contact(message = 'Hello, I would like to help with the school kits.') {
+async function contact(
+  message = 'Hello, I would like to help with the school kits.',
+  phone: string | null = null,
+) {
   const [row] = await database.db
     .insert(contactMessages)
-    .values({ name: 'Asha', email: `asha-${RUN}@worker-test.local`, subject: 'general', message })
+    .values({
+      name: 'Asha',
+      email: `asha-${RUN}@worker-test.local`,
+      phone,
+      subject: 'general',
+      message,
+    })
     .returning({ id: contactMessages.id });
   created.contacts.push(row!.id);
   return row!.id;
@@ -178,6 +187,21 @@ describe('contact.received', () => {
     const [row] = await sendLog('contact.received', 'contactMessageId', id);
     expect(row).toMatchObject({ status: 'sent', channel: 'email' });
     expect(row!.data).toEqual({ contactMessageId: id });
+  });
+
+  // Owner, 2026-12-01: the form asks for a phone number (migration 0042).
+  it("carries the sender's phone number to staff, and leaves the line out of an older message", async () => {
+    const withPhone = await contact(undefined, '9876543210');
+    const first = resend(200);
+    await processContactReceived(job({ contactMessageId: withPhone }), deps(), logger);
+    expect(first.sent[0]!.text).toContain('Phone: 9876543210');
+    expect(first.sent[0]!.html).toContain('<strong>Phone:</strong> 9876543210');
+
+    const older = await contact();
+    const second = resend(200);
+    await processContactReceived(job({ contactMessageId: older }), deps(), logger);
+    expect(second.sent[0]!.text).not.toContain('Phone:');
+    expect(second.sent[0]!.html).not.toContain('Phone:');
   });
 
   it('sends staff replies to the visitor who wrote in', async () => {

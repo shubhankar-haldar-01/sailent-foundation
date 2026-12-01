@@ -5,17 +5,27 @@ import { E2E_POST } from './global-setup';
 import { settleAnimations } from './settle-animations';
 
 /**
- * The blog article, "Quiet Essay" (owner, 2026-11-27; AGENTS.md §11 item 32).
+ * The blog article is A GLASS CARD ON A SOFT GLOW (owner, 2026-11-29: "make
+ * the card design more elegant and modern … nexus like design"; chose "Soft
+ * glow and glass card"; AGENTS.md §11 item 32).
  *
- * One centred 680px column that every block shares; the body styled by
- * ARTICLE_PROSE, which the admin editor uses too; one Share and a quiet way to
- * the open campaigns; focus never hidden under the sticky header; and a print
- * that is the article, not the website.
+ * A frosted card — part of the surface, blurred, a hairline, 24px corners
+ * (20px on a phone), a soft neutral shadow — over a green and blue glow at the
+ * top of the page; and inside it ONE column — the title, the photograph, the
+ * body and the end share one left edge and one width (680px from 1024px) —
+ * and nothing after the card: no "Latest articles" (owner, the same day:
+ * "remove this section"); the body styled by ARTICLE_PROSE, which the admin
+ * editor uses too; the share bar (owner, 2026-11-29, from a reference image:
+ * "Share this article" and round buttons for Facebook, X, WhatsApp and Copy
+ * link; no LinkedIn and no "See open campaigns" — owner, the same day); focus
+ * never hidden under the sticky header; and a print that is the article, not
+ * the website, with no card and no glow.
  *
  * Two pages: the seeded post (`global-setup.ts`), a real row with no photo, no
  * tags and no other posts; and `/dev/article`, the sample with every construct
- * — the photograph, a long URL, a wrapping code chip, "N min read", three next
- * reads (development only; the e2e stack runs with APP_ENV=development).
+ * — the photograph, a long URL, a wrapping code chip, "N min read", and three
+ * other posts in its data, which the page must not list (development only;
+ * the e2e stack runs with APP_ENV=development).
  */
 const POST = `/blog/${E2E_POST.slug}`;
 const SAMPLE = '/dev/article';
@@ -56,7 +66,40 @@ function measure(page: Page) {
     const body = document.querySelector('[data-article-body]');
     const paragraph = document.querySelector('[data-article-body] > p');
     const style = paragraph ? getComputedStyle(paragraph) : null;
+    const card = document.querySelector('article[data-print="article"]');
+    const cardStyle = card ? getComputedStyle(card) : null;
     return {
+      // The card the article sits in, and the page's ground behind it.
+      card:
+        card && cardStyle
+          ? {
+              ...box('article[data-print="article"]')!,
+              border: cardStyle.borderTopWidth,
+              radius: cardStyle.borderTopLeftRadius,
+              shadow: cardStyle.boxShadow,
+              background: cardStyle.backgroundColor,
+              blur:
+                cardStyle.getPropertyValue('backdrop-filter') ||
+                cardStyle.getPropertyValue('-webkit-backdrop-filter'),
+              padding: parseFloat(cardStyle.paddingLeft),
+            }
+          : null,
+      // The glow behind the card: decoration at the top of the page.
+      glow: (() => {
+        const glow = document.querySelector<HTMLElement>('[data-article-glow]');
+        if (!glow) return null;
+        const glowStyle = getComputedStyle(glow);
+        const rect = glow.getBoundingClientRect();
+        return {
+          hidden: glow.getAttribute('aria-hidden'),
+          gradients: (glowStyle.backgroundImage.match(/radial-gradient/g) ?? []).length,
+          pointerEvents: glowStyle.pointerEvents,
+          zIndex: glowStyle.zIndex,
+          left: rect.left,
+          width: rect.width,
+        };
+      })(),
+      ground: getComputedStyle(document.body).backgroundColor,
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
       // No visible breadcrumb trail since 2026-11-29 (owner): the title leads the column.
@@ -65,10 +108,11 @@ function measure(page: Page) {
         title: box('article h1'),
         body: box('[data-article-body]'),
         end: box('article > footer'),
-        // The photograph (MediaFrame's root comes straight after the header).
-        photo: box('article > header + div:not([data-article-body])'),
-        latest: box('nav[aria-labelledby="latest-articles"]'),
+        // The photograph, in its figure straight after the header.
+        photo: box('article > header + figure'),
       },
+      // No "Latest articles" under the article since 2026-11-29 (owner).
+      latest: document.querySelectorAll('nav[aria-labelledby="latest-articles"]').length,
       // A long URL or code chip that does not wrap shows up here first.
       bodyOverflow: body ? body.scrollWidth - body.clientWidth : null,
       paragraph: style
@@ -99,29 +143,63 @@ test.describe('blog article: one centred column', () => {
         expect(measured.scrollWidth).toBeLessThanOrEqual(measured.clientWidth);
         expect(measured.bodyOverflow).toBe(0);
 
-        const { body, photo, latest } = measured.parts;
+        const { body, photo } = measured.parts;
         expect(body).not.toBeNull();
         expect(measured.trail, 'no breadcrumb trail').toBe(0);
+        expect(measured.latest, 'no latest articles').toBe(0);
         if (full) {
-          // The sample has every optional part, so each must be there.
+          // The sample has a photograph, so it must be there.
           expect(photo, 'photograph').not.toBeNull();
-          expect(latest, 'latest articles').not.toBeNull();
         }
         for (const [part, rect] of Object.entries(measured.parts)) {
           if (!rect) {
-            expect(['photo', 'latest'], `${part} is missing`).toContain(part);
+            expect(part, `${part} is missing`).toBe('photo');
             continue;
           }
+          // Every part — the photograph too (owner, 2026-11-29: "Plain single
+          // column") — shares the 680px column: the same left edge and the
+          // same width, nothing wider than the text.
           expect(Math.abs(rect.left - body!.left), `${part} left edge`).toBeLessThanOrEqual(1);
-          // Nothing is wider than the column — the photograph included (the
-          // owner chose the text width over a breakout).
           expect(Math.abs(rect.width - body!.width), `${part} width`).toBeLessThanOrEqual(1);
         }
 
-        if (width >= 712) {
-          // 680px, centred on the page.
+        // THE CARD: frosted glass — a hairline, 24px corners (20px on a phone),
+        // a soft shadow, the blur, and a ground that is not the page's; the
+        // column sits inside it with the same padding on both sides, and the
+        // card is centred on the page.
+        const card = measured.card!;
+        expect(card).not.toBeNull();
+        expect(card.border).toBe('1px');
+        expect(card.radius).toBe(width >= 640 ? '24px' : '20px');
+        expect(card.shadow).not.toBe('none');
+        expect(card.blur).toContain('blur(');
+        expect(card.background).not.toBe(measured.ground);
+
+        // THE GLOW: two soft lights behind everything, the page's full width,
+        // out of the way of the pointer and of screen readers — and it never
+        // makes the page scroll sideways (checked above).
+        expect(measured.glow).toEqual({
+          hidden: 'true',
+          gradients: 2,
+          pointerEvents: 'none',
+          zIndex: '-1',
+          left: 0,
+          width: measured.clientWidth,
+        });
+        expect(card.padding).toBeGreaterThanOrEqual(20);
+        expect(Math.abs(body!.left - (card.left + 1 + card.padding))).toBeLessThanOrEqual(1);
+        expect(Math.abs(body!.width - (card.width - 2 - card.padding * 2))).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(card.left + card.width / 2 - measured.clientWidth / 2),
+          'card centred',
+        ).toBeLessThanOrEqual(1);
+        // Never touching the window's edge: the page's gutter stays around it.
+        expect(card.left).toBeGreaterThanOrEqual(16);
+
+        if (width >= 1024) {
+          // 680px of text, as in the admin editor.
           expect(Math.round(body!.width)).toBe(680);
-          expect(Math.abs(body!.left - (measured.clientWidth - 680) / 2)).toBeLessThanOrEqual(1);
+          expect(card.padding).toBe(40);
         }
 
         // 18px on a 1.65 line, 24px between paragraphs (AGENTS.md §11 item 23).
@@ -134,7 +212,7 @@ test.describe('blog article: one centred column', () => {
     }
   }
 
-  test('fits this device, and shows the separator only where it cannot be stranded', async ({
+  test('fits this device, and keeps the dot between the date and the reading time', async ({
     page,
   }) => {
     await openPost(page);
@@ -142,32 +220,44 @@ test.describe('blog article: one centred column', () => {
     const measured = await measure(page);
     expect(measured.scrollWidth).toBeLessThanOrEqual(measured.clientWidth);
 
-    const separator = await page.evaluate(() => {
-      const line = document.querySelector('article > header > p:last-child');
-      const author = line?.querySelector('span.font-medium');
+    /*
+      The line of record (owner, 2026-11-29: "Plain single column"): the name,
+      the date and "N min read" in one paragraph, with no initials disc. The
+      date · "N min read" never breaks, so the dot is never stranded at a
+      line's edge; on a phone the name sits on its own line above them, from
+      768px it leads the same line.
+    */
+    const record = await page.evaluate(() => {
+      const date = document.querySelector('article > header time');
+      const line = date?.parentElement;
       const dot = line?.querySelector('span[aria-hidden="true"]');
-      const date = line?.querySelector('time');
-      if (!author || !dot || !date) return null;
-      const shown = getComputedStyle(dot).display !== 'none';
-      if (!shown) return { shown, withAuthor: null, withDate: null };
-      const authorLines = author.getClientRects();
-      const top = dot.getBoundingClientRect().top;
+      const name = date?.closest('p')?.querySelector('span.font-medium');
+      if (!date || !line || !dot || !name) return null;
+      const dateTop = date.getBoundingClientRect().top;
+      const nameRect = name.getBoundingClientRect();
       return {
-        shown,
-        withAuthor: Math.abs(authorLines[authorLines.length - 1]!.top - top) <= 2,
-        withDate: Math.abs(date.getBoundingClientRect().top - top) <= 2,
+        // One line tall: a run that wrapped would be two of the paragraph's lines.
+        oneLine:
+          line.getBoundingClientRect().height <
+          parseFloat(getComputedStyle(date.closest('p')!).lineHeight) * 1.5,
+        dotWithDate: Math.abs(dot.getBoundingClientRect().top - dateTop) <= 2,
+        readingTime: /\d+ min read$/.test((line.textContent ?? '').trim()),
+        // Above the date (a phone) or level with it (one line), never after it.
+        nameFirst:
+          nameRect.bottom <= dateTop + 1 ||
+          (Math.abs(nameRect.top - dateTop) <= 2 &&
+            nameRect.right <= date.getBoundingClientRect().left),
+        disc: document.querySelectorAll('article > header .rounded-full').length,
       };
     });
-    expect(separator, 'the author, the dot and the date').not.toBeNull();
-
-    // From 768px the author and the date share a line, with the dot between;
-    // below it the author takes its own line and the dot is hidden.
-    const wide = page.viewportSize()!.width >= 768;
-    expect(separator!.shown).toBe(wide);
-    if (wide) {
-      expect(separator!.withAuthor).toBe(true);
-      expect(separator!.withDate).toBe(true);
-    }
+    expect(record, 'the name, the date, the dot and the reading time').not.toBeNull();
+    expect(record).toEqual({
+      oneLine: true,
+      dotWithDate: true,
+      readingTime: true,
+      nameFirst: true,
+      disc: 0,
+    });
   });
 
   test('has no detectable accessibility violations, the sample article included', async ({
@@ -257,7 +347,8 @@ test.describe('blog article: the editor shows what readers see', () => {
     expect(onPage.link!.color).toBe(linkInk);
     expect(onPage.link!['text-decoration-line']).toBe('underline');
     expect(onPage.boldInLink!.color).toBe(onPage.link!.color);
-    expect(onPage.blockquote!['border-left-width']).toBe('1px');
+    // The quote's rule: 2px, upright.
+    expect(onPage.blockquote!['border-left-width']).toBe('2px');
     expect(onPage.blockquote!['font-style']).toBe('normal');
   });
 
@@ -273,35 +364,125 @@ test.describe('blog article: the editor shows what readers see', () => {
 });
 
 test.describe('blog article: the end of the article', () => {
-  test('Share copies the article’s own address and says so', async ({
+  test('Copy link copies the article’s own address and says so', async ({
     page,
     context,
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'clipboard permissions are granted in Chromium only');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    // No share sheet here, so Share copies (the sheet itself is the platform's).
-    await page.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
-    });
     await openPost(page);
 
-    await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('button', { name: 'Copy link' }).click();
 
     await expect(page.getByText('Link copied')).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(new URL(POST, page.url()).toString());
   });
 
-  test('its controls are easy to hit, and the way on is green, not orange', async ({ page }) => {
+  test('the share bar is a rounded panel in the column, with four round controls that are easy to hit', async ({
+    page,
+  }) => {
     await openPost(page);
 
-    const share = await page.getByRole('button', { name: 'Share' }).boundingBox();
-    expect(share!.height).toBeGreaterThanOrEqual(44);
+    const bar = page.getByRole('group', { name: 'Share this article' });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByText('Share this article')).toBeVisible();
 
-    const campaigns = page.getByRole('link', { name: 'See open campaigns' });
-    await expect(campaigns).toHaveAttribute('href', '/campaigns');
-    expect((await campaigns.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const shape = await bar.evaluate((panel) => {
+      const style = getComputedStyle(panel);
+      const rect = panel.getBoundingClientRect();
+      const body = document.querySelector('[data-article-body]')!.getBoundingClientRect();
+      const card = getComputedStyle(document.querySelector('article[data-print="article"]')!);
+      return {
+        radius: style.borderTopLeftRadius,
+        border: style.borderTopWidth,
+        // Its own ground: not the card's.
+        ownGround: style.backgroundColor !== card.backgroundColor,
+        // The column's edge and width, like everything else in the card.
+        inColumn: Math.abs(rect.left - body.left) <= 1 && Math.abs(rect.width - body.width) <= 1,
+        controls: Array.from(panel.querySelectorAll('a, button')).map((control) => {
+          const box = control.getBoundingClientRect();
+          return {
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+            round: getComputedStyle(control).borderTopLeftRadius,
+            // Inside the panel, never spilling out of it on a phone.
+            inside: box.left >= rect.left && box.right <= rect.right + 0.5,
+          };
+        }),
+      };
+    });
+    expect(shape.radius).toBe('20px');
+    expect(shape.border).toBe('1px');
+    expect(shape.ownGround).toBe(true);
+    expect(shape.inColumn).toBe(true);
+    expect(shape.controls).toHaveLength(4);
+    for (const control of shape.controls) {
+      expect(control.width).toBe(44);
+      expect(control.height).toBe(44);
+      expect(parseFloat(control.round)).toBeGreaterThanOrEqual(22);
+      expect(control.inside).toBe(true);
+    }
+  });
+
+  test('each network button is a plain link to that network’s share page, with this article’s address', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the links are the same on every device');
+    await openPost(page);
+
+    const address = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(address).toMatch(new RegExp(`${POST}$`));
+    const encoded = encodeURIComponent(address!);
+    const title = encodeURIComponent(E2E_POST.title);
+
+    const bar = page.getByRole('group', { name: 'Share this article' });
+    const links = await bar.getByRole('link').evaluateAll((anchors) =>
+      anchors.map((anchor) => ({
+        name: anchor.getAttribute('aria-label'),
+        href: anchor.getAttribute('href'),
+        target: anchor.getAttribute('target'),
+        rel: anchor.getAttribute('rel'),
+      })),
+    );
+    const newTab = { target: '_blank', rel: 'noopener noreferrer' };
+    expect(links).toEqual([
+      {
+        name: 'Share on Facebook (opens in a new tab)',
+        href: `https://www.facebook.com/sharer/sharer.php?u=${encoded}`,
+        ...newTab,
+      },
+      {
+        name: 'Share on X (opens in a new tab)',
+        href: `https://x.com/intent/post?text=${title}&url=${encoded}`,
+        ...newTab,
+      },
+      {
+        name: 'Share on WhatsApp (opens in a new tab)',
+        href: `https://api.whatsapp.com/send?text=${title}%20${encoded}`,
+        ...newTab,
+      },
+    ]);
+    // Nothing is loaded from the networks: no script, frame or image in the bar.
+    await expect(bar.locator('script, iframe, img')).toHaveCount(0);
+  });
+
+  test('the share bar is the end: no LinkedIn, no "See open campaigns", no orange', async ({
+    page,
+  }) => {
+    await openPost(page);
+
+    // Removed (owner, 2026-11-29: "remove the linkedin icon and the See open campaigns").
+    // In the article only: the site footer keeps its own LinkedIn link.
+    const article = page.locator('article[data-print="article"]');
+    await expect(article.getByRole('link', { name: /LinkedIn/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'See open campaigns' })).toHaveCount(0);
+    // The share bar is the last thing in the card's end.
+    const last = await page.evaluate(() =>
+      document.querySelector('article > footer')?.lastElementChild?.getAttribute('role'),
+    );
+    expect(last).toBe('group');
     await expect(page.locator('main .bg-action')).toHaveCount(0);
 
     // No breadcrumb trail to tap (owner, 2026-11-29: "i dont want this
@@ -309,30 +490,27 @@ test.describe('blog article: the end of the article', () => {
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
   });
 
-  test('each latest article is a whole-row link, and All articles is easy to hit', async ({
+  test('the page ends with the article: no "Latest articles", even when there are other posts', async ({
     page,
   }) => {
+    // The sample's data carries three other posts (owner, 2026-11-29: "remove
+    // this section" — the list that used to follow the article).
     await openSample(page);
-    const next = page.getByRole('navigation', { name: 'Latest articles' });
-    const rows = next.locator('li');
-    await expect(rows).toHaveCount(3);
 
-    const all = await next.getByRole('link', { name: 'All articles' }).boundingBox();
-    expect(all!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole('navigation', { name: 'Latest articles' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Latest articles' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'All articles' })).toHaveCount(0);
+    await expect(page.locator('main a[href^="/blog/"]')).toHaveCount(0);
 
-    for (const row of await rows.all()) {
-      await row.scrollIntoViewIfNeeded();
-      const hit = await row.evaluate((li) => {
-        const rect = li.getBoundingClientRect();
-        const link = li.querySelector('a');
-        // A point in the row's bottom padding, away from the title's text:
-        // only the link's ::after overlay can answer for it.
-        const target = document.elementFromPoint(rect.left + 12, rect.bottom - 8);
-        return { height: rect.height, isRowLink: !!link && target?.closest('a') === link };
-      });
-      expect(hit.height).toBeGreaterThanOrEqual(64);
-      expect(hit.isRowLink).toBe(true);
-    }
+    // Nothing of the page's own comes after the article's footer.
+    const after = await page.evaluate(() => {
+      const article = document.querySelector('article[data-print="article"]')!;
+      return {
+        lastInArticle: article.lastElementChild?.tagName,
+        nextSibling: article.nextElementSibling?.tagName ?? null,
+      };
+    });
+    expect(after).toEqual({ lastInArticle: 'FOOTER', nextSibling: null });
   });
 });
 
@@ -363,19 +541,28 @@ test.describe('blog article: focus is never hidden under the sticky header', () 
     await page.waitForLoadState('networkidle');
     await settleAnimations(page);
 
-    // Room to scroll (the seeded post is short).
+    // Room to scroll: the seeded post is short, and nothing follows an article
+    // since 2026-11-29. WAITED FOR — under reduced motion every property still
+    // "transitions" for 0.01ms (tokens.css), so the padding lands a frame
+    // later, and a scroll made before that is clamped to the page's own height
+    // (the "Latest articles" list used to make the page tall enough to hide it).
     await page.evaluate(() => {
       document.body.style.paddingBottom = '3000px';
     });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
+      .toBeGreaterThanOrEqual(3000);
 
-    const share = page.getByRole('button', { name: 'Share' });
-    const campaigns = page.getByRole('link', { name: 'See open campaigns' });
+    // The share bar's last two controls (the article's last controls since the
+    // "See open campaigns" link went, 2026-11-29).
+    const whatsapp = page.getByRole('link', { name: /Share on WhatsApp/ });
+    const copy = page.getByRole('button', { name: 'Copy link' });
     const header = page.locator('header').first();
 
     // [the control, the one beside it, and the key that moves focus across].
     const moves = [
-      [share, campaigns, 'Shift+Tab'],
-      [campaigns, share, 'Tab'],
+      [whatsapp, copy, 'Shift+Tab'],
+      [copy, whatsapp, 'Tab'],
     ] as const;
 
     for (const [control, neighbour, key] of moves) {
@@ -431,6 +618,21 @@ test.describe('blog article: print', () => {
           siteHeader: shown('body header'),
           end: shown('article > footer'),
           ink: paragraph ? getComputedStyle(paragraph).color : null,
+          // On paper there is no card and no glow: no border, padding, ground,
+          // shadow or blur.
+          card: (() => {
+            const style = getComputedStyle(
+              document.querySelector('article[data-print="article"]')!,
+            );
+            return [
+              style.borderTopWidth,
+              style.paddingLeft,
+              style.backgroundColor,
+              style.boxShadow,
+              style.getPropertyValue('backdrop-filter') || 'none',
+            ];
+          })(),
+          glow: shown('[data-article-glow]'),
         };
       });
     };
@@ -446,6 +648,8 @@ test.describe('blog article: print', () => {
         title: true,
         siteHeader: false,
         end: false,
+        card: ['0px', '0px', 'rgba(0, 0, 0, 0)', 'none', 'none'],
+        glow: false,
       });
     }
     // Dark mode prints in the same ink as light mode, not in its pale grey.
@@ -453,18 +657,11 @@ test.describe('blog article: print', () => {
     expect(dark.ink).toBe(light.ink);
   });
 
-  test('a printed article drops the next reads and keeps each outside link’s address', async ({
-    page,
-  }, testInfo) => {
+  test('a printed article keeps each outside link’s address', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'print is checked once');
     await openSample(page);
-    const latest = page.locator('nav[aria-labelledby="latest-articles"]');
-    // There on screen…
-    await expect(latest).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });
-    // …and not on paper.
-    await expect(latest).toBeHidden();
 
     const after = await page
       .locator('[data-article-body] a[href="https://example.org/guidance"]')

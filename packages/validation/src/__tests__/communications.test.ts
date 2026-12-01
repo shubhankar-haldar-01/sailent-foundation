@@ -16,13 +16,29 @@ describe('contactSubmissionSchema', () => {
   const valid = {
     name: 'Asha',
     email: ' Asha@Example.org ',
+    phone: '+91 98765 43210',
     subject: 'general',
     message: 'I would like to know more about your programmes.',
   };
 
-  it('accepts a real message and normalises the address', () => {
+  it('accepts a real message and normalises the address and the phone number', () => {
     const parsed = contactSubmissionSchema.parse(valid);
     expect(parsed.email).toBe('asha@example.org');
+    expect(parsed.phone).toBe('9876543210');
+  });
+
+  // Owner, 2026-12-01: the contact form asks for a phone number ("Phone Number *").
+  it('requires an Indian mobile number, with or without +91 or a leading 0', () => {
+    for (const phone of ['9876543210', '09876543210', '919876543210', '98765-43210']) {
+      const parsed = contactSubmissionSchema.safeParse({ ...valid, phone });
+      expect(parsed.success, phone).toBe(true);
+      if (parsed.success) expect(parsed.data.phone).toBe('9876543210');
+    }
+    const { phone: _phone, ...withoutPhone } = valid;
+    expect(contactSubmissionSchema.safeParse(withoutPhone).success).toBe(false);
+    for (const phone of ['', '12345', '5876543210', '98765432101', 'call me', '+1 415 555 0100']) {
+      expect(contactSubmissionSchema.safeParse({ ...valid, phone }).success, phone).toBe(false);
+    }
   });
 
   it('refuses an unknown subject, a short message and unknown fields', () => {

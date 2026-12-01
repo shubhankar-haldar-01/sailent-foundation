@@ -265,6 +265,36 @@ export function parseMarkdownBlocks(source: string | null | undefined): Markdown
  * One block as a bare element. `index` is the block's place in its article:
  * it keys the element (`p0`, `h1`, `l2`…) and prefixes its inline keys.
  */
+/** A line that names a quote's speaker: a dash, then the name. */
+const SPEAKER_LINE = /^(?:—|–|―|-{1,2})\s*(\S.*)$/;
+
+/** A name is a name, not a paragraph: anything longer is ordinary text. */
+const SPEAKER_MAX = 120;
+
+/**
+ * The speaker's name, when `block` — the block straight after a quote — is the
+ * line naming it: "— Sunita Devi", "– Sunita", "-- Sunita", or a one-item
+ * bulleted list (what typing "- Sunita Devi" there makes in the editor).
+ *
+ * One rule for every page that shows a quote with its speaker: a campaign's
+ * story (`campaign-story.ts`, 2026-11-28) and a blog article
+ * (`article-view.tsx`, 2026-11-29). The renderer itself does not pair them —
+ * the editor reads its elements back (`markdown-to-editor.ts`), and knows the
+ * name only as the paragraph or list it is.
+ */
+export function quoteSpeaker(block: MarkdownBlock | undefined): string | null {
+  if (!block) return null;
+  let candidate: string | null = null;
+  if (block.type === 'paragraph') {
+    candidate = SPEAKER_LINE.exec(block.text)?.[1] ?? null;
+  } else if (block.type === 'list' && !block.ordered && block.items.length === 1) {
+    candidate = block.items[0]!;
+  }
+  const name = candidate?.trim() ?? '';
+  if (name === '' || name.length > SPEAKER_MAX || /!\[[^\]]*\]\(/.test(name)) return null;
+  return name;
+}
+
 export function renderMarkdownBlock(block: MarkdownBlock, index: number): React.ReactElement {
   switch (block.type) {
     case 'heading': {

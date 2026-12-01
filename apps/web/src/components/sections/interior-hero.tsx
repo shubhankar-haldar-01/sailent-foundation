@@ -2,10 +2,11 @@ import Image from 'next/image';
 import type { LucideIcon } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
 
-import { cn, Skeleton } from '@sailent/ui';
+import { Skeleton } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
+import { HeroEyebrow as Eyebrow } from '@/components/sections/hero-eyebrow';
 import type { BreadcrumbEntry } from '@/lib/seo/structured-data';
 
 /** A photograph for a hero: no words baked into it — the words are the page's own text. */
@@ -75,29 +76,6 @@ export function InteriorHero(props: InteriorHeroProps) {
   if (props.variant === 'overlay') return <OverlayHero {...props} />;
   if (props.variant === 'editorial') return <EditorialHero {...props} />;
   return <CompactHero {...props} />;
-}
-
-function Eyebrow({
-  label,
-  icon: Icon,
-  onPhoto = false,
-}: {
-  label: string;
-  icon?: LucideIcon;
-  /** Over the photograph (the `overlay` hero from `lg`). */
-  onPhoto?: boolean;
-}) {
-  return (
-    <p
-      className={cn(
-        'bg-accent text-primary inline-flex w-fit items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-semibold',
-        onPhoto && 'lg:bg-white/15 lg:text-white lg:ring-1 lg:ring-white/25 lg:backdrop-blur-sm',
-      )}
-    >
-      {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
-      {label}
-    </p>
-  );
 }
 
 function Facts({ facts }: { facts: string[] }) {

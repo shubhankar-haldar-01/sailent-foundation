@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Mail, Clock, CheckCircle } from 'lucide-react';
+import { Mail, Clock, CheckCircle, Phone } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@sailent/ui';
 
@@ -60,6 +60,16 @@ export default async function AdminMessagePage({ params }: { params: Promise<{ i
                 >
                   {message.email}
                 </a>
+                {/* Asked for since 2026-12-01; older messages have none. */}
+                {message.phone ? (
+                  <a
+                    href={`tel:+91${message.phone}`}
+                    className="text-primary ml-3 inline-flex items-center gap-1.5 font-medium tabular-nums hover:underline"
+                  >
+                    <Phone className="size-3.5" aria-hidden="true" />
+                    {message.phone}
+                  </a>
+                ) : null}
               </CardDescription>
             </div>
             <div className="text-caption text-muted-foreground flex items-center gap-2 font-mono">

@@ -47,6 +47,12 @@ export const contactMessages = pgTable(
     name: varchar('name', { length: 120 }).notNull(),
     /** Normalised by the API (`normaliseEmail`). */
     email: varchar('email', { length: 254 }).notNull(),
+    /**
+     * The sender's Indian mobile, ten bare digits (migration 0042, 2026-12-01):
+     * normalised by the API with the shared `phoneSchema`. Null on every
+     * message received before the form asked for it.
+     */
+    phone: varchar('phone', { length: 10 }),
     subject: varchar('subject', { length: 32 })
       .$type<(typeof CONTACT_SUBJECTS)[number]>()
       .notNull(),
@@ -69,6 +75,7 @@ export const contactMessages = pgTable(
       sql`subject IN ('general', 'donation', 'volunteering', 'partnership', 'documents', 'media')`,
     ),
     check('contact_messages_message_length', sql`char_length(message) BETWEEN 1 AND 5000`),
+    check('contact_messages_phone_check', sql`phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'`),
   ],
 );
 
