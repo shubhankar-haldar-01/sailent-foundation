@@ -21,18 +21,21 @@ function fieldClasses(hasError?: boolean, isValid?: boolean) {
   return [
     'bg-surface text-body w-full rounded-lg border px-3 py-2',
     'placeholder:text-muted-foreground',
-    'duration-(--duration-fast) transition-[border-color,box-shadow,outline-color]',
+    'duration-(--duration-fast) transition-[border-color,box-shadow]',
     'hover:border-foreground/40',
-    // Focus is the brand green (colour roles, 2026-11-21): the border and a
-    // 2px ring turn `primary`, 5.4:1 against the white field. An error keeps
-    // its red border and rings red; a valid field keeps its teal.
-    'focus-visible:outline-2 focus-visible:outline-offset-0',
+    // FOCUS: A BRAND BORDER AND A SOFT HALO (owner, 2026-12-02, with a
+    // reference: "the border line of the input box design i want same"). The
+    // 1px border turns `primary` (6.9:1 against the white field, so the change
+    // is plain to see) and a 4px tint of it rings the field, in place of the
+    // 2px outline. An error keeps its red border and a red halo; a valid field
+    // keeps its teal.
+    'focus-visible:outline-none focus-visible:ring-4',
     'disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input',
     hasError
-      ? 'border-destructive hover:border-destructive focus-visible:outline-destructive'
+      ? 'border-destructive hover:border-destructive focus-visible:ring-destructive/15'
       : isValid
-        ? 'border-success hover:border-success focus-visible:outline-success'
-        : 'border-input focus-visible:border-primary focus-visible:outline-primary',
+        ? 'border-success hover:border-success focus-visible:ring-success/15'
+        : 'border-input focus-visible:border-primary focus-visible:ring-primary/15',
   ];
 }
 
@@ -47,10 +50,21 @@ function fieldClasses(hasError?: boolean, isValid?: boolean) {
  * the moment the user types and is not read reliably by screen readers, so a
  * visible <Label> is always required (docs/design-system.md §5).
  */
+/**
+ * Whether a field is in error: `hasError`, or `aria-invalid` passed in (what
+ * `fieldErrorProps` sets). Before 2026-12-02 only `hasError` drew the red
+ * state, so a form that marked a field invalid for screen readers alone — the
+ * checkout's — showed it in the brand colour.
+ */
+function inError(hasError: boolean | undefined, ariaInvalid: unknown): boolean {
+  return Boolean(hasError) || ariaInvalid === true || ariaInvalid === 'true';
+}
+
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, type = 'text', hasError, isValid, prefix, ...props },
+  { className, type = 'text', hasError: hasErrorProp, isValid, prefix, ...props },
   ref,
 ) {
+  const hasError = inError(hasErrorProp, props['aria-invalid']);
   const field = (
     <input
       ref={ref}
@@ -92,7 +106,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { hasError?: boolean }
->(function Textarea({ className, hasError, rows = 4, ...props }, ref) {
+>(function Textarea({ className, hasError: hasErrorProp, rows = 4, ...props }, ref) {
+  const hasError = inError(hasErrorProp, props['aria-invalid']);
   return (
     <textarea
       ref={ref}

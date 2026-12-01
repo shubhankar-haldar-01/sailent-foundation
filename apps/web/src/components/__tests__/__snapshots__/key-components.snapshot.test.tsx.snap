@@ -645,13 +645,13 @@ exports[`Input > default, error, valid, prefixed and disabled 1`] = `
 <div>
   <input
     aria-label="Default"
-    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow,outline-color] hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-0 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:outline-primary file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
+    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow] hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-4 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:ring-primary/15 file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
     type="text"
   />
   <input
     aria-invalid="true"
     aria-label="Error"
-    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow,outline-color] focus-visible:outline-2 focus-visible:outline-offset-0 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-destructive hover:border-destructive focus-visible:outline-destructive file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
+    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-4 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-destructive hover:border-destructive focus-visible:ring-destructive/15 file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
     type="text"
   />
   <div
@@ -659,7 +659,7 @@ exports[`Input > default, error, valid, prefixed and disabled 1`] = `
   >
     <input
       aria-label="Valid"
-      class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow,outline-color] focus-visible:outline-2 focus-visible:outline-offset-0 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-success hover:border-success focus-visible:outline-success file:text-body-sm file:border-0 file:bg-transparent file:font-medium pr-10"
+      class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-4 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-success hover:border-success focus-visible:ring-success/15 file:text-body-sm file:border-0 file:bg-transparent file:font-medium pr-10"
       type="text"
     />
     <svg
@@ -696,13 +696,13 @@ exports[`Input > default, error, valid, prefixed and disabled 1`] = `
     </span>
     <input
       aria-label="Amount"
-      class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow,outline-color] hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-0 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:outline-primary file:text-body-sm file:border-0 file:bg-transparent file:font-medium pl-8"
+      class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow] hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-4 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:ring-primary/15 file:text-body-sm file:border-0 file:bg-transparent file:font-medium pl-8"
       type="text"
     />
   </div>
   <input
     aria-label="Disabled"
-    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow,outline-color] hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-0 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:outline-primary file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
+    class="flex h-11 bg-surface text-body w-full rounded-lg border px-3 py-2 placeholder:text-muted-foreground duration-(--duration-fast) transition-[border-color,box-shadow] hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-4 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-input border-input focus-visible:border-primary focus-visible:ring-primary/15 file:text-body-sm file:border-0 file:bg-transparent file:font-medium"
     disabled=""
     type="text"
   />

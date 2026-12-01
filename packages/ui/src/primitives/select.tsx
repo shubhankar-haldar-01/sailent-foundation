@@ -21,14 +21,14 @@ export const SelectTrigger = React.forwardRef<
       className={cn(
         'bg-surface text-body flex h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2',
         'data-[placeholder]:text-muted-foreground group',
-        'duration-(--duration-fast) hover:border-foreground/40 transition-[border-color,outline-color]',
-        // The same states as Input: brand focus ring; an error keeps its red
-        // border and rings red.
-        'focus-visible:outline-2 focus-visible:outline-offset-0',
+        'duration-(--duration-fast) hover:border-foreground/40 transition-[border-color,box-shadow]',
+        // The same states as Input (2026-12-02): a brand border and a soft
+        // halo; an error keeps its red border and a red halo.
+        'focus-visible:outline-none focus-visible:ring-4',
         'disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70',
         hasError
-          ? 'border-destructive hover:border-destructive focus-visible:outline-destructive'
-          : 'border-input focus-visible:border-primary focus-visible:outline-primary data-[state=open]:border-primary',
+          ? 'border-destructive hover:border-destructive focus-visible:ring-destructive/15'
+          : 'border-input focus-visible:border-primary focus-visible:ring-primary/15 data-[state=open]:border-primary data-[state=open]:ring-primary/15 data-[state=open]:ring-4',
         className,
       )}
       {...props}

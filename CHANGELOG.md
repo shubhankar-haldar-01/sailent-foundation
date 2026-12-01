@@ -10,6 +10,83 @@ Newest first.
 
 ---
 
+## 2026-12-02 — Checkout: "We never see your card details." removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The line under Pay reads "Secured by Razorpay" alone (its second sentence, shown from 640px, removed) | Owner, 2026-12-02: "We never see your card details. remove this" | One line at every width. A new test checks the line and that "card details" does not appear; donation tests 91/91; tsc, eslint clean; seen at 1440 and 390 |
+
+## 2026-12-02 — Checkout summary: the owner's reference card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The checkout's summary (from 1024px) rebuilt to the owner's reference: one card with an 80px photo, a marigold "CAMPAIGN" eyebrow, "Change" and the title; an inner "Donation summary" box with the total, the lines, **"Donation amount"** and, under a dashed rule, **"Total payable"**; the assurances as one row of small marigold-tint pills inside the card. The side panel is 28rem (was 24rem), the dialog up to 64rem | Owner, 2026-12-02, with a reference card: "instead of gift it should same like the first image donation amount and also copy the first iamge design impliment" | "Your gift", "Amount of your choice", "Total / One-time donation" and the icon tiles are gone. Not copied: the reference's "Platform support" fee line (no fee is charged) and "Verified campaign" badge (no record behind it). Below 1024px unchanged |
+
+Two tests updated to the new labels and the pill row (they also check that no fee line or "verified" claim appears); donation tests 90/90, web 1225/1225; tsc and eslint clean. Seen at 2× pixel density: 1440 light and dark, 1280 and 1024 light — one pill row, nothing overflowing.
+
+## 2026-12-02 — Checkout options: one row each (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "Give anonymously" and "Claim 80G tax relief" are a box and a label only, ticked or not; the explanation lines under them removed; "We report your PAN in our Form 10BD filing; you then receive Form 10BE." moved under the PAN fields that ticking 80G opens | Owner, 2026-12-02, with a reference: "the text of mine checkbox should same in single row and minimal" | The note that a receipt still shows an anonymous donor's name is no longer on the checkout. Two tests changed to the new rows; donation tests 90/90, web 1225/1225 |
+
+## 2026-12-02 — Field focus: brand border and a soft halo (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `Input`, `Textarea`, `Select`: focus is a brand 1px border and a 4px `primary/15` halo (was a 2px outline); error red, valid teal, the same way | Owner, 2026-12-02, with a reference of a focused field: "the border line of the input box design i want same" | Every text field and select, public and admin |
+| A field with `aria-invalid` alone is drawn in its error state (`inError`) | Found while checking it: the checkout's invalid email showed violet, because only `hasError` drew red | The checkout's and other `fieldErrorProps` forms' invalid fields are now red |
+
+Web 1225/1225 (+1 for `aria-invalid`; the error-ring test and one snapshot updated for the new classes); tsc, eslint, Prettier clean. Seen at 2× pixel density: the checkout's name field (light, dark), an invalid email, the contact form's message box.
+
+## 2026-12-02 — Checkout close button: violet hover (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The dialog's close buttons (form and "not completed") share `CLOSE_BUTTON`: a soft violet circle (`primary/10`) and a violet × under the pointer | Owner, 2026-12-02, with a screenshot of the ×: "add hower color in this cross button" | Seen at 2× pixel density, light and dark |
+
+Donation tests pass; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Checkboxes thinner and smaller (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `Checkbox`: 18px (was 20px), a 1px outline (was 1.5px), a 12px tick at a heavier stroke | Owner, 2026-12-02, sending the reference again with a screenshot from a retina screen, where the 1.5px outline drew three device pixels thick | Matches the reference's thin box; checked at 2× pixel density, light and dark |
+
+Donation tests pass; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Minimal checkboxes (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `Checkbox`: 4px corners, a 1.5px light outline (new token `--control-border-soft`, the lightest grey at 3:1 or more), brand on hover, a bold white tick on the brand fill; the checkout's own size/corner override removed | Owner, 2026-12-02, with a reference: "the box of tick is minimal and looking good i want same" | The checkout's two options. Seen unchecked and checked at 1440 (light, dark) and 390px |
+
+Web tests pass; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Checkout: the icon row made small and minimal (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The assurance tiles lose their white boxes: a 28px tinted circle (14px icon) over a one-line muted label each | Owner, 2026-12-02, with a screenshot of the tiles: "make it small and minimal and clean its too big" | About half the height; the same three facts and colours. Seen at 1440 in light and dark |
+
+Donation tests pass; tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Checkout: the assurances as a row of icon tiles (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Under the summary, three small tiles in one row — violet shield "Secure payment", orange receipt "Email receipt", marigold gift "80G tax relief" (only when offered; two across otherwise) — in place of the ticked list | Owner, 2026-12-02, with a screenshot of the list: "instead of this can you use some kind of icons in same row that look modern and elegant" | Each label on two balanced lines so the tiles read alike. Seen at 1440 in light and dark |
+
+Donation tests pass (the compact-summary test now checks the tiles, their icons and the row width); tsc, eslint, Prettier clean.
+
+## 2026-12-02 — Checkout dialog: "Compact summary" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Summary: a 56px photo beside the title (was an 8:5 cover), the gift and total, and a ticked list ("Secure payment via Razorpay", "Receipt by email", "80G tax relief" when offered) instead of pills; 24rem column, dialog up to 60rem. Form: "We'll email your receipt. No account needed." under the title; light round close button; no notes under Email and Mobile; "Secured by Razorpay. We never see your card details." | Owner, 2026-12-02: "does not look good and modern? the design you can take refrence from the internet best design"; chose "Compact summary" | One clear path from review to Pay, as checkout guidance advises; about 520px tall at 1440×900, the whole dialog on screen. Payment logic untouched |
+
+Checkout tests 14/14 (+2: the compact summary and ticked list; the line under the title and no field notes); web 1224/1224; tsc, eslint, Prettier clean. Seen at 1440 (light and dark) and 390px with the dialog open, no payment started. Browser tests: `donations.spec.ts` and `payment-outcomes.spec.ts`, desktop and mobile, 40/40.
+
 ## 2026-12-02 — Payment marks colourful again, no hover effect (uncommitted)
 
 | Change | Reason | Impact |

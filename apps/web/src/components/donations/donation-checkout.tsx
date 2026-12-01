@@ -15,10 +15,10 @@ import {
   Phone,
   ReceiptText,
   RotateCw,
-  ShieldCheck,
   UserRound,
   Wifi,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 
 import {
@@ -192,6 +192,14 @@ function giftLine(selection: CheckoutSelection): string {
   which is why the fields are held here rather than read from the form. The
   PAN is held in memory only, never in the tab's storage (item 29).
 */
+/**
+ * The dialog's close buttons (the form and "not completed"): a light round
+ * button that turns the brand tint, with a brand ×, under the pointer (owner,
+ * 2026-12-02: "add hower color in this cross button").
+ */
+const CLOSE_BUTTON =
+  'text-muted-foreground hover:bg-primary/10 hover:text-primary active:bg-primary/15 -mr-2 -mt-1 shrink-0 rounded-full transition-colors';
+
 /**
  * The two links in "By donating, you agree to …" (owner, 2026-12-02). Each
  * name stays on one line, so a phone breaks the sentence before "Privacy
@@ -734,6 +742,9 @@ export function DonationCheckout({
             'sheet-in sm:dialog-in',
             'sm:max-h-[min(92dvh,56rem)] sm:max-w-[35rem] sm:rounded-2xl',
             // From a laptop: the form beside the gift (owner's reference, 2026-11-27).
+            // "Compact summary" (owner, 2026-12-02): the summary column is narrower
+            // now that it holds no large photograph.
+            // 28rem: room for the summary card's three pills on one line.
             'lg:grid lg:max-w-[min(64rem,calc(100vw-2rem))] lg:grid-cols-[minmax(0,1fr)_28rem]',
             // The form scrolls its own middle; the "not completed" screen is
             // one column that scrolls as a whole below a laptop.
@@ -773,10 +784,21 @@ export function DonationCheckout({
           */}
           {showNotCompleted ? null : (
             <div className="flex min-h-0 flex-1 flex-col lg:max-h-[min(92dvh,56rem)]">
+              {/*
+                COMPACT SUMMARY (owner, 2026-12-02: "does not look good and
+                modern?"; chose "Compact summary"). The line about the details
+                sits under the title, not a gap away; the close button is a
+                light round one rather than a grey square.
+              */}
               <div className="flex shrink-0 items-start gap-3 px-5 pb-1 pt-5 sm:px-8 sm:pt-7">
-                <DialogTitle className="text-h3 min-w-0 flex-1 font-semibold">
-                  Complete your donation
-                </DialogTitle>
+                <div className="min-w-0 flex-1">
+                  <DialogTitle className="text-h3 font-semibold">
+                    Complete your donation
+                  </DialogTitle>
+                  <p className="text-body-sm text-muted-foreground mt-1">
+                    We&rsquo;ll email your receipt. No account needed.
+                  </p>
+                </div>
                 <Button
                   ref={closeButtonRef}
                   type="button"
@@ -784,7 +806,8 @@ export function DonationCheckout({
                   size="icon"
                   disabled={busy}
                   onClick={askToLeave}
-                  className="bg-muted hover:bg-muted/70 -mr-1 shrink-0"
+                  // A violet hover (owner, 2026-12-02: "add hower color in this cross button").
+                  className={CLOSE_BUTTON}
                   aria-label="Close"
                 >
                   <X aria-hidden="true" />
@@ -833,11 +856,7 @@ export function DonationCheckout({
                     </Alert>
                   ) : null}
 
-                  <p className="text-body-sm text-muted-foreground">
-                    We need these to send your receipt. You do not need an account.
-                  </p>
-
-                  <div className="mt-5 space-y-5">
+                  <div className="space-y-4">
                     <Field id="name" label="Full name" error={errors.name} required>
                       <IconInput
                         icon={UserRound}
@@ -851,14 +870,9 @@ export function DonationCheckout({
                       />
                     </Field>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <Field
-                        id="email"
-                        label="Email"
-                        error={errors.email}
-                        required
-                        hint="Your receipt goes here."
-                      >
+                    {/* No notes under the fields: the line under the title says why. */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field id="email" label="Email" error={errors.email} required>
                         <IconInput
                           icon={Mail}
                           id="email"
@@ -869,17 +883,11 @@ export function DonationCheckout({
                           required
                           disabled={busy}
                           {...fieldEvents('email')}
-                          {...fieldErrorProps('email', errors.email, 'email-hint')}
+                          {...fieldErrorProps('email', errors.email)}
                         />
                       </Field>
 
-                      <Field
-                        id="phone"
-                        label="Mobile number"
-                        error={errors.phone}
-                        required
-                        hint="To find your giving history if you contact us."
-                      >
+                      <Field id="phone" label="Mobile number" error={errors.phone} required>
                         <IconInput
                           icon={Phone}
                           id="phone"
@@ -891,7 +899,7 @@ export function DonationCheckout({
                           required
                           disabled={busy}
                           {...fieldEvents('phone')}
-                          {...fieldErrorProps('phone', errors.phone, 'phone-hint')}
+                          {...fieldErrorProps('phone', errors.phone)}
                         />
                       </Field>
                     </div>
@@ -909,11 +917,7 @@ export function DonationCheckout({
                         onCheckedChange={setIsAnonymous}
                         disabled={busy}
                         label="Give anonymously"
-                      >
-                        {/* "Anonymous" that still appears on a receipt would be a
-                          broken promise, so the scope is stated. */}
-                        Your name won’t appear publicly. Your receipt still shows it.
-                      </Choice>
+                      />
 
                       {/*
                       THE 80G CLAIM, ONLY WHEN THE DONOR CHOOSES IT (owner,
@@ -957,22 +961,27 @@ export function DonationCheckout({
                                   onFieldBlur={onClaimBlur}
                                   onFieldChange={onClaimChange}
                                 />
-                                <p className="text-caption text-muted-foreground flex items-start gap-1.5">
-                                  <Lock
-                                    className="text-success mt-0.5 size-3.5 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                  Your PAN is stored encrypted and shows only masked on your
-                                  receipt.
-                                </p>
+                                {/* Careful wording: relief comes through Form 10BE, after
+                                  the annual filing — never from the receipt. Moved here
+                                  from under the checkbox (2026-12-02). */}
+                                <div className="space-y-1">
+                                  <p className="text-caption text-muted-foreground">
+                                    We report your PAN in our Form 10BD filing; you then receive
+                                    Form 10BE.
+                                  </p>
+                                  <p className="text-caption text-muted-foreground flex items-start gap-1.5">
+                                    <Lock
+                                      className="text-success mt-0.5 size-3.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    Your PAN is stored encrypted and shows only masked on your
+                                    receipt.
+                                  </p>
+                                </div>
                               </div>
                             ) : null
                           }
-                        >
-                          {/* Careful wording: relief comes through Form 10BE, after
-                            the annual filing — never from this receipt. */}
-                          We report your PAN in our Form 10BD filing; you then receive Form 10BE.
-                        </Choice>
+                        />
                       ) : null}
                     </div>
 
@@ -1000,11 +1009,8 @@ export function DonationCheckout({
                   </Button>
                   <p className="text-caption text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-center">
                     <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      Payments are handled by Razorpay.
-                      {/* Kept to one line on a phone, where the foot of the sheet is precious. */}
-                      <span className="hidden sm:inline"> We never see your card details.</span>
-                    </span>
+                    {/* One line only (owner, 2026-12-02, of "We never see your card details.": "remove this"). */}
+                    <span>Secured by Razorpay</span>
                   </p>
                   {/*
                   The site's own terms and privacy policy (owner, 2026-11-27).
@@ -1039,51 +1045,62 @@ export function DonationCheckout({
 
           {/*
             ── The gift, beside the form from `lg` ─────────────────────────
-            One card (owner, 2026-11-27: "modern and elegant"): the campaign's
-            photograph as its cover, then the title, what is given — each line
-            and the amount of the donor's choice, with "Change" beside it — and
-            the total, large. Under it, the donation card's own assurances, one
-            short fact each, settled at the foot of the column.
+            THE OWNER'S REFERENCE (2026-12-02: "instead of gift it should same
+            like the first image donation amount and also copy the first image
+            design"): one card — a rounded photograph beside a small "Campaign"
+            label and the title; a rule; an inner box, "Donation summary" with
+            the total, each line ("Donation amount" for the amount of the
+            donor's choice), a dashed rule and "Total payable"; then three pills.
+            Adapted, as the checkout always was: sentence case; no "Platform
+            support" line (the site charges no fee); no "Verified campaign"
+            pill (no record backs it); 80G only while a claim can be made; and
+            "Change", which the reference lacks, kept beside the label.
           */}
           {showNotCompleted ? null : (
             <aside
               aria-label="Your donation"
-              className="border-border bg-surface-sunken hidden flex-col gap-6 border-l p-6 lg:flex"
+              className="border-border bg-surface-sunken hidden flex-col border-l p-6 lg:flex"
             >
-              <div className="border-border bg-surface overflow-hidden rounded-2xl border">
-                <MediaFrame
-                  media={selection.campaignImage ?? { seed: selection.campaignSlug, alt: '' }}
-                  aspect="landscape"
-                  sizes="28rem"
-                  rounded={false}
-                />
-                <div className="p-5">
-                  <p className="text-body line-clamp-2 font-semibold leading-snug">
-                    {selection.campaignTitle}
-                  </p>
-
-                  <div className="mt-5 flex items-center justify-between gap-3">
-                    <h3 className="text-caption text-muted-foreground font-medium">Your gift</h3>
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => requestClose(false)}
-                      className="text-caption h-auto px-0 font-semibold"
-                    >
-                      Change
-                    </Button>
+              <div className="border-border bg-surface rounded-3xl border p-5 shadow-sm">
+                <div className="flex items-center gap-4">
+                  <CampaignThumb selection={selection} className="size-20 rounded-2xl" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-highlight-ink text-xs font-bold uppercase tracking-[0.08em]">
+                        Campaign
+                      </p>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => requestClose(false)}
+                        className="text-caption h-auto px-0 font-semibold"
+                      >
+                        Change
+                      </Button>
+                    </div>
+                    <p className="font-display text-body mt-0.5 line-clamp-3 font-bold leading-snug">
+                      {selection.campaignTitle}
+                    </p>
                   </div>
-                  <dl className="text-body-sm mt-2 space-y-2">
+                </div>
+
+                <hr className="border-border my-4" />
+
+                <div className="border-border rounded-2xl border p-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-body font-semibold">Donation summary</h3>
+                    <p data-numeric="" className="text-body font-bold tabular-nums">
+                      {total}
+                    </p>
+                  </div>
+                  <dl className="text-body-sm text-muted-foreground border-border mt-3 space-y-1.5 border-t pt-3">
                     {(selection.lines ?? []).map((line) => (
                       <div key={line.name} className="flex items-start justify-between gap-3">
                         <dt className="min-w-0">
                           {line.name}
-                          <span className="text-muted-foreground tabular-nums">
-                            {' '}
-                            × {line.quantity}
-                          </span>
+                          <span className="tabular-nums"> × {line.quantity}</span>
                         </dt>
                         <dd data-numeric="" className="tabular-nums">
                           {formatCurrency(line.amount)}
@@ -1092,40 +1109,28 @@ export function DonationCheckout({
                     ))}
                     {selection.customAmount > 0 ? (
                       <div className="flex items-start justify-between gap-3">
-                        <dt>Amount of your choice</dt>
+                        <dt>Donation amount</dt>
                         <dd data-numeric="" className="tabular-nums">
                           {formatCurrency(selection.customAmount)}
                         </dd>
                       </div>
                     ) : null}
                   </dl>
-
-                  <div className="border-border mt-4 flex items-end justify-between gap-3 border-t pt-4">
-                    <div>
-                      <p className="text-body-sm font-semibold">Total</p>
-                      <p className="text-caption text-muted-foreground">One-time donation</p>
-                    </div>
-                    <p
-                      data-numeric=""
-                      className="font-display text-h2 font-semibold tabular-nums leading-none"
-                    >
+                  <div className="border-border mt-3 flex items-baseline justify-between gap-3 border-t border-dashed pt-3">
+                    <p className="text-body font-bold">Total payable</p>
+                    <p data-numeric="" className="font-display text-body-lg font-bold tabular-nums">
                       {total}
                     </p>
                   </div>
                 </div>
-              </div>
 
-              {/*
-              The donation card's assurances, as one row of pills under the
-              summary (owner, 2026-11-27, after a reference). The same facts
-              as the card, nothing the site cannot stand behind; the 80G one
-              only while a claim can be made.
-            */}
-              <ul aria-label="Why give here" className="-mt-2 flex flex-wrap gap-1.5">
-                <Assurance icon={ShieldCheck}>Secure payments</Assurance>
-                <Assurance icon={ReceiptText}>Email receipt</Assurance>
-                {offers80G ? <Assurance icon={Gift}>Tax relief (80G)</Assurance> : null}
-              </ul>
+                {/* One line of pills: short labels ("Razorpay" is named under Pay). */}
+                <ul aria-label="Why give here" className="mt-4 flex flex-wrap gap-1.5">
+                  <Assurance icon={Lock}>Secure payment</Assurance>
+                  <Assurance icon={ReceiptText}>Email receipt</Assurance>
+                  {offers80G ? <Assurance icon={Gift}>80G tax relief</Assurance> : null}
+                </ul>
+              </div>
             </aside>
           )}
         </DialogContent>
@@ -1293,7 +1298,7 @@ function PaymentNotCompleted({
           size="icon"
           disabled={busy}
           onClick={onClose}
-          className="bg-muted hover:bg-muted/70 -mr-1 shrink-0"
+          className={CLOSE_BUTTON}
           aria-label="Close"
         >
           <X aria-hidden="true" />
@@ -1422,7 +1427,7 @@ function PaymentNotCompleted({
 }
 
 /** One thing to try, its icon in a green-tint disc. */
-function NextStep({ icon: Icon, children }: { icon: typeof Gift; children: React.ReactNode }) {
+function NextStep({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
     <li className="text-body-sm flex items-center gap-3">
       <span className="bg-primary-soft text-primary grid size-9 shrink-0 place-items-center rounded-full">
@@ -1434,13 +1439,14 @@ function NextStep({ icon: Icon, children }: { icon: typeof Gift; children: React
 }
 
 /**
- * One of the donation card's assurances (`campaign-trust.tsx`), as a pill:
- * the same label, in the brand-green tint used for tags.
+ * One assurance, as a soft pill in the card (the owner's reference,
+ * 2026-12-02): a warm tint, a brand icon and a short bold label. A fact, not a
+ * control — nothing changes on hover.
  */
-function Assurance({ icon: Icon, children }: { icon: typeof Gift; children: React.ReactNode }) {
+function Assurance({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
-    <li className="bg-primary-soft text-primary-ink inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold">
-      <Icon className="text-primary size-3.5 shrink-0" aria-hidden="true" />
+    <li className="bg-highlight-soft text-foreground inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[0.6875rem] font-semibold">
+      <Icon className="text-primary size-3 shrink-0" aria-hidden="true" />
       {children}
     </li>
   );
@@ -1458,16 +1464,21 @@ function Choice({
   disabled,
   label,
   more,
-  children,
 }: {
   id: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   label: string;
+  /** What ticking opens below the row (the 80G fields). */
   more?: React.ReactNode;
-  children: React.ReactNode;
 }) {
+  /*
+    ONE ROW: the box and its label, nothing under it (owner, 2026-12-02, with a
+    reference: "the text of mine checkbox should same in single row and
+    minimal"). The explanation lines that appeared when ticked are gone; the
+    80G one now sits with the PAN fields it explains.
+  */
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -1476,21 +1487,12 @@ function Choice({
           checked={checked}
           onCheckedChange={(value) => onCheckedChange(value === true)}
           disabled={disabled}
-          aria-describedby={checked ? `${id}-hint` : undefined}
-          className="size-5 rounded-[5px]"
         />
         <Label htmlFor={id} className="text-body-sm cursor-pointer font-normal leading-snug">
           {label}
         </Label>
       </div>
-      {checked ? (
-        <>
-          <p id={`${id}-hint`} className="text-caption text-muted-foreground mt-1 pl-8">
-            {children}
-          </p>
-          {more}
-        </>
-      ) : null}
+      {checked ? more : null}
     </div>
   );
 }

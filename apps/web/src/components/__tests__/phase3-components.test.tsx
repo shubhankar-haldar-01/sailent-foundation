@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Input } from '@sailent/ui';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Input,
+  Textarea,
+} from '@sailent/ui';
 
 import { CampaignCard } from '@/components/campaigns/campaign-card';
 import { campaigns } from '@/lib/mock/campaigns';
@@ -23,12 +30,32 @@ describe('Input', () => {
     const { rerender } = render(<Input aria-label="Email" hasError />);
     const field = screen.getByRole('textbox', { name: 'Email' });
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field.className).toContain('focus-visible:outline-destructive');
+    // Red on focus too: a red border and a red halo (the halo replaced the 2px
+    // outline on 2026-12-02).
+    expect(field).toHaveClass('border-destructive');
+    expect(field.className).toContain('focus-visible:ring-destructive/15');
+    expect(field.className).not.toContain('focus-visible:ring-primary');
 
     rerender(<Input aria-label="Email" isValid />);
     const valid = screen.getByRole('textbox', { name: 'Email' });
     expect(valid).not.toHaveAttribute('aria-invalid');
     expect(valid).toHaveClass('border-success');
+  });
+
+  // A field marked invalid only through `aria-invalid` (what `fieldErrorProps`
+  // passes, as the checkout does) is drawn red too (2026-12-02).
+  it('draws the red state for aria-invalid alone, on Input and Textarea', () => {
+    render(
+      <>
+        <Input aria-label="Email" aria-invalid />
+        <Textarea aria-label="Message" aria-invalid="true" />
+      </>,
+    );
+    for (const name of ['Email', 'Message']) {
+      const field = screen.getByRole('textbox', { name });
+      expect(field).toHaveClass('border-destructive');
+      expect(field.className).toContain('focus-visible:ring-destructive/15');
+    }
   });
 
   it('an error outranks valid: no teal, no check mark', () => {

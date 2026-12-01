@@ -735,14 +735,15 @@ describe('the checkout dialog', () => {
   day, on the owner's request.)
 */
 describe('choices and terms', () => {
-  it('states what anonymous means once it is chosen', () => {
+  // A single row, ticked or not (owner, 2026-12-02: "the text of mine checkbox
+  // should same in single row and minimal"); the line explaining it was removed.
+  it('keeps "Give anonymously" to one row, with nothing under it when chosen', () => {
     render(<DonationCheckout open onOpenChange={onOpenChange} selection={SELECTION} />);
     const anonymous = screen.getByRole('checkbox', { name: 'Give anonymously' });
-    expect(anonymous).not.toHaveAccessibleDescription();
     fireEvent.click(anonymous);
-    expect(anonymous).toHaveAccessibleDescription(
-      'Your name won’t appear publicly. Your receipt still shows it.',
-    );
+    expect(anonymous).toBeChecked();
+    expect(anonymous).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(/won’t appear publicly/)).toBeNull();
   });
 
   it('offers no newsletter sign-up (removed on the owner’s request)', () => {

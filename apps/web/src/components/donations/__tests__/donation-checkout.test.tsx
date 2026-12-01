@@ -99,15 +99,23 @@ describe('DonationCheckout', () => {
     // No eligibility badge: whether a gift qualifies is not this page's to promise.
     expect(screen.queryByText(/80G Eligible/i)).not.toBeInTheDocument();
     // Relief comes through Form 10BE, after the annual filing — never from
-    // this receipt (the 80G option's own line says so; the longer notes were
-    // removed on the owner's request, 2026-11-27). Said the moment the box is
-    // ticked: the options are plain rows at rest.
+    // this receipt. The options are single rows, ticked or not (owner,
+    // 2026-12-02: "single row and minimal"); the 10BD/10BE line now sits with
+    // the PAN fields that ticking opens.
     const claim = screen.getByRole('checkbox', { name: 'Claim 80G tax relief' });
+    expect(
+      screen.queryByText('We report your PAN in our Form 10BD filing; you then receive Form 10BE.'),
+    ).toBeNull();
     fireEvent.click(claim);
-    expect(claim).toHaveAccessibleDescription(
-      'We report your PAN in our Form 10BD filing; you then receive Form 10BE.',
-    );
+    expect(
+      screen.getByText('We report your PAN in our Form 10BD filing; you then receive Form 10BE.'),
+    ).toBeInTheDocument();
+    expect(claim).not.toHaveAccessibleDescription();
     expect(screen.queryByText(/certificate/i)).not.toBeInTheDocument();
+
+    // "Give anonymously" is a row on its own, with nothing under it when ticked.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Give anonymously' }));
+    expect(screen.queryByText(/won’t appear publicly/)).toBeNull();
 
     expect(screen.getAllByText('Clean Water for Rural Communities').length).toBeGreaterThan(0);
     expect(screen.getAllByText('₹4,500').length).toBeGreaterThan(0);
@@ -123,8 +131,51 @@ describe('DonationCheckout', () => {
 
     expect(summary).toHaveTextContent('Water filter × 2₹2,000');
     expect(summary).toHaveTextContent('Hand pump repair × 1₹1,000');
-    expect(summary).toHaveTextContent('Amount of your choice₹1,500');
-    expect(summary).toHaveTextContent('TotalOne-time donation₹4,500');
+    // The owner's reference (2026-12-02): "Donation amount" and "Total payable".
+    expect(summary).toHaveTextContent('Donation amount₹1,500');
+    expect(summary).toHaveTextContent('Total payable₹4,500');
+    expect(summary).toHaveTextContent('Donation summary₹4,500');
+    // Adapted, not copied: no fee line and no "verified" claim.
+    expect(summary).not.toHaveTextContent(/platform support|verified/i);
+  });
+
+  /*
+    "Compact summary" (owner, 2026-12-02: "does not look good and modern?").
+  */
+  it('keeps the summary compact: a small photo, the summary, the total and a row of pills', () => {
+    render(<DonationCheckout open onOpenChange={() => undefined} selection={MOCK_SELECTION} />);
+    const summary = screen.getByRole('complementary', { name: 'Your donation' });
+
+    // No 8:5 photograph cover across the summary.
+    expect(summary.querySelector('.aspect-\\[8\\/5\\]')).toBeNull();
+    // The reassurances, each with an icon (owner, 2026-12-02): secure payment
+    // and email receipt, 80G only when offered.
+    const why = screen.getByRole('list', { name: 'Why give here' });
+    const items = Array.from(why.querySelectorAll('li')).map((li) => li.textContent);
+    expect(items.slice(0, 2)).toEqual(['Secure payment', 'Email receipt']);
+    expect(why.querySelectorAll('li svg')).toHaveLength(items.length);
+    // One line of pills, as in the owner's reference.
+    expect(why.className).toMatch(/flex/);
+    expect(screen.queryByText('Secure payments')).toBeNull();
+  });
+
+  it('says only "Secured by Razorpay" under Pay', () => {
+    render(<DonationCheckout open onOpenChange={() => undefined} selection={MOCK_SELECTION} />);
+    expect(screen.getByText('Secured by Razorpay')).toBeInTheDocument();
+    // Removed by the owner, 2026-12-02: "We never see your card details. remove this".
+    expect(screen.queryByText(/card details/i)).toBeNull();
+  });
+
+  it('says why the details are asked for once, under the title, and not under each field', () => {
+    render(<DonationCheckout open onOpenChange={() => undefined} selection={MOCK_SELECTION} />);
+
+    expect(screen.getByText('We’ll email your receipt. No account needed.')).toBeInTheDocument();
+    expect(screen.queryByText('Your receipt goes here.')).toBeNull();
+    expect(screen.queryByText(/To find your giving history/)).toBeNull();
+    for (const id of ['email', 'phone']) {
+      const described = document.getElementById(id)?.getAttribute('aria-describedby') ?? '';
+      expect(described).not.toContain(`${id}-hint`);
+    }
   });
 
   it('offers no refund terms: there is no published refund policy yet', () => {

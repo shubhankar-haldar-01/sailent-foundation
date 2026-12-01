@@ -188,6 +188,13 @@
   /* Control borders (inputs, chips): 4.8:1 on white, above the 3:1 that
      WCAG 1.4.11 asks of a control's boundary. */
   --input: var(--neutral-500);
+  /*
+    A checkbox's outline (owner, 2026-12-02, with a reference: a light, thin
+    box). The lightest grey that still clears the 3:1 a control's boundary
+    needs (WCAG 1.4.11): 3.5:1 on white, 3.2:1 on the sunken grey, 5.2:1 on the
+    dark surface — so one value serves both themes.
+  */
+  --control-border-soft: oklch(0.63 0.02 286);
 
   /**
    * PRIMARY IS THE BRAND VIOLET (owner, 2026-12-01; green before, from 2026-11-21).
@@ -475,6 +482,7 @@
   --color-border-strong: var(--border-strong);
   --color-border-card: var(--border-card);
   --color-input: var(--input);
+  --color-control-border-soft: var(--control-border-soft);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
