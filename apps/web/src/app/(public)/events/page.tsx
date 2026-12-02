@@ -112,10 +112,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
 
       <section aria-labelledby="upcoming-events-title" className="pt-10 md:pt-12 lg:pt-14">
         <PageShell>
-          <h2 id="upcoming-events-title" className="font-display text-foreground text-h1 font-bold">
+          <h2
+            id="upcoming-events-title"
+            className="font-display text-foreground text-section font-semibold"
+          >
             Upcoming events
           </h2>
-          <p className="text-muted-foreground mt-2 text-[0.9375rem] sm:text-base">
+          <p className="text-muted-foreground text-body mt-2">
             Explore our upcoming events and find the ones that interest you.
           </p>
 
@@ -275,11 +278,11 @@ function NoMatches({ clearHref }: { clearHref: string }) {
       <span className="bg-accent text-primary grid size-12 place-items-center rounded-full">
         <SearchX className="size-6" aria-hidden="true" />
       </span>
-      <p className="font-display text-h4 mt-4 font-bold">No events match your search</p>
+      <p className="font-display text-h4 mt-4 font-semibold">No events match your search</p>
       <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
         Try another word or another date, or clear the filters to see every upcoming event.
       </p>
-      <Button asChild variant="secondary" className="mt-5 font-bold">
+      <Button asChild variant="secondary" className="mt-5 font-semibold">
         <Link href={clearHref} scroll={false}>
           View all upcoming events
         </Link>
@@ -299,11 +302,11 @@ function LoadError({ retryHref }: { retryHref: string }) {
       className="border-destructive/25 bg-destructive-subtle mt-6 flex flex-col items-center rounded-2xl border px-6 py-14 text-center"
     >
       <AlertCircle className="text-destructive size-8" aria-hidden="true" />
-      <p className="font-display text-h4 mt-3 font-bold">Unable to load events</p>
+      <p className="font-display text-h4 mt-3 font-semibold">Unable to load events</p>
       <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
         We couldn&apos;t load the events right now. Please try again.
       </p>
-      <Button asChild variant="secondary" className="mt-5 font-bold">
+      <Button asChild variant="secondary" className="mt-5 font-semibold">
         <a href={retryHref}>Try again</a>
       </Button>
     </div>
@@ -336,7 +339,7 @@ async function PastEvents({ query }: { query: EventsQuery }) {
           <div>
             <h2
               id="past-events-title"
-              className="font-display text-foreground text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
+              className="font-display text-foreground text-section font-semibold"
             >
               Past events
             </h2>

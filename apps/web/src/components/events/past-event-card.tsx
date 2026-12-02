@@ -39,7 +39,7 @@ export function PastEventCard({ event, className }: { event: SailentEvent; class
       />
 
       <div className="min-w-0 py-1">
-        <h3 className="font-display text-foreground text-[0.9375rem] font-bold leading-snug">
+        <h3 className="font-display text-foreground text-body font-semibold leading-snug">
           <Link
             href={href}
             className="hover:text-primary-ink focus-visible:outline-ring line-clamp-2 rounded-sm transition-colors after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -48,7 +48,7 @@ export function PastEventCard({ event, className }: { event: SailentEvent; class
           </Link>
         </h3>
 
-        <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem]">
+        <p className="text-muted-foreground text-caption mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
           <time dateTime={event.startsAt}>{dayLabel(event.startsAt)}</time>
           {event.lifecycle === 'cancelled' ? (
@@ -58,7 +58,7 @@ export function PastEventCard({ event, className }: { event: SailentEvent; class
 
         <Link
           href={href}
-          className="text-primary-ink group/past focus-visible:outline-ring relative z-20 mt-2 inline-flex items-center gap-1 rounded-sm text-[0.8125rem] font-semibold hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="text-primary-ink group/past focus-visible:outline-ring text-caption relative z-20 mt-2 inline-flex items-center gap-1 rounded-sm font-semibold hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           View details
           <span className="sr-only"> of {event.title}</span>

@@ -71,7 +71,7 @@ const AREAS = [
 export function FocusAreasStrip({ limit = 4 }: { limit?: number }) {
   return (
     <section aria-labelledby="focus-heading" className="mt-14">
-      <h2 id="focus-heading" className="text-h1 font-bold">
+      <h2 id="focus-heading" className="font-display text-section font-semibold">
         Key Focus Areas
       </h2>
 

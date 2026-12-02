@@ -102,7 +102,7 @@ export function CampaignSearchBar({ query }: { query: ListingQuery }) {
           type="submit"
           aria-busy={pending || undefined}
           className={cn(
-            'bg-primary text-body-sm text-primary-foreground absolute right-1.5 inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold sm:px-7',
+            'bg-primary text-body-sm text-primary-foreground absolute right-1.5 inline-flex h-11 items-center gap-2 rounded-full px-5 font-semibold sm:px-7',
             // Dark mode only: the mint lightens there, so the label goes navy.
             '',
             'hover:bg-primary duration-(--duration-base) ease-(--ease-out-soft) transition-[translate,scale,box-shadow,background-color]',

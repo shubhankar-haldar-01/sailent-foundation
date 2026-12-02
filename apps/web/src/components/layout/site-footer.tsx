@@ -72,7 +72,7 @@ export async function SiteFooter() {
                       {Icon ? (
                         <Icon className="size-4" aria-hidden="true" />
                       ) : (
-                        <span aria-hidden="true" className="text-caption font-bold">
+                        <span aria-hidden="true" className="text-caption font-semibold">
                           {link.label.slice(0, 1)}
                         </span>
                       )}
@@ -89,7 +89,7 @@ export async function SiteFooter() {
               const id = `footer-${group.label.replace(/\s+/g, '-').toLowerCase()}`;
               return (
                 <nav key={group.label} aria-labelledby={id}>
-                  <h2 id={id} className="text-foreground mb-3 text-sm font-semibold">
+                  <h2 id={id} className="text-foreground mb-3 font-sans text-sm font-semibold">
                     {group.label}
                   </h2>
                   <ul className="space-y-1.5 text-sm">
@@ -112,7 +112,10 @@ export async function SiteFooter() {
           {/* Column 5: Contact us + Script Accent */}
           <div className="lg:col-span-4">
             <div>
-              <h2 id="footer-contact" className="text-foreground mb-3 text-sm font-semibold">
+              <h2
+                id="footer-contact"
+                className="text-foreground mb-3 font-sans text-sm font-semibold"
+              >
                 Contact us
               </h2>
               <address

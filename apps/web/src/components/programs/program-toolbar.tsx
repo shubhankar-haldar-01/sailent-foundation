@@ -29,7 +29,7 @@ export function ProgramToolbar({
       {/* What is on screen, in words — announced when a control changes it. */}
       <p
         role="status"
-        className="text-muted-foreground ml-auto whitespace-nowrap pr-1 text-[0.9375rem] lg:pr-2"
+        className="text-muted-foreground text-body-sm ml-auto whitespace-nowrap pr-1 lg:pr-2"
       >
         <span data-numeric="">{total}</span> {total === 1 ? 'program' : 'programs'}
         <span className="sr-only">{detail(view, query)}</span>

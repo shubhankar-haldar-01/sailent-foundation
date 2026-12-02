@@ -31,12 +31,12 @@ export function DashboardHero({ firstName }: { firstName: string | null }) {
 
       <div className="relative max-w-[32rem] xl:max-w-[37rem]">
         {/* Top tag matching competitor reference */}
-        <p className="text-primary text-[0.6875rem] font-bold uppercase tracking-wider">
+        <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
           MY ACCOUNT
         </p>
 
         <h1 id="dashboard-greeting" className="text-foreground mt-1">
-          <span className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[2.25rem]">
+          <span className="font-display text-h1 font-semibold">
             Dashboard, {firstName ?? 'friend'}
           </span>
         </h1>

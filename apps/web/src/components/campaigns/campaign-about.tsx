@@ -76,7 +76,7 @@ export function CampaignAbout({ campaign }: { campaign: Campaign }) {
 
   return (
     <section id="campaign-about" aria-labelledby="about-heading" className="mt-12 scroll-mt-32">
-      <SectionHeading id="about-heading" size="md" title="About this campaign" />
+      <SectionHeading id="about-heading" title="About this campaign" />
 
       {/* The video, when there is one, is the gallery's first slide; the
           photographs follow it. */}

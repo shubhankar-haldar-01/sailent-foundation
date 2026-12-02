@@ -82,7 +82,7 @@ function PassQrCode({ value, className }: { value: string; className?: string })
           {rects}
         </svg>
       </div>
-      <span className="text-muted-foreground print:text-foreground mt-1 text-[8px] font-bold uppercase tracking-wider">
+      <span className="text-muted-foreground print:text-foreground mt-1 text-[8px] font-semibold uppercase tracking-wider">
         Scan at Entrance
       </span>
     </div>
@@ -102,10 +102,10 @@ function OfficialSeal({ className }: { className?: string }) {
     >
       <div className="border-primary/90 flex size-full flex-col items-center justify-center rounded-full border text-center">
         <CheckCircle2 className="text-primary size-4 stroke-[2.5]" />
-        <span className="text-primary mt-0.5 text-[7.5px] font-black uppercase tracking-wider">
+        <span className="text-primary mt-0.5 text-[7.5px] font-semibold uppercase tracking-wider">
           VERIFIED
         </span>
-        <span className="text-foreground text-[6px] font-bold uppercase tracking-tight">
+        <span className="text-foreground text-[6px] font-semibold uppercase tracking-tight">
           SAILENT PASS
         </span>
       </div>
@@ -219,14 +219,14 @@ export function EventEntryPass({
       {/* Multi-Pass Selector Tabs (if more than 1 pass booked) */}
       {totalPasses > 1 ? (
         <div className="border-primary/80 bg-accent/50 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 print:hidden">
-          <span className="text-foreground text-xs font-bold">Viewing Pass:</span>
+          <span className="text-foreground text-xs font-semibold">Viewing Pass:</span>
           {attendeeList.map((att, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => setActivePassIndex(idx)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all',
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all',
                 activePassIndex === idx
                   ? 'shadow-xs bg-primary text-primary-foreground'
                   : 'border-border bg-surface text-foreground hover:bg-background border',
@@ -264,7 +264,7 @@ export function EventEntryPass({
               className="h-8 w-auto object-contain sm:h-9"
             />
             <div className="border-border-strong hidden border-l pl-3 sm:block print:block">
-              <p className="text-foreground text-[10px] font-bold uppercase tracking-wider">
+              <p className="text-foreground text-[10px] font-semibold uppercase tracking-wider">
                 Sailent Foundation
               </p>
               <p className="text-muted-foreground text-[9px] font-semibold">
@@ -274,11 +274,11 @@ export function EventEntryPass({
           </div>
 
           <div className="flex flex-col items-end">
-            <span className="bg-success-subtle text-success ring-success/30 print:bg-surface print:ring-success inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1">
+            <span className="bg-success-subtle text-success ring-success/30 print:bg-surface print:ring-success inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1">
               <CheckCircle2 className="text-success size-3.5" />
               <span>CONFIRMED ADMISSION</span>
             </span>
-            <span className="text-muted-foreground mt-1 text-[10px] font-bold uppercase tracking-wider">
+            <span className="text-muted-foreground mt-1 text-[10px] font-semibold uppercase tracking-wider">
               Official Event Entry Pass
             </span>
           </div>
@@ -303,13 +303,13 @@ export function EventEntryPass({
                 <Sparkles className="text-primary size-3.5" />
                 <span>Unique Pass ID / Entry Code</span>
               </div>
-              <p className="text-primary mt-0.5 font-mono text-xl font-black tracking-widest sm:text-2xl print:text-black">
+              <p className="text-primary mt-0.5 font-mono text-xl font-semibold tracking-widest sm:text-2xl print:text-black">
                 {currentPassNumber}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="bg-surface/90 text-foreground ring-primary/30 print:ring-border-strong inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold ring-1 sm:text-xs">
+              <span className="bg-surface/90 text-foreground ring-primary/30 print:ring-border-strong inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 sm:text-xs">
                 {totalPasses > 1
                   ? `Pass ${activePass.seatIndex} of ${totalPasses}`
                   : '1 Seat Reserved'}
@@ -341,16 +341,16 @@ export function EventEntryPass({
           <div className="space-y-4 lg:col-span-8 print:col-span-8">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-caption text-primary font-bold uppercase tracking-wider">
+                <span className="text-caption text-primary font-semibold uppercase tracking-wider">
                   Event Title
                 </span>
                 {functionName ? (
-                  <span className="bg-accent/80 text-primary inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="bg-accent/80 text-primary inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
                     Activity: {functionName}
                   </span>
                 ) : null}
               </div>
-              <h2 className="font-display text-foreground mt-0.5 text-lg font-bold sm:text-xl print:text-lg">
+              <h2 className="font-display text-foreground mt-0.5 text-lg font-semibold sm:text-xl print:text-lg">
                 {eventTitle}
               </h2>
             </div>
@@ -362,7 +362,7 @@ export function EventEntryPass({
                   <Calendar className="text-primary size-3.5" />
                   <span>Date &amp; Schedule</span>
                 </div>
-                <p className="text-foreground mt-1 font-bold">{formattedDate}</p>
+                <p className="text-foreground mt-1 font-semibold">{formattedDate}</p>
                 <p className="text-muted-foreground flex items-center gap-1 text-xs">
                   <Clock className="text-muted-foreground size-3" />
                   <span>{timeRange} (IST)</span>
@@ -375,7 +375,7 @@ export function EventEntryPass({
                   <MapPin className="text-primary size-3.5" />
                   <span>Venue &amp; Location</span>
                 </div>
-                <p className="text-foreground mt-1 font-bold">
+                <p className="text-foreground mt-1 font-semibold">
                   {venueName || city || 'Venue to be confirmed'}
                 </p>
                 <p className="text-muted-foreground text-xs">
@@ -389,7 +389,7 @@ export function EventEntryPass({
                   <User className="text-primary size-3.5" />
                   <span>Registered Attendee</span>
                 </div>
-                <p className="text-foreground mt-1 font-bold">{activePass.fullName}</p>
+                <p className="text-foreground mt-1 font-semibold">{activePass.fullName}</p>
                 <p className="text-muted-foreground text-xs">
                   {functionName
                     ? `${functionName} • Seat ${activePass.seatIndex} of ${totalPasses}`
@@ -403,7 +403,7 @@ export function EventEntryPass({
                   <ShieldCheck className="text-success size-3.5" />
                   <span>Admission Fee</span>
                 </div>
-                <p className="text-foreground mt-1 font-bold">
+                <p className="text-foreground mt-1 font-semibold">
                   {isPaid && feeAmount ? `Paid ₹${Math.round(feeAmount / 100)}` : 'Free Entry Pass'}
                 </p>
                 <p className="text-success text-xs font-semibold">
@@ -414,14 +414,23 @@ export function EventEntryPass({
           </div>
 
           {/* Right Column (4 cols): Security Verification Box (QR + Seal + Pass ID) */}
-          <div className="border-border bg-background/60 print:border-border-strong print:bg-surface flex flex-col justify-between rounded-xl border p-4 text-center lg:col-span-4 print:col-span-4 print:p-2.5">
-            {/* Upper Tier: QR Code on left & Official Seal + Valid Badge on right */}
-            <div className="flex items-center justify-around gap-2">
+          <div className="@container border-border bg-background/60 print:border-border-strong print:bg-surface flex flex-col justify-between rounded-xl border p-4 text-center lg:col-span-4 print:col-span-4 print:p-2.5">
+            {/*
+              Upper tier. The QR (~106px) and the seal (80px) need about 200px
+              side by side; beside the details on a laptop this box is narrower,
+              and the seal ran off its right edge (owner, 2026-12-02: "fix this
+              alignment"). So it follows its own width: narrow, the QR on top
+              and the seal beside "Valid entry" under it; from 12rem (194px is
+              needed: 106 + 8 + 80), the QR on the left and the seal over the
+              badge on the right, as before — a phone at full width, and print,
+              where this box is about 197px wide.
+            */}
+            <div className="@min-[12rem]:flex-row @min-[12rem]:justify-around @min-[12rem]:gap-2 flex flex-col items-center gap-3">
               <PassQrCode value={currentPassNumber} />
-              <div className="flex flex-col items-center gap-2">
+              <div className="@min-[12rem]:flex-col flex items-center gap-2">
                 <OfficialSeal />
-                <span className="border-success/30 bg-success-subtle text-success print:border-success/30 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[8px] font-bold">
-                  <Check className="size-2.5 stroke-[3]" />
+                <span className="border-success/30 bg-success-subtle text-success print:border-success/30 inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[8px] font-semibold">
+                  <Check className="size-2.5 shrink-0 stroke-[3]" />
                   VALID ENTRY
                 </span>
               </div>
@@ -432,10 +441,10 @@ export function EventEntryPass({
 
             {/* Lower Tier: the pass ID, typed in at the gate if the QR cannot be read */}
             <div className="flex flex-col items-center">
-              <span className="text-foreground font-mono text-xs font-bold tracking-[0.25em] sm:text-sm print:text-black">
+              <span className="text-foreground font-mono text-xs font-semibold tracking-[0.25em] sm:text-sm print:text-black">
                 {currentPassNumber}
               </span>
-              <span className="text-muted-foreground print:text-muted-foreground mt-1 text-[7.5px] font-bold uppercase tracking-wider">
+              <span className="text-muted-foreground print:text-muted-foreground mt-1 text-[7.5px] font-semibold uppercase tracking-wider">
                 Pass ID • Non-Transferable
               </span>
             </div>
@@ -444,34 +453,34 @@ export function EventEntryPass({
 
         {/* Mandatory Check-in Guidelines & Industry-Standard Entry Rules */}
         <div className="border-border/90 bg-background/60 print:border-border-strong print:bg-surface border-t p-4 sm:p-5 print:p-3">
-          <div className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+          <div className="text-foreground flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">
             <AlertCircle className="text-primary size-3.5" />
             <span>Important Check-in Guidelines &amp; Entry Terms</span>
           </div>
           <ol className="text-muted-foreground mt-2 grid grid-cols-1 gap-1.5 text-[11px] leading-relaxed sm:grid-cols-2 print:grid-cols-2 print:text-[10px]">
             <li className="flex items-start gap-1.5">
-              <span className="text-foreground font-bold">1.</span>
+              <span className="text-foreground font-semibold">1.</span>
               <span>
                 <strong>Photo ID Required:</strong> Please carry a valid Govt. photo ID matching the
                 attendee name.
               </span>
             </li>
             <li className="flex items-start gap-1.5">
-              <span className="text-foreground font-bold">2.</span>
+              <span className="text-foreground font-semibold">2.</span>
               <span>
                 <strong>Non-Transferable:</strong> Admits exactly 1 person and cannot be exchanged,
                 transferred, or resold.
               </span>
             </li>
             <li className="flex items-start gap-1.5">
-              <span className="text-foreground font-bold">3.</span>
+              <span className="text-foreground font-semibold">3.</span>
               <span>
                 <strong>Check-in Desk:</strong> Present this physical printout or display the
                 digital pass on your phone at entry.
               </span>
             </li>
             <li className="flex items-start gap-1.5">
-              <span className="text-foreground font-bold">4.</span>
+              <span className="text-foreground font-semibold">4.</span>
               <span>
                 <strong>Reporting Time:</strong> Gates open 30 minutes prior to start. Right of
                 admission is reserved by Sailent Foundation.

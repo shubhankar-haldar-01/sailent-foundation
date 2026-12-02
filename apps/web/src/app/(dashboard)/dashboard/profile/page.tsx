@@ -23,10 +23,10 @@ export default async function ProfilePage() {
     <div className="space-y-4 lg:space-y-6">
       {/* Header: shown from `lg`; below it, read out but not drawn — the page's h1 must not disappear on a phone. */}
       <div className="relative overflow-hidden pb-2 pt-1 max-lg:sr-only">
-        <p className="text-primary text-[0.6875rem] font-bold uppercase tracking-wider">
+        <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
           MY ACCOUNT
         </p>
-        <h1 className="font-display text-foreground mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-foreground mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
           Your profile
         </h1>
         <p className="text-body text-muted-foreground mt-1">
@@ -44,7 +44,7 @@ export default async function ProfilePage() {
       <section aria-labelledby="record-heading" className="card-standard rounded-2xl p-6">
         <h2
           id="record-heading"
-          className="font-display text-foreground text-lg font-bold sm:text-xl"
+          className="font-display text-foreground text-lg font-semibold sm:text-xl"
         >
           Your record
         </h2>
@@ -102,7 +102,7 @@ export default async function ProfilePage() {
                 </p>
               </div>
             </div>
-            <span className="font-display text-body-sm text-foreground font-bold tabular-nums">
+            <span className="font-display text-body-sm text-foreground font-semibold tabular-nums">
               {formatCurrency(profile.totalDonated)}
             </span>
           </div>

@@ -10,9 +10,9 @@ import { cn } from '@sailent/ui';
  *
  * ONE HEADER FOR EVERY SECTION, so a page's sections share a rhythm: the same
  * weight, the same space under the title, the same place for "View all". The
- * heading is semibold with the base layer's negative tracking, the eyebrow a
- * small brand-coloured label, and the lead is set at body size, readable
- * rather than a grey footnote. No decorative rules or highlighted words.
+ * heading is `text-section` at semibold, one size on every page (owner,
+ * 2026-12-02), the eyebrow a small brand-coloured label, and the lead is set
+ * at body size, readable rather than a grey footnote. No decorative rules or highlighted words.
  *
  * The eyebrow is presentational — it repeats the section's subject in smaller
  * type — so it is NOT a heading element. Nesting an `h3` above an `h2` to get
@@ -28,7 +28,6 @@ export function SectionHeading({
   action,
   className,
   as: Heading = 'h2',
-  size = 'lg',
   align = 'left',
 }: {
   /** For `aria-labelledby` on the section this heads. */
@@ -41,8 +40,6 @@ export function SectionHeading({
   action?: React.ReactNode;
   className?: string;
   as?: 'h1' | 'h2' | 'h3';
-  /** `lg` for a homepage band, `md` for a section inside a page. */
-  size?: 'lg' | 'md';
   align?: 'left' | 'center';
 }) {
   return (
@@ -62,22 +59,14 @@ export function SectionHeading({
         <Heading
           id={id}
           className={cn(
-            'font-display text-balance font-semibold',
-            size === 'lg' ? 'text-h1' : 'text-h2 leading-tight',
+            'font-display text-section text-balance font-semibold',
             eyebrow ? 'mt-2' : null,
           )}
         >
           {title}
         </Heading>
         {lead ? (
-          <p
-            className={cn(
-              'text-body text-muted-foreground leading-relaxed',
-              size === 'lg' ? 'mt-3' : 'mt-1.5',
-            )}
-          >
-            {lead}
-          </p>
+          <p className="text-body text-muted-foreground mt-1.5 leading-relaxed">{lead}</p>
         ) : null}
       </div>
 

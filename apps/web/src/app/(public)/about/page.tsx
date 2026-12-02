@@ -226,14 +226,14 @@ export default async function AboutPage() {
         <PageShell>
           <div className="mx-auto max-w-2xl text-center">
             <div className="flex items-center justify-center gap-2.5">
-              <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+              <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 WHERE WE FOCUS
               </span>
             </div>
 
             <h2
               id="focus-areas-heading"
-              className="font-display text-foreground mt-2.5 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[38px] lg:leading-[1.15]"
+              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
             >
               Creating change, together
             </h2>
@@ -259,11 +259,11 @@ export default async function AboutPage() {
                   <area.icon className={cn('size-5', area.iconColor)} strokeWidth={1.8} />
                 </div>
 
-                <h3 className="font-display text-foreground text-base font-bold sm:text-lg">
+                <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
                   {area.title}
                 </h3>
 
-                <p className="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-[13.5px]">
+                <p className="text-muted-foreground text-body-sm mt-1 leading-relaxed">
                   {area.body}
                 </p>
               </div>
@@ -314,19 +314,19 @@ export default async function AboutPage() {
           {/* Story content */}
           <div className="flex flex-col justify-center">
             <div className="flex items-center gap-3">
-              <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+              <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 OUR STORY
               </span>
             </div>
 
             <h2
               id="story-heading"
-              className="font-display text-foreground mt-3 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[44px] lg:leading-[1.15]"
+              className="font-display text-foreground text-section mt-3 text-balance font-semibold"
             >
               How this <span className="text-primary">started</span>
             </h2>
 
-            <div className="text-muted-foreground mt-5 space-y-4 text-[15px] leading-relaxed sm:text-base sm:leading-[1.68]">
+            <div className="text-muted-foreground text-body mt-5 space-y-4 leading-relaxed">
               <p>
                 The organization began with a simple question — why do children in these communities
                 leave school, even when a school is nearby?
@@ -387,14 +387,14 @@ export default async function AboutPage() {
         <PageShell>
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
-              <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+              <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 OUR APPROACH
               </span>
             </div>
 
             <h2
               id="approach-heading"
-              className="font-display text-foreground mt-2.5 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[38px] lg:leading-[1.15]"
+              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
             >
               How we <span className="text-primary">work</span>
             </h2>
@@ -421,11 +421,11 @@ export default async function AboutPage() {
                   <item.icon className={cn('size-5', item.iconColor)} strokeWidth={1.8} />
                 </div>
 
-                <h3 className="font-display text-foreground text-base font-bold sm:text-lg">
+                <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
                   {item.title}
                 </h3>
 
-                <p className="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-[13.5px]">
+                <p className="text-muted-foreground text-body-sm mt-1 leading-relaxed">
                   {item.body}
                 </p>
               </div>
@@ -443,14 +443,14 @@ export default async function AboutPage() {
           {/* Left Column: Copy, Stats & CTA */}
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+              <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 WHERE WE WORK
               </span>
             </div>
 
             <h2
               id="presence-heading"
-              className="font-display text-foreground mt-2.5 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[38px] lg:leading-[1.15]"
+              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
             >
               Our <span className="text-primary">presence</span>
             </h2>
@@ -480,7 +480,7 @@ export default async function AboutPage() {
               <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10">
                 <MapPin className="size-4.5 text-primary" strokeWidth={2} />
               </div>
-              <p className="text-muted-foreground text-[11px] font-medium leading-snug sm:text-xs">
+              <p className="text-muted-foreground text-caption font-medium leading-snug">
                 Working across
                 <br />
                 multiple regions
@@ -503,14 +503,14 @@ export default async function AboutPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <div className="flex items-center gap-3">
-                  <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+                  <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                     OUR TEAM
                   </span>
                 </div>
 
                 <h2
                   id="team-heading"
-                  className="font-display text-foreground mt-2.5 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[38px] lg:leading-[1.15]"
+                  className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
                 >
                   Who runs <span className="text-primary">it</span>
                 </h2>
@@ -559,22 +559,20 @@ export default async function AboutPage() {
                   </div>
 
                   <div className="sm:p-4.5 flex flex-1 flex-col p-4">
-                    <h3 className="font-display text-foreground text-base font-bold sm:text-lg">
+                    <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
                       {member.name}
                     </h3>
 
-                    <p className="text-primary mt-0.5 text-xs font-semibold sm:text-[13.5px]">
+                    <p className="text-primary text-body-sm mt-0.5 font-semibold">
                       {member.designation}
                     </p>
 
                     {member.department ? (
-                      <p className="text-muted-foreground text-[11px] sm:text-xs">
-                        {member.department}
-                      </p>
+                      <p className="text-muted-foreground text-caption">{member.department}</p>
                     ) : null}
 
                     {member.bio ? (
-                      <p className="text-muted-foreground mt-2 line-clamp-2 text-xs leading-relaxed sm:text-[13px]">
+                      <p className="text-muted-foreground text-body-sm mt-2 line-clamp-2 leading-relaxed">
                         {member.bio}
                       </p>
                     ) : null}
@@ -595,14 +593,14 @@ export default async function AboutPage() {
           {/* Left Column: Heading, description & CTAs */}
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3">
-              <span className="text-primary text-xs font-bold uppercase tracking-[0.2em] sm:text-sm">
+              <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 TRUST &amp; TRANSPARENCY
               </span>
             </div>
 
             <h2
               id="verify-heading"
-              className="font-display text-foreground mt-2.5 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[38px] lg:leading-[1.15]"
+              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
             >
               Check us before you <span className="text-primary">give</span>
             </h2>
@@ -655,7 +653,7 @@ export default async function AboutPage() {
 
               <div className="border-warning/60 bg-muted mt-3.5 flex items-center gap-2.5 rounded-xl border px-3 py-2 sm:mt-4 sm:px-3.5 sm:py-2.5">
                 <Info className="sm:size-4.5 text-primary size-4 shrink-0" aria-hidden="true" />
-                <p className="text-foreground text-[11px] font-medium sm:text-xs">
+                <p className="text-foreground text-caption font-medium">
                   {organisation.isDemo ? (
                     <>
                       Details shown here are for demonstration: each is a dummy value marked{' '}
@@ -706,8 +704,8 @@ function Statement({ icon, tone, title, body }: Item) {
     <div className="border-border/70 bg-surface rounded-2xl border p-6 shadow-sm max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:items-center max-sm:gap-x-4 max-sm:gap-y-3 sm:flex sm:items-start sm:gap-6 md:p-8">
       <IconDisc icon={icon} tone={tone} size="lg" />
       <div className="max-sm:contents">
-        <h3 className="font-display text-h3 font-bold max-sm:text-[1.375rem]">{title}</h3>
-        <p className="text-body-sm text-muted-foreground mt-2 leading-relaxed max-sm:col-span-2 max-sm:mt-0 max-sm:text-[0.9375rem]">
+        <h3 className="font-display text-h3 max-sm:text-h4 font-semibold">{title}</h3>
+        <p className="text-body-sm text-muted-foreground max-sm:text-body mt-2 leading-relaxed max-sm:col-span-2 max-sm:mt-0">
           {body}
         </p>
       </div>

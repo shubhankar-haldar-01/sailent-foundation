@@ -90,7 +90,7 @@ export function CampaignProductCard({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col py-1">
-        <h3 className="text-body-lg font-bold leading-snug">{product.name}</h3>
+        <h3 className="text-body-lg font-semibold leading-snug">{product.name}</h3>
 
         {target && target > 0 ? (
           <>
@@ -130,10 +130,10 @@ export function CampaignProductCard({
 
         <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3">
           <div>
-            <p className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               Price
             </p>
-            <p data-numeric="" className="text-h4 font-bold tabular-nums leading-tight">
+            <p data-numeric="" className="text-h4 font-semibold tabular-nums leading-tight">
               {formatCurrency(product.unitAmount)}
             </p>
           </div>

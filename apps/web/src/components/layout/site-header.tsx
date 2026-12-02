@@ -191,7 +191,7 @@ export function SiteHeader({
                         href={entry.href}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'whitespace-nowrap rounded-md px-1.5 py-2 text-[0.8125rem] font-medium transition-colors xl:px-3 xl:text-[0.875rem]',
+                          'text-caption xl:text-body-sm whitespace-nowrap rounded-md px-1.5 py-2 font-medium transition-colors xl:px-3',
                           'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
                           active
                             ? 'text-primary decoration-primary font-semibold underline decoration-2 underline-offset-[0.6rem]'
@@ -223,7 +223,7 @@ export function SiteHeader({
                       aria-controls={menuId}
                       onClick={() => setOpenMenu(expanded ? null : entry.label)}
                       className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-[0.8125rem] font-medium transition-colors xl:px-3 xl:text-[0.875rem]',
+                        'text-caption xl:text-body-sm inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 font-medium transition-colors xl:px-3',
                         'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
                         active
                           ? 'text-primary decoration-primary font-semibold underline decoration-2 underline-offset-[0.6rem]'

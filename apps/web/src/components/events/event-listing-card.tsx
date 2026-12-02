@@ -65,11 +65,11 @@ export function EventListingCard({
         >
           <span
             data-numeric=""
-            className="font-display text-primary text-[1.375rem] font-extrabold tabular-nums leading-none"
+            className="font-display text-primary text-[1.375rem] font-semibold tabular-nums leading-none"
           >
             {badge.day}
           </span>
-          <span className="text-foreground mt-0.5 text-[0.625rem] font-bold uppercase leading-none tracking-wide">
+          <span className="text-foreground mt-0.5 text-[0.625rem] font-semibold uppercase leading-none tracking-wide">
             {badge.month}
           </span>
           <span
@@ -81,11 +81,11 @@ export function EventListingCard({
         </p>
 
         {event.isPaid && event.feeAmount ? (
-          <span className="bg-surface/95 backdrop-blur-xs text-success ring-success/20 absolute right-2.5 top-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-[0.6875rem] font-bold shadow-md ring-1">
+          <span className="bg-surface/95 backdrop-blur-xs text-success ring-success/20 absolute right-2.5 top-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium shadow-md ring-1">
             ₹{Math.round(event.feeAmount / 100)}
           </span>
         ) : (
-          <span className="bg-surface/95 backdrop-blur-xs text-foreground ring-input/10 absolute right-2.5 top-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-[0.6875rem] font-bold shadow-md ring-1">
+          <span className="bg-surface/95 backdrop-blur-xs text-foreground ring-input/10 absolute right-2.5 top-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium shadow-md ring-1">
             Free
           </span>
         )}
@@ -95,7 +95,7 @@ export function EventListingCard({
         {programme && tone ? (
           <p
             className={cn(
-              'inline-flex w-fit items-center gap-1.5 rounded-md px-2 py-0.5 text-[0.6875rem] font-semibold leading-none',
+              'inline-flex w-fit items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium leading-none',
               tone.chip,
             )}
           >
@@ -106,7 +106,7 @@ export function EventListingCard({
 
         <h3
           className={cn(
-            'font-display text-foreground text-base font-bold leading-snug tracking-[-0.01em] sm:text-[1.0625rem]',
+            'font-display text-foreground text-body sm:text-body-lg font-semibold leading-snug tracking-[-0.01em]',
             programme ? 'mt-2.5' : null,
           )}
         >
@@ -119,12 +119,12 @@ export function EventListingCard({
         </h3>
 
         {event.summary ? (
-          <p className="text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed sm:text-[0.8125rem]">
+          <p className="text-muted-foreground text-body-sm mt-1.5 line-clamp-2 leading-relaxed">
             {event.summary}
           </p>
         ) : null}
 
-        <dl className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-[0.78125rem]">
+        <dl className="text-muted-foreground text-caption mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="sr-only">
             <dt>Date</dt>
             <dd>
@@ -160,7 +160,7 @@ export function EventListingCard({
           />
           <Link
             href={href}
-            className="text-primary-ink group/details focus-visible:outline-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[0.8125rem]"
+            className="text-primary-ink group/details focus-visible:outline-ring sm:text-caption inline-flex items-center gap-1 rounded-sm text-xs font-semibold hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             View details
             <span className="sr-only"> of {event.title}</span>
@@ -177,7 +177,7 @@ export function EventListingCard({
 
 /** A status the card states rather than offers — a clean centered pill, matching the reference design. */
 const STATUS_PILL =
-  'inline-flex h-9 items-center justify-center rounded-full px-4 text-xs sm:text-[0.8125rem] font-semibold leading-none';
+  'inline-flex h-9 items-center justify-center rounded-full px-4 text-xs sm:text-caption font-semibold leading-none';
 
 /**
  * "Register now" — or, when there is no place to be had, a quiet pill saying
@@ -201,7 +201,7 @@ function CardActionControl({
         <Button
           asChild
           size="sm"
-          className="group/register h-9 px-4 text-xs font-bold sm:text-[0.8125rem]"
+          className="group/register sm:text-caption h-9 px-4 text-xs font-semibold"
         >
           <Link href={href}>
             Register now

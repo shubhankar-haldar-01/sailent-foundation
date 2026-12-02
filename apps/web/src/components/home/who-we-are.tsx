@@ -74,7 +74,7 @@ export function WhoWeAre() {
             <div className="flex flex-col items-start">
               {/* Eyebrow */}
               <div className="mb-2.5 flex items-center gap-2.5">
-                <span className="text-primary text-xs font-extrabold uppercase tracking-[0.2em] sm:text-[13px]">
+                <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                   ABOUT US
                 </span>
               </div>
@@ -82,13 +82,13 @@ export function WhoWeAre() {
               {/* Heading */}
               <h2
                 id="who-we-are-title"
-                className="font-display text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[38px] xl:text-[42px]"
+                className="font-display text-foreground text-section font-semibold"
               >
                 Who we are
               </h2>
 
               {/* Description */}
-              <p className="text-foreground mt-4 text-sm font-normal leading-relaxed sm:text-[15px] lg:text-base">
+              <p className="text-foreground text-body mt-4 font-normal leading-relaxed">
                 Sailent Foundation is a non-profit organization working towards a kinder, fairer and
                 more inclusive society. We collaborate with communities and partners to create
                 sustainable change in education, healthcare, food, disaster relief, livelihoods and
@@ -98,7 +98,7 @@ export function WhoWeAre() {
               {/* Blue Pill Action Button */}
               <Link
                 href="/about"
-                className="bg-primary text-primary-foreground hover:bg-primary-hover mt-7 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-bold shadow-md transition-all duration-200 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover mt-7 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold shadow-md transition-all duration-200 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-base"
               >
                 <span>Learn more about us</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -139,18 +139,18 @@ export function WhoWeAre() {
             <div className="flex flex-col items-start">
               {/* Eyebrow */}
               <div className="mb-2.5 flex items-center gap-2.5">
-                <span className="text-primary text-xs font-extrabold uppercase tracking-[0.2em] sm:text-[13px]">
+                <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                   OUR IMPACT
                 </span>
               </div>
 
               {/* Heading */}
-              <h2 className="font-display text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[38px] xl:text-[42px]">
+              <h2 className="font-display text-foreground text-section font-semibold">
                 What we do
               </h2>
 
               {/* Description */}
-              <p className="text-foreground mt-4 text-sm font-normal leading-relaxed sm:text-[15px] lg:text-base">
+              <p className="text-foreground text-body mt-4 font-normal leading-relaxed">
                 We design and implement impactful programs that address real needs on the ground.
               </p>
 
@@ -170,9 +170,7 @@ export function WhoWeAre() {
                         aria-hidden="true"
                       />
                     </span>
-                    <span className="text-foreground text-sm font-semibold sm:text-[15px]">
-                      {item.text}
-                    </span>
+                    <span className="text-foreground text-body font-medium">{item.text}</span>
                   </li>
                 ))}
               </ul>
@@ -181,7 +179,7 @@ export function WhoWeAre() {
               <div className="mt-6">
                 <Link
                   href="/programs"
-                  className="text-primary hover:text-primary-hover group inline-flex items-center gap-2 text-sm font-bold transition-colors hover:underline sm:text-[15px]"
+                  className="text-primary hover:text-primary-hover text-body group inline-flex items-center gap-2 font-semibold transition-colors hover:underline"
                 >
                   <span>Explore our programs</span>
                   <ArrowRight

@@ -108,7 +108,7 @@ export function PostCard({
           </div>
 
           {/* Heading */}
-          <h2 className="font-display group-hover:text-primary text-foreground mt-2 line-clamp-2 text-lg font-bold leading-snug transition-colors sm:text-xl">
+          <h2 className="font-display group-hover:text-primary text-foreground mt-2 line-clamp-2 text-lg font-semibold leading-snug transition-colors sm:text-xl">
             <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0">
               {post.title}
             </Link>

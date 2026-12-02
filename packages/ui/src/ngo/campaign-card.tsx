@@ -113,7 +113,7 @@ export function CampaignCard({
         {showStatus && campaign.status !== 'active' ? (
           <p
             className={cn(
-              'absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.8125rem] font-bold leading-none shadow-sm',
+              'absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold leading-none shadow-sm',
               campaign.status === 'completed'
                 ? 'bg-wash-blue text-wash-blue-ink'
                 : 'bg-wash-amber text-wash-amber-ink',
@@ -127,7 +127,7 @@ export function CampaignCard({
         {/* Category chip or product badge */}
         {campaign.category ? (
           <span className="bg-surface absolute bottom-2.5 left-3 rounded-full shadow-sm">
-            <span className="bg-wash-blue/60 text-wash-blue-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-bold leading-none sm:px-3 sm:py-1.5 sm:text-[0.8125rem]">
+            <span className="bg-wash-blue/60 text-wash-blue-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold leading-none sm:px-3 sm:py-1.5 sm:text-[0.8125rem]">
               {campaign.category}
             </span>
           </span>
@@ -155,7 +155,7 @@ export function CampaignCard({
         </p>
 
         {/* Title */}
-        <h3 className="font-display text-wrap text-[1.0625rem] font-bold leading-snug tracking-[-0.01em] sm:text-[1.125rem] [&>a]:line-clamp-2">
+        <h3 className="font-display text-wrap text-[1.0625rem] font-semibold leading-snug tracking-[-0.01em] sm:text-[1.125rem] [&>a]:line-clamp-2">
           <Link
             href={detailHref}
             className="hover:text-info-action focus-visible:outline-ring rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -218,7 +218,7 @@ export function CampaignCard({
               </div>
               <p className="text-muted-foreground mt-1 flex items-baseline justify-between gap-3 text-[0.8125rem]">
                 <span data-numeric="">
-                  <span className="text-primary font-bold">{percent}%</span> Complete
+                  <span className="text-primary font-semibold">{percent}%</span> Complete
                 </span>
                 <span data-numeric="">
                   {percent >= 100 ? 'Goal reached' : `${100 - percent}% to go`}
@@ -234,7 +234,7 @@ export function CampaignCard({
                 asChild
                 variant="secondary"
                 fullWidth
-                className={cn('h-9 text-[0.875rem] font-bold', CTA_MOTION)}
+                className={cn('h-9 text-[0.875rem] font-semibold', CTA_MOTION)}
               >
                 <Link href={detailHref}>
                   See What Happened
@@ -246,7 +246,7 @@ export function CampaignCard({
                 asChild
                 fullWidth
                 variant="secondary"
-                className={cn('h-9 text-[0.875rem] font-bold', CTA_MOTION)}
+                className={cn('h-9 text-[0.875rem] font-semibold', CTA_MOTION)}
               >
                 <Link href={`${detailHref}#give`}>
                   Donate Now
@@ -295,7 +295,7 @@ function Figure({
         <span
           data-numeric=""
           className={cn(
-            'text-foreground @[20rem]:text-[0.8125rem] mt-1 whitespace-nowrap text-[0.75rem] font-bold tabular-nums leading-snug',
+            'text-foreground @[20rem]:text-[0.8125rem] mt-1 whitespace-nowrap text-[0.75rem] font-semibold tabular-nums leading-snug',
             valueClassName,
           )}
         >

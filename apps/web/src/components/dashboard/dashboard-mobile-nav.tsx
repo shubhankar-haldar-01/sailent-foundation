@@ -58,7 +58,7 @@ export function DashboardMobileNav({
                   className="ring-primary/20 size-12 text-sm ring-2"
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-foreground truncate text-base font-bold">
+                  <p className="font-display text-foreground truncate text-base font-semibold">
                     {name || 'Your account'}
                   </p>
                   {email ? (
@@ -96,7 +96,7 @@ export function DashboardMobileNav({
                     className={cn(
                       'flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm transition-colors',
                       active
-                        ? 'bg-muted/70 text-primary font-bold'
+                        ? 'bg-muted/70 text-primary font-semibold'
                         : 'text-foreground/85 hover:bg-muted font-medium',
                     )}
                   >

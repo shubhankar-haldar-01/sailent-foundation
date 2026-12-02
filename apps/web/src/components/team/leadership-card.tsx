@@ -15,7 +15,7 @@ export function LeadershipCard({ member }: LeadershipCardProps) {
   return (
     <article className="card-interactive group relative flex h-full items-center gap-3.5 rounded-[20px] p-3 sm:p-3.5">
       {/* Photograph */}
-      <div className="bg-muted relative h-[92px] w-[76px] shrink-0 overflow-hidden rounded-[14px] ring-1 ring-inset ring-border sm:h-[100px] sm:w-[82px]">
+      <div className="bg-muted ring-border relative h-[92px] w-[76px] shrink-0 overflow-hidden rounded-[14px] ring-1 ring-inset sm:h-[100px] sm:w-[82px]">
         <Image
           src={photoUrl}
           alt={member.photo?.alt || `Portrait of ${member.name}`}
@@ -28,11 +28,11 @@ export function LeadershipCard({ member }: LeadershipCardProps) {
 
       {/* Details: Name and Designation Only */}
       <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
-        <h3 className="text-foreground truncate text-sm font-bold leading-tight sm:text-[15px]">
+        <h3 className="text-foreground text-body truncate font-semibold leading-tight">
           {member.name}
         </h3>
 
-        <span className="border-primary/60 bg-muted text-primary group-hover:border-primary/30 group-hover:bg-accent/80 mt-1.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold transition-colors sm:text-[11px]">
+        <span className="border-primary/60 bg-muted text-primary group-hover:border-primary/30 group-hover:bg-accent/80 mt-1.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
           {member.designation}
         </span>
       </div>

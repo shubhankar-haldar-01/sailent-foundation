@@ -28,7 +28,7 @@ export function PartnerLogo({ partner }: { partner: Partner }) {
   }
 
   return (
-    <span className="text-caption text-muted-foreground hover:text-foreground whitespace-nowrap font-bold tracking-tight transition-colors">
+    <span className="text-caption text-muted-foreground hover:text-foreground whitespace-nowrap font-semibold tracking-tight transition-colors">
       {partner.name}
     </span>
   );
@@ -98,7 +98,7 @@ export function PartnersSection() {
     <section aria-labelledby="partners-title" className="bg-background border-border border-b">
       <PageShell className="py-5 lg:py-6">
         <div className="relative flex flex-wrap items-center gap-x-6 gap-y-4">
-          <h2 id="partners-title" className="text-body-lg whitespace-nowrap font-bold">
+          <h2 id="partners-title" className="text-body-lg whitespace-nowrap font-semibold">
             Our partners &amp; supporters
           </h2>
 

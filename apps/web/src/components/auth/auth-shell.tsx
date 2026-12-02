@@ -55,9 +55,7 @@ export function AuthShell({
             {children}
           </div>
           {footer ? (
-            <div className="text-muted-foreground mt-2.5 text-center text-[0.9375rem]">
-              {footer}
-            </div>
+            <div className="text-muted-foreground text-body-sm mt-2.5 text-center">{footer}</div>
           ) : null}
         </div>
       </div>
@@ -82,7 +80,7 @@ function AuthWelcome() {
           Welcome to
         </span>
         {/* One line on a phone; from `lg` the two words stand one above the other. */}
-        <span className="font-display text-foreground mt-1 block text-[clamp(1.875rem,1.4rem+1.6vw,2.25rem)] font-bold leading-[1.05] lg:mt-2 lg:text-[3.5rem]">
+        <span className="font-display text-foreground mt-1 block text-[clamp(1.875rem,1.4rem+1.6vw,2.25rem)] font-semibold leading-[1.05] lg:mt-2 lg:text-[3.5rem]">
           <span className="lg:block">{first}</span>{' '}
           <span className="lg:block">{rest.join(' ')}</span>
         </span>
@@ -93,7 +91,7 @@ function AuthWelcome() {
           <li
             key={word}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.8125rem] font-medium lg:px-3.5 lg:py-1.5 lg:text-[0.9375rem]',
+              'text-caption lg:text-control inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium lg:px-3.5 lg:py-1.5',
               tones[index % tones.length],
             )}
           >

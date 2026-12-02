@@ -84,7 +84,7 @@ export const AlertDialogTitle = React.forwardRef<
   return (
     <DialogPrimitive.Title
       ref={ref}
-      className={cn('font-display text-h3 text-foreground font-bold tracking-tight', className)}
+      className={cn('font-display text-h3 text-foreground font-semibold tracking-tight', className)}
       {...props}
     />
   );

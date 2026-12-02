@@ -68,7 +68,7 @@ export default async function SavedCampaignsPage({
     <div className="space-y-4 lg:space-y-6">
       {/* Header: shown from `lg`; below it, read out but not drawn — the page's h1 must not disappear on a phone. */}
       <header className="relative max-lg:sr-only">
-        <h1 className="font-display text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-foreground text-3xl font-semibold tracking-tight sm:text-4xl">
           Saved campaigns
         </h1>
         <p className="text-muted-foreground mt-1 text-sm sm:text-base">
@@ -135,7 +135,7 @@ export default async function SavedCampaignsPage({
                         <div className="mb-2">
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold',
+                              'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
                               categoryName.toLowerCase().includes('women')
                                 ? 'bg-destructive-subtle text-destructive'
                                 : categoryName.toLowerCase().includes('educat')
@@ -149,7 +149,7 @@ export default async function SavedCampaignsPage({
 
                         {/* Title and Unsave Action Button (desktop) */}
                         <div className="flex items-start justify-between gap-3">
-                          <h2 className="font-display text-foreground text-lg font-bold leading-snug tracking-tight sm:text-xl">
+                          <h2 className="font-display text-foreground text-lg font-semibold leading-snug tracking-tight sm:text-xl">
                             <Link
                               href={`/campaigns/${campaign.slug}`}
                               className="hover:text-primary focus-visible:outline-ring rounded-sm transition-colors focus-visible:outline-2"
@@ -170,7 +170,7 @@ export default async function SavedCampaignsPage({
                         ) : null}
 
                         {/* Saved Date with Calendar Icon */}
-                        <div className="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs font-medium sm:text-[0.8125rem]">
+                        <div className="text-muted-foreground text-caption mt-3 flex items-center gap-1.5 font-medium">
                           <Calendar
                             className="text-muted-foreground/80 size-3.5 stroke-[1.8] sm:size-4"
                             aria-hidden="true"
@@ -198,14 +198,14 @@ export default async function SavedCampaignsPage({
                                   style={{ width: `${percent}%` }}
                                 />
                               </div>
-                              <span className="font-display text-foreground shrink-0 text-xs font-bold tabular-nums sm:text-sm">
+                              <span className="font-display text-foreground shrink-0 text-xs font-semibold tabular-nums sm:text-sm">
                                 {percent}%
                               </span>
                             </div>
 
                             {/* Raised of Goal */}
                             <p className="text-xs sm:text-sm">
-                              <strong className="font-display text-foreground font-bold tabular-nums">
+                              <strong className="font-display text-foreground font-semibold tabular-nums">
                                 {formatCurrency(campaign.amountRaised)}
                               </strong>
                               <span className="text-muted-foreground">

@@ -621,19 +621,17 @@
   --text-h1--line-height: 1.15;
   --text-h1--letter-spacing: -0.02em;
   /**
-   * BAND HEADING — the homepage section titles.
+   * SECTION TITLE — every section heading on the public site and the donor
+   * pages, one size (owner, 2026-12-02, "Calm and confident": the same
+   * heading at the same size and weight on every page). 26px on a phone,
+   * 34px from about 1100px; Bricolage at 600 from the base layer.
    *
-   * Measured off the approved design, not chosen from the scale: "Featured
-   * Campaigns" is 238px wide there at a 1440 viewport, which is a 26px face.
-   * `--text-h1` renders it at 38px and swamps the cards underneath; `--text-h2`
-   * at 30px is still a third too big.
-   *
-   * It is a separate token rather than a shrunken h1 because the h1 scale is
-   * what every other page's title uses, and those are correct as they are.
+   * It replaced six sizes (30, 32, 34, 36, 38 and 44px) set at 600 to 900.
+   * The admin does not use it, so retuning it never moves the admin.
    */
-  --text-section: clamp(1.375rem, 1.15rem + 0.85vw, 1.625rem);
-  --text-section--line-height: 1.2;
-  --text-section--letter-spacing: -0.015em;
+  --text-section: clamp(1.625rem, 1.25rem + 1.25vw, 2.125rem);
+  --text-section--line-height: 1.15;
+  --text-section--letter-spacing: -0.02em;
   --text-h2: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
   --text-h2--line-height: 1.2;
   --text-h2--letter-spacing: -0.015em;
@@ -647,6 +645,10 @@
   --text-body--line-height: 1.65;
   --text-body-sm: 0.875rem;
   --text-body-sm--line-height: 1.6;
+  /* CONTROL — a button's label from 640px (`Button` size md) and the links
+     dressed as buttons beside it. Never running text: that is `text-body`. */
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1.4;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.5;
   --text-overline: 0.75rem;
@@ -821,6 +823,15 @@
 
   h3 {
     letter-spacing: -0.015em;
+  }
+
+  /* Running text: no lone word on a paragraph's last line (2026-12-02). A
+     browser without `pretty` keeps its default wrap. */
+  p,
+  li,
+  blockquote,
+  figcaption {
+    text-wrap: pretty;
   }
 
   /* Visible focus everywhere. `outline: none` without a replacement is a

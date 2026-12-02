@@ -49,14 +49,14 @@ export function ProfileCard({ profile }: { profile: DonorProfile }) {
         <div className="flex items-center justify-between gap-4">
           <h2
             id="profile-heading"
-            className="font-display text-foreground text-[1.0625rem] font-bold tracking-[-0.01em]"
+            className="font-display text-foreground text-body-lg font-semibold tracking-[-0.01em]"
           >
             My profile
           </h2>
           <Link
             href="/dashboard/profile"
             aria-label="Edit your profile"
-            className="text-primary focus-visible:outline-ring inline-flex min-h-8 items-center gap-1.5 rounded-sm text-[0.9375rem] font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-primary focus-visible:outline-ring text-control inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <Pencil className="size-4" aria-hidden="true" />
             Edit
@@ -70,13 +70,11 @@ export function ProfileCard({ profile }: { profile: DonorProfile }) {
             className="size-[3.625rem] text-[1.0625rem]"
           />
           <div className="min-w-0">
-            <p className="font-display text-foreground truncate text-[0.9375rem] font-bold">
+            <p className="font-display text-foreground text-control truncate font-semibold">
               {name || 'Your account'}
             </p>
             {profile.email ? (
-              <p className="text-muted-foreground mt-0.5 break-all text-[0.875rem]">
-                {profile.email}
-              </p>
+              <p className="text-muted-foreground text-body-sm mt-0.5 break-all">{profile.email}</p>
             ) : null}
           </div>
         </div>
@@ -89,7 +87,7 @@ export function ProfileCard({ profile }: { profile: DonorProfile }) {
                 <dt className="sr-only">{label}</dt>
                 <dd
                   {...(numeric ? { 'data-numeric': '' } : {})}
-                  className="text-foreground min-w-0 break-words text-[0.9375rem]"
+                  className="text-foreground text-body-sm min-w-0 break-words"
                 >
                   {value}
                 </dd>
@@ -120,12 +118,12 @@ export function ImpactCard() {
       <div className="relative">
         <h2
           id="impact-heading"
-          className="font-display text-foreground flex items-center gap-2.5 text-[1.0625rem] font-bold tracking-[-0.01em]"
+          className="font-display text-foreground text-body-lg flex items-center gap-2.5 font-semibold tracking-[-0.01em]"
         >
           <LeafSolid className="text-success size-[1.625rem] shrink-0" />
           Your impact
         </h2>
-        <p className="text-foreground mt-3 max-w-[9.25rem] text-[0.9375rem] leading-normal">
+        <p className="text-foreground text-body-sm mt-3 max-w-[9.25rem] leading-normal">
           You&rsquo;re helping build stronger, healthier and happier communities.
         </p>
       </div>
@@ -143,18 +141,18 @@ export function ExploreCard() {
       <div className="relative">
         <h2
           id="explore-heading"
-          className="font-display text-foreground text-[1.0625rem] font-bold tracking-[-0.01em]"
+          className="font-display text-foreground text-body-lg font-semibold tracking-[-0.01em]"
         >
           Explore more campaigns
         </h2>
-        <p className="text-foreground/85 mt-2.5 max-w-[12.5rem] text-[0.9375rem] leading-[1.4]">
+        <p className="text-foreground/85 text-body-sm mt-2.5 max-w-[12.5rem] leading-[1.4]">
           Support more causes and create a bigger impact.
         </p>
         {/*
           The design draws a white label; the owner's contrast rule (AGENTS.md
           §11) gives buttons on #EB6A1F a navy one, as everywhere else.
         */}
-        <Button asChild size="md" className="mt-5 h-[2.625rem] px-6 text-[0.9375rem]">
+        <Button asChild size="md" className="text-control mt-5 h-[2.625rem] px-6">
           <Link href="/campaigns">
             Browse campaigns
             <ArrowRight className="size-4" aria-hidden="true" />

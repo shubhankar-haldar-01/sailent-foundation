@@ -99,7 +99,7 @@ export function CauseFilters({
             </span>
             <span
               className={cn(
-                'inline-flex items-center justify-center gap-1 px-1 text-center text-xs leading-tight tracking-tight sm:text-[13px]',
+                'sm:text-caption inline-flex items-center justify-center gap-1 px-1 text-center text-xs leading-tight tracking-tight',
                 isActive ? cn('font-semibold', style.activeText) : 'text-foreground font-medium',
               )}
             >

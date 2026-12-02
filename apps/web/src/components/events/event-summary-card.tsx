@@ -161,7 +161,7 @@ export function EventSummaryCard({
         />
         {categoryName ? (
           <div className="absolute bottom-3 right-3">
-            <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold shadow-md">
+            <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-md">
               <Users className="size-3.5 text-white" aria-hidden="true" />
               {categoryName}
             </span>
@@ -171,7 +171,7 @@ export function EventSummaryCard({
 
       {/* Title and Short Description */}
       <div className="mt-5">
-        <h3 className="font-display text-foreground text-xl font-extrabold leading-snug sm:text-2xl">
+        <h3 className="font-display text-foreground text-xl font-semibold leading-snug sm:text-2xl">
           {event.title}
         </h3>
         {event.summary ? (
@@ -187,10 +187,10 @@ export function EventSummaryCard({
             <Calendar className="size-4.5 stroke-[2]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               DATE
             </p>
-            <p className="text-foreground mt-0.5 text-sm font-bold" data-numeric="">
+            <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
               {dateFormatted} <span className="text-muted-foreground font-normal">({dayName})</span>
             </p>
           </div>
@@ -202,10 +202,10 @@ export function EventSummaryCard({
             <Clock className="size-4.5 stroke-[2]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               TIME
             </p>
-            <p className="text-foreground mt-0.5 text-sm font-bold" data-numeric="">
+            <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
               {timeStr}
             </p>
           </div>
@@ -217,10 +217,10 @@ export function EventSummaryCard({
             <MapPin className="size-4.5 stroke-[2]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               LOCATION
             </p>
-            <p className="text-foreground mt-0.5 text-sm font-bold">
+            <p className="text-foreground mt-0.5 text-sm font-semibold">
               {venue}{' '}
               {locationSub ? (
                 <span className="text-muted-foreground font-normal">({locationSub})</span>
@@ -235,10 +235,10 @@ export function EventSummaryCard({
             <Ticket className="size-4.5 stroke-[2]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               REGISTRATION FEE
             </p>
-            <p className="text-foreground mt-0.5 text-sm font-bold">
+            <p className="text-foreground mt-0.5 text-sm font-semibold">
               {event.isPaid && event.feeAmount ? (
                 <span>
                   ₹{Math.round(event.feeAmount / 100)}{' '}
@@ -260,10 +260,10 @@ export function EventSummaryCard({
               <Users className="size-4.5 stroke-[2]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                 CATEGORY
               </p>
-              <p className="text-foreground mt-0.5 text-sm font-bold">{categoryName}</p>
+              <p className="text-foreground mt-0.5 text-sm font-semibold">{categoryName}</p>
             </div>
           </div>
         ) : null}
@@ -275,7 +275,7 @@ export function EventSummaryCard({
               <Sparkles className="size-4.5 stroke-[2]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-muted-foreground text-[0.6875rem] font-bold uppercase tracking-wider">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                 ACTIVITIES / FUNCTIONS
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -305,7 +305,7 @@ export function EventSummaryCard({
             className={cn('size-2.5 shrink-0 rounded-full', status.dotClass)}
             aria-hidden="true"
           />
-          <span className={cn('text-sm font-bold', status.labelClass)}>{status.label}</span>
+          <span className={cn('text-sm font-semibold', status.labelClass)}>{status.label}</span>
         </div>
         <p className={cn('mt-1 text-xs sm:text-sm', status.textClass)}>{status.text}</p>
       </div>
@@ -320,11 +320,11 @@ export function EventSummaryCard({
         {/* Need Help */}
         {hasHelp ? (
           <div className="space-y-1.5">
-            <div className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+            <div className="text-overline tracking-(--text-overline--letter-spacing) text-foreground flex items-center gap-1.5 uppercase">
               <Headphones className="text-muted-foreground size-3.5" aria-hidden="true" />
               <span>Need help?</span>
             </div>
-            <div className="text-muted-foreground mt-1.5 space-y-1.5 text-xs sm:text-[13px]">
+            <div className="text-muted-foreground text-caption mt-1.5 space-y-1.5">
               {supportEmail ? (
                 <a
                   href={`mailto:${supportEmail}`}
@@ -349,7 +349,7 @@ export function EventSummaryCard({
 
         {/* Share this event */}
         <div className={cn(hasHelp && 'sm:border-border sm:border-l sm:pl-4')}>
-          <h4 className="text-foreground text-xs font-bold uppercase tracking-wider">
+          <h4 className="text-overline tracking-(--text-overline--letter-spacing) text-foreground uppercase">
             Share this event
           </h4>
           <div className="mt-2 flex items-center gap-2">
@@ -394,7 +394,7 @@ export function EventSummaryCard({
             </button>
           </div>
           {copied ? (
-            <p className="text-success mt-1 text-[0.625rem] font-semibold">Copied to clipboard!</p>
+            <p className="text-success mt-1 text-xs font-semibold">Copied to clipboard!</p>
           ) : null}
         </div>
       </div>

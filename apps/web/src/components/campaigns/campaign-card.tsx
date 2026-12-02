@@ -99,7 +99,7 @@ export function CampaignCard({
           out and leaves the right of the card empty), and anything past two
           lines ends in an ellipsis rather than pushing the figures down.
         */}
-        <h3 className="font-display text-wrap text-[1.0625rem] font-semibold leading-snug [&>a]:line-clamp-2">
+        <h3 className="font-display text-body-lg text-wrap font-semibold leading-snug [&>a]:line-clamp-2">
           {/* The card-wide link: its overlay makes the whole card clickable. */}
           <Link
             href={detailHref}
@@ -143,7 +143,7 @@ export function CampaignCard({
                   style={{ width: `${barWidth}%` }}
                 />
               </div>
-              <p className="text-muted-foreground mt-1 flex items-baseline justify-between gap-3 text-[0.8125rem]">
+              <p className="text-muted-foreground text-caption mt-1 flex items-baseline justify-between gap-3">
                 <span data-numeric="">
                   <span className="text-foreground font-semibold">{percent}%</span> complete
                 </span>

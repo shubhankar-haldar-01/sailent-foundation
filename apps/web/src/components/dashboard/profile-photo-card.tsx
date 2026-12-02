@@ -161,7 +161,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
 
         {/* Text & Actions matching Mockup 4 */}
         <div className="min-w-0 flex-1 text-left">
-          <h2 className="font-display text-foreground hidden text-lg font-bold sm:block sm:text-xl">
+          <h2 className="font-display text-foreground hidden text-lg font-semibold sm:block sm:text-xl">
             Profile photo
           </h2>
           <p className="text-body-sm text-muted-foreground mt-0.5 hidden sm:block">
@@ -173,7 +173,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading || isRemoving}
-              className="border-primary text-primary focus-visible:outline-ring sweep-fill inline-flex items-center justify-center gap-2 rounded-full border px-5 py-1.5 text-xs font-bold transition-all duration-300 focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none sm:py-2 sm:text-sm"
+              className="border-primary text-primary focus-visible:outline-ring sweep-fill inline-flex items-center justify-center gap-2 rounded-full border px-5 py-1.5 text-xs font-semibold transition-all duration-300 focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none sm:py-2 sm:text-sm"
             >
               {isUploading ? (
                 <Spinner className="size-3.5 sm:size-4" />
@@ -200,7 +200,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
             ) : null}
           </div>
 
-          <p className="text-muted-foreground sm:text-caption mt-2 text-[0.6875rem]">
+          <p className="text-muted-foreground sm:text-caption mt-2 text-xs">
             JPG, PNG or WebP. Max size 5 MB.
           </p>
 

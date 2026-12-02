@@ -27,7 +27,7 @@ export default function DashboardNotFound() {
       <p data-numeric="" className="text-muted-foreground text-caption font-semibold">
         404
       </p>
-      <h1 className="text-h2 mt-2 font-bold">We couldn’t find that</h1>
+      <h1 className="text-h2 mt-2 font-semibold">We couldn’t find that</h1>
       <p className="text-body text-muted-foreground mx-auto mt-3 max-w-prose">
         It may have moved, or the link may be out of date.
       </p>

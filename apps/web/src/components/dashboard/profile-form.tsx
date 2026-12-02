@@ -124,7 +124,7 @@ export function ProfileForm({ profile }: { profile: DonorProfile }) {
 
         {/* ──────── Card 2: Your details ──────── */}
         <div className="card-standard rounded-2xl p-6">
-          <h2 className="font-display text-foreground text-lg font-bold sm:text-xl">
+          <h2 className="font-display text-foreground text-lg font-semibold sm:text-xl">
             Your details
           </h2>
 
@@ -175,7 +175,7 @@ export function ProfileForm({ profile }: { profile: DonorProfile }) {
 
         {/* ──────── Card 3: Address ──────── */}
         <div className="card-standard rounded-2xl p-6">
-          <h2 className="font-display text-foreground text-lg font-bold sm:text-xl">Address</h2>
+          <h2 className="font-display text-foreground text-lg font-semibold sm:text-xl">Address</h2>
           <p className="text-body-sm text-muted-foreground mt-0.5">
             Needed on the annual statement of donations if you want 80G relief.
           </p>
@@ -268,7 +268,7 @@ export function ProfileForm({ profile }: { profile: DonorProfile }) {
 
         {/* ──────── Card 4: PAN (optional; owner, 2026-11-23) ──────── */}
         <div className="card-standard rounded-2xl p-6">
-          <h2 className="font-display text-foreground text-lg font-bold sm:text-xl">
+          <h2 className="font-display text-foreground text-lg font-semibold sm:text-xl">
             PAN <span className="text-muted-foreground text-base font-normal">(optional)</span>
           </h2>
           <p className="text-body-sm text-muted-foreground mt-0.5">
@@ -336,7 +336,7 @@ function EmailChangeCard({ currentEmail }: { currentEmail: string | null }) {
 
   return (
     <div className="card-standard rounded-2xl p-6">
-      <h2 className="font-display text-foreground text-lg font-bold sm:text-xl">
+      <h2 className="font-display text-foreground text-lg font-semibold sm:text-xl">
         Change your email address
       </h2>
 

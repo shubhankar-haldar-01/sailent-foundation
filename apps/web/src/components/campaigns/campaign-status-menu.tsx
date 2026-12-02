@@ -78,7 +78,7 @@ export function CampaignStatusMenu({
           >
             <CurrentIcon className="size-3.5" />
           </span>
-          <span className="truncate font-bold">
+          <span className="truncate font-semibold">
             {/* Explicit, so the trigger shows the name alone rather than the
                 whole option with its explanation. */}
             <SelectValue>{STATUS_LABELS[value]}</SelectValue>

@@ -104,13 +104,11 @@ export default async function DonationsPage({
     <div className="space-y-3.5 xl:space-y-3">
       {/* Header: shown from `lg`; below it, read out but not drawn — the page's h1 must not disappear on a phone. */}
       <header className="relative max-lg:sr-only">
-        <p className="text-primary text-[0.6875rem] font-bold uppercase tracking-wider">
+        <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
           MY ACCOUNT
         </p>
-        <h1 className="text-foreground mt-0.5 text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">
-          Your donations
-        </h1>
-        <p className="text-muted-foreground mt-0.5 max-w-2xl text-xs sm:text-[0.8125rem]">
+        <h1 className="text-foreground text-h2 mt-0.5 font-semibold">Your donations</h1>
+        <p className="text-muted-foreground text-caption mt-0.5 max-w-2xl">
           Every contribution has a story. Track your donations and payment status in one place.
         </p>
       </header>
@@ -124,10 +122,10 @@ export default async function DonationsPage({
           </div>
           <div className="min-w-0">
             <p className="text-muted-foreground text-xs font-medium">Total donated</p>
-            <p className="font-display text-foreground mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+            <p className="font-display text-foreground mt-0.5 text-xl font-semibold tracking-tight sm:text-2xl">
               {formatCurrency(totalDonated)}
             </p>
-            <p className="text-muted-foreground mt-0.5 truncate text-[0.6875rem]">
+            <p className="text-muted-foreground mt-0.5 truncate text-xs">
               Across {donationCount} {donationCount === 1 ? 'donation' : 'donations'}
             </p>
           </div>
@@ -140,10 +138,10 @@ export default async function DonationsPage({
           </div>
           <div className="min-w-0">
             <p className="text-muted-foreground text-xs font-medium">Received</p>
-            <p className="font-display text-foreground mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+            <p className="font-display text-foreground mt-0.5 text-xl font-semibold tracking-tight sm:text-2xl">
               {receivedCount}
             </p>
-            <p className="text-muted-foreground mt-0.5 truncate text-[0.6875rem]">
+            <p className="text-muted-foreground mt-0.5 truncate text-xs">
               Successful {receivedCount === 1 ? 'donation' : 'donations'}
             </p>
           </div>
@@ -156,12 +154,10 @@ export default async function DonationsPage({
           </div>
           <div className="min-w-0">
             <p className="text-muted-foreground text-xs font-medium">Awaiting payment</p>
-            <p className="font-display text-foreground mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+            <p className="font-display text-foreground mt-0.5 text-xl font-semibold tracking-tight sm:text-2xl">
               {awaitingCount}
             </p>
-            <p className="text-muted-foreground mt-0.5 truncate text-[0.6875rem]">
-              Payments in progress
-            </p>
+            <p className="text-muted-foreground mt-0.5 truncate text-xs">Payments in progress</p>
           </div>
         </div>
       </div>
@@ -179,16 +175,16 @@ export default async function DonationsPage({
                     href={makeFilterHref(filter.value)}
                     {...(active ? { 'aria-current': 'true' as const } : {})}
                     className={cn(
-                      'focus-visible:outline-ring min-h-8.5 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[0.8125rem]',
+                      'focus-visible:outline-ring min-h-8.5 sm:text-caption inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2',
                       active
-                        ? 'bg-primary text-primary-foreground shadow-xs font-bold'
+                        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
                         : 'bg-surface text-foreground/80 hover:bg-muted hover:text-foreground border-border/80 border',
                     )}
                   >
                     <span>{filter.label}</span>
                     <span
                       className={cn(
-                        'text-xs font-bold',
+                        'text-xs font-semibold',
                         active ? 'text-primary-foreground/90' : 'text-muted-foreground',
                       )}
                     >
@@ -211,7 +207,7 @@ export default async function DonationsPage({
           <div className="bg-destructive/10 text-destructive mb-3 flex size-12 items-center justify-center rounded-full">
             <AlertCircle className="size-6" />
           </div>
-          <h2 className="text-h3 text-foreground font-bold">Failed to load donations</h2>
+          <h2 className="text-h3 text-foreground font-semibold">Failed to load donations</h2>
           <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
             We could not fetch your donations history right now. Please check your connection and
             try again.

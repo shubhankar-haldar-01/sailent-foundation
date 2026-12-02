@@ -29,9 +29,7 @@ export function EmptyState({
         className,
       )}
     >
-      <p className="font-display text-foreground text-center text-[1.0625rem] font-semibold">
-        {title}
-      </p>
+      <p className="font-display text-foreground text-body-lg text-center font-semibold">{title}</p>
       <p className="text-body-sm text-muted-foreground mx-auto mt-2 max-w-prose text-center">
         {description}
       </p>

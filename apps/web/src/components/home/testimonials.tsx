@@ -71,12 +71,12 @@ export function Testimonials() {
             label="testimonials"
             className="focus-visible:left-0 focus-visible:top-0"
           />
-          <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary font-bold uppercase">
+          <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
             Real stories, real impact
           </p>
           <h2
             id="testimonials-title"
-            className="font-display text-h1 text-foreground mt-1.5 font-bold tracking-tight"
+            className="font-display text-section text-foreground mt-1.5 font-semibold"
           >
             Voices of hope and change
           </h2>
@@ -139,14 +139,14 @@ export function Testimonials() {
                     />
                   </span>
                   <div className="flex min-w-0 flex-col justify-center">
-                    <span className="text-body-sm text-foreground block font-bold not-italic leading-tight">
+                    <span className="text-body-sm text-foreground block font-semibold not-italic leading-tight">
                       {testimonial.name}
                     </span>
                     <span className="text-caption text-muted-foreground mt-0.5 block leading-tight">
                       {testimonial.role}
                     </span>
                     {testimonial.location && (
-                      <span className="text-muted-foreground/85 mt-1 flex items-center gap-1 text-[12px] font-medium leading-tight">
+                      <span className="text-muted-foreground/85 text-caption mt-1 flex items-center gap-1 font-medium leading-tight">
                         <MapPin className="text-primary size-3.5 shrink-0" aria-hidden="true" />
                         <span>{testimonial.location}</span>
                       </span>
@@ -163,7 +163,7 @@ export function Testimonials() {
             <div className="border-border w-full border-t" />
           </div>
           <div className="bg-background relative px-4">
-            <span className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
+            <span className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               Stories from our community
             </span>
           </div>

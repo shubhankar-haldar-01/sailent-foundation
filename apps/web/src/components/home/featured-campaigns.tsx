@@ -112,15 +112,12 @@ export function FeaturedCampaigns({
         */}
         <div className="mx-auto mb-6 flex max-w-5xl flex-col items-center text-center sm:mb-8 md:mb-10">
           <div className="mb-2 flex items-center justify-center gap-2">
-            <p className="text-primary text-xs font-extrabold uppercase tracking-[0.2em] sm:text-[13px]">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
               Featured campaigns
             </p>
           </div>
 
-          <h2
-            id="campaigns-title"
-            className="font-display mt-1 text-2xl font-black leading-[1.2] tracking-tight sm:text-3xl md:text-[2.25rem]"
-          >
+          <h2 id="campaigns-title" className="font-display text-section mt-1 font-semibold">
             <span className="text-foreground">Make a real difference</span>
           </h2>
         </div>
@@ -236,7 +233,7 @@ export function FeaturedCampaigns({
             <Link
               href={viewAllHref}
               className={cn(
-                'bg-accent text-primary shadow-elevated hover:shadow-card-hover sweep-fill group inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:text-base',
+                'bg-accent text-primary shadow-elevated hover:shadow-card-hover sweep-fill group inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:text-base',
                 'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
               )}
             >

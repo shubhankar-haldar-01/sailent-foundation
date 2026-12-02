@@ -57,7 +57,7 @@ export function StoryFilters({
                 'inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold transition-colors',
                 'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
                 active
-                  ? 'bg-primary border-primary text-primary-foreground font-bold'
+                  ? 'bg-primary border-primary text-primary-foreground font-semibold'
                   : 'bg-surface border-border dark:border-border text-foreground hover:border-primary/50 hover:text-primary',
               )}
             >

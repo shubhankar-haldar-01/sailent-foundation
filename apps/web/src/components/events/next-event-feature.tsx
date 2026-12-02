@@ -42,11 +42,11 @@ export function NextEventFeature({ event }: { event: SailentEvent }) {
         >
           <span
             data-numeric=""
-            className="font-display text-primary text-2xl font-extrabold tabular-nums leading-none"
+            className="font-display text-primary text-2xl font-semibold tabular-nums leading-none"
           >
             {badge.day}
           </span>
-          <span className="text-foreground mt-1 text-[0.6875rem] font-bold uppercase leading-none tracking-wide">
+          <span className="text-foreground mt-1 text-[0.6875rem] font-semibold uppercase leading-none tracking-wide">
             {badge.month}
           </span>
         </p>

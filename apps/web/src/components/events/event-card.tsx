@@ -24,11 +24,11 @@ export function EventCard({ event, className }: { event: SailentEvent; className
         >
           <span
             data-numeric=""
-            className="font-display text-h4 text-primary block font-bold tabular-nums leading-none"
+            className="font-display text-h4 text-primary block font-semibold tabular-nums leading-none"
           >
             {new Date(event.startsAt).toLocaleDateString('en-IN', { day: '2-digit' })}
           </span>
-          <span className="text-caption text-muted-foreground block font-semibold uppercase">
+          <span className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground block uppercase">
             {new Date(event.startsAt).toLocaleDateString('en-IN', { month: 'short' })}
           </span>
         </p>
@@ -40,7 +40,7 @@ export function EventCard({ event, className }: { event: SailentEvent; className
           <time dateTime={event.startsAt}>{formatDate(event.startsAt)}</time>
         </p>
 
-        <h3 className="font-display text-h4 font-bold leading-snug">
+        <h3 className="font-display text-h4 font-semibold leading-snug">
           <Link
             href={`/events/${event.slug}`}
             className="hover:text-primary focus-visible:outline-ring line-clamp-2 rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"

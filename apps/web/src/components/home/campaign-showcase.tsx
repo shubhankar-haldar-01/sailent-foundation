@@ -86,14 +86,14 @@ export function CampaignShowcase({
           {/* Section heading matching reference layout: centered eyebrow + dual-tone headline */}
           <div className="mx-auto mb-6 flex max-w-5xl flex-col items-center text-center sm:mb-8 md:mb-10">
             <div className="mb-2 flex items-center justify-center gap-2">
-              <p className="text-primary text-xs font-extrabold uppercase tracking-[0.2em] sm:text-[13px]">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 Browse by cause
               </p>
             </div>
 
             <h2
               id="campaign-showcase-title"
-              className="font-display mt-1 text-2xl font-black leading-[1.2] tracking-tight sm:text-3xl md:text-[2.25rem]"
+              className="font-display text-section mt-1 font-semibold"
             >
               Discover causes that inspire you
             </h2>

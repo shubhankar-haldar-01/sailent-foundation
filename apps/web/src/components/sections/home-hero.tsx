@@ -39,7 +39,7 @@ export function HomeHero({ metrics }: { metrics: ImpactMetric[] }) {
               Stronger people. Brighter tomorrows
             </p>
 
-            <h1 className="font-display text-display mt-4 text-balance font-bold tracking-tight">
+            <h1 className="font-display text-display mt-4 text-balance font-semibold tracking-tight">
               Together, We Create{' '}
               {/* A colour change, not a meaning change — the sentence reads the
                   same without it, which is the test for decorative emphasis. */}
@@ -115,7 +115,10 @@ export function HomeHero({ metrics }: { metrics: ImpactMetric[] }) {
                   <span className="bg-accent text-primary grid size-9 place-items-center rounded-lg">
                     <Icon className="size-4.5" aria-hidden="true" />
                   </span>
-                  <p data-numeric="" className="font-display text-h2 mt-3 font-bold tabular-nums">
+                  <p
+                    data-numeric=""
+                    className="font-display text-h2 mt-3 font-semibold tabular-nums"
+                  >
                     {formatNumber(metric.value)}
                     {metric.unit ? (
                       <span className="text-body-sm text-muted-foreground ml-1 font-medium">

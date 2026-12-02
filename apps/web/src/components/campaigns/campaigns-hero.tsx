@@ -169,7 +169,7 @@ export function CampaignsHero() {
 
             <h1
               id="campaigns-hero-title"
-              className="font-display text-(--hero-ink) mt-1.5 text-[clamp(1.75rem,0.75rem+1.25vw,2.25rem)] font-bold leading-[1.05] tracking-tight"
+              className="font-display text-(--hero-ink) mt-1.5 text-[clamp(1.75rem,0.75rem+1.25vw,2.25rem)] font-semibold leading-[1.05] tracking-tight"
             >
               <span className="sm:block">Support Causes</span>{' '}
               <span className="sm:block">
@@ -178,7 +178,7 @@ export function CampaignsHero() {
             </h1>
 
             {/* Two sentences, one per line from `sm` up, as the banner sets them. */}
-            <p className="2xl:text-body-sm text-(--hero-lead) mt-2 text-[0.8125rem] leading-[1.45]">
+            <p className="2xl:text-body-sm text-(--hero-lead) text-caption mt-2 leading-[1.45]">
               <span className="sm:block">
                 Discover our campaigns and be a part of meaningful change.
               </span>{' '}

@@ -29,11 +29,11 @@ export function EventsCta() {
           <div className="min-w-0 flex-1">
             <h2
               id="events-involved-title"
-              className="font-display text-foreground text-[1.375rem] font-bold leading-tight tracking-[-0.01em] sm:text-2xl"
+              className="font-display text-foreground text-h3 font-semibold leading-tight"
             >
               Want to do more?
             </h2>
-            <p className="text-muted-foreground mt-1.5 max-w-[36rem] text-[0.9375rem] leading-relaxed">
+            <p className="text-muted-foreground text-body mt-1.5 max-w-[36rem] leading-relaxed">
               Come to our events, or give to a campaign that needs support in your community.
             </p>
           </div>

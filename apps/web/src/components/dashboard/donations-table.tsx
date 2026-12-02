@@ -167,14 +167,14 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/dashboard/donations/${donation.id}`}
-                          className="text-foreground hover:text-primary focus-visible:outline-ring line-clamp-1 text-sm font-bold transition-colors focus-visible:outline-2"
+                          className="text-foreground hover:text-primary focus-visible:outline-ring line-clamp-1 text-sm font-semibold transition-colors focus-visible:outline-2"
                         >
                           {donation.campaignTitle ?? 'General fund'}
                         </Link>
                         {donation.campaignCategory ? (
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold',
+                              'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
                               getCategoryBadgeStyle(donation.campaignCategory),
                             )}
                           >
@@ -201,7 +201,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                   </td>
 
                   {/* Amount Column */}
-                  <td className="font-display text-foreground whitespace-nowrap px-3 py-2.5 align-middle text-sm font-bold tabular-nums xl:py-2">
+                  <td className="font-display text-foreground whitespace-nowrap px-3 py-2.5 align-middle text-sm font-semibold tabular-nums xl:py-2">
                     {formatCurrency(donation.amount)}
                   </td>
 
@@ -234,7 +234,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                   <td className="py-2.5 pl-3 pr-5 text-right align-middle xl:py-2">
                     <Link
                       href={`/dashboard/donations/${donation.id}`}
-                      className="text-primary border-primary/30 focus-visible:outline-ring sweep-fill inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-bold transition-all duration-300 focus-visible:outline-2 motion-reduce:transition-none"
+                      className="text-primary border-primary/30 focus-visible:outline-ring sweep-fill inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-semibold transition-all duration-300 focus-visible:outline-2 motion-reduce:transition-none"
                     >
                       <span>View</span>
                       <span aria-hidden="true">→</span>
@@ -261,7 +261,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/dashboard/donations/${donation.id}`}
-                      className="text-foreground hover:text-primary line-clamp-1 text-sm font-bold"
+                      className="text-foreground hover:text-primary line-clamp-1 text-sm font-semibold"
                     >
                       {donation.campaignTitle ?? 'General fund'}
                     </Link>
@@ -271,7 +271,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                     <div className="mt-1">
                       <span
                         className={cn(
-                          'inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold',
+                          'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
                           getCategoryBadgeStyle(donation.campaignCategory),
                         )}
                       >
@@ -295,7 +295,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
 
               {/* Bottom row: Amount & Actions */}
               <div className="border-border/40 flex items-center justify-between border-t pt-1">
-                <span className="font-display text-foreground text-base font-bold tabular-nums">
+                <span className="font-display text-foreground text-base font-semibold tabular-nums">
                   {formatCurrency(donation.amount)}
                 </span>
                 <div className="flex items-center gap-2">
@@ -310,7 +310,7 @@ export function DonationsTable({ donations, currentSort = '-donationDate' }: Don
                   ) : null}
                   <Link
                     href={`/dashboard/donations/${donation.id}`}
-                    className="text-primary border-primary/30 sweep-fill inline-flex items-center gap-1 rounded-full border px-3.5 py-1 text-xs font-bold transition-all duration-300 motion-reduce:transition-none"
+                    className="text-primary border-primary/30 sweep-fill inline-flex items-center gap-1 rounded-full border px-3.5 py-1 text-xs font-semibold transition-all duration-300 motion-reduce:transition-none"
                   >
                     <span>View</span>
                     <span aria-hidden="true">→</span>

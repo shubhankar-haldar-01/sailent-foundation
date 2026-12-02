@@ -58,7 +58,6 @@ export function CampaignImpact({ campaign }: { campaign: Campaign }) {
     <section id="campaign-impact" aria-labelledby="impact-heading" className="mt-12 scroll-mt-32">
       <SectionHeading
         id="impact-heading"
-        size="md"
         title="The difference your support can make"
         lead="Your contribution can create real and lasting change for the people this campaign serves."
       />
@@ -84,7 +83,7 @@ export function CampaignImpact({ campaign }: { campaign: Campaign }) {
                 <span className="min-w-0">
                   <span
                     data-numeric=""
-                    className="text-h3 block font-bold leading-tight tracking-tight"
+                    className="text-h3 block font-semibold leading-tight tracking-tight"
                   >
                     {card.value}
                     {card.unit ? (
@@ -105,13 +104,13 @@ export function CampaignImpact({ campaign }: { campaign: Campaign }) {
 
       {examples.length > 0 ? (
         <div className="border-border/70 bg-surface mt-4 rounded-xl border p-4">
-          <h3 className="text-body font-bold">What one gift does</h3>
+          <h3 className="text-body font-semibold">What one gift does</h3>
           <ul className="mt-2 space-y-1.5">
             {examples.map((product) => (
               <li key={product.id} className="text-body-sm text-foreground flex gap-2">
                 <Gift className="text-success mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <span data-numeric="" className="font-bold tabular-nums">
+                  <span data-numeric="" className="font-semibold tabular-nums">
                     {formatCurrency(product.unitAmount)}
                   </span>{' '}
                   provides one {product.name}.

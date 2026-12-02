@@ -17,16 +17,16 @@ export function StoriesCta() {
         <div className="bg-primary-soft min-[70rem]:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] relative grid items-center gap-8 overflow-hidden rounded-[1.25rem] px-6 py-8 sm:px-12 lg:-mx-[1.125rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-3 lg:py-[1.125rem] lg:pl-[4.125rem] lg:pr-4">
           <div className="relative">
             <TripleRays className="text-primary absolute -left-9 -top-6 hidden w-9 -rotate-90 sm:block" />
-            <p className="text-primary text-caption font-bold uppercase tracking-[0.04em]">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
               Be part of the change
             </p>
             <h2
               id="stories-cta-heading"
-              className="font-display mt-2 text-[clamp(1.6rem,1.2rem+1.4vw,2.0625rem)] font-bold leading-tight tracking-[-0.01em]"
+              className="font-display mt-2 text-[clamp(1.6rem,1.2rem+1.4vw,2.0625rem)] font-semibold leading-tight tracking-[-0.01em]"
             >
               Support more stories like these
             </h2>
-            <p className="text-muted-foreground mt-3 max-w-[31rem] text-[0.875rem] leading-[1.6]">
+            <p className="text-muted-foreground text-body-sm mt-3 max-w-[31rem]">
               <span className="lg:block">
                 Your support helps us continue long-term work in education,{' '}
               </span>
@@ -35,7 +35,7 @@ export function StoriesCta() {
             <Button
               variant="action"
               asChild
-              className="mt-6 h-12 px-[4.75rem] text-[0.9375rem] font-bold"
+              className="text-control mt-6 h-12 px-[4.75rem] font-semibold"
             >
               <Link href="/campaigns">
                 Donate now

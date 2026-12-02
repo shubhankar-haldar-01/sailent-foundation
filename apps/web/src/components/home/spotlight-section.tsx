@@ -225,7 +225,7 @@ export function SpotlightSection({
           {/* Heading */}
           <h2
             id="spotlight-title"
-            className="font-display text-foreground text-2xl font-bold tracking-tight sm:text-3xl lg:text-[34px]"
+            className="font-display text-foreground text-section font-semibold"
           >
             <span>In the</span> <span>spotlight</span>
           </h2>
@@ -234,7 +234,7 @@ export function SpotlightSection({
           <div className="bg-primary mx-auto mt-1.5 h-1 w-10 rounded-full" aria-hidden="true" />
 
           {/* Supporting text */}
-          <p className="text-muted-foreground mx-auto mt-2 max-w-xl font-sans text-xs sm:text-sm md:text-[15px]">
+          <p className="text-muted-foreground text-body mx-auto mt-2 max-w-xl font-sans">
             Our work and impact across the media
           </p>
         </div>

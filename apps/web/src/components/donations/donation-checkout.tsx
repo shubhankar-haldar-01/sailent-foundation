@@ -1066,7 +1066,7 @@ export function DonationCheckout({
                   <CampaignThumb selection={selection} className="size-20 rounded-2xl" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-highlight-ink text-xs font-bold uppercase tracking-[0.08em]">
+                      <p className="text-overline tracking-(--text-overline--letter-spacing) text-highlight-ink uppercase">
                         Campaign
                       </p>
                       <Button
@@ -1080,7 +1080,7 @@ export function DonationCheckout({
                         Change
                       </Button>
                     </div>
-                    <p className="font-display text-body mt-0.5 line-clamp-3 font-bold leading-snug">
+                    <p className="font-display text-body mt-0.5 line-clamp-3 font-semibold leading-snug">
                       {selection.campaignTitle}
                     </p>
                   </div>
@@ -1091,7 +1091,7 @@ export function DonationCheckout({
                 <div className="border-border rounded-2xl border p-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="text-body font-semibold">Donation summary</h3>
-                    <p data-numeric="" className="text-body font-bold tabular-nums">
+                    <p data-numeric="" className="text-body font-semibold tabular-nums">
                       {total}
                     </p>
                   </div>
@@ -1117,8 +1117,11 @@ export function DonationCheckout({
                     ) : null}
                   </dl>
                   <div className="border-border mt-3 flex items-baseline justify-between gap-3 border-t border-dashed pt-3">
-                    <p className="text-body font-bold">Total payable</p>
-                    <p data-numeric="" className="font-display text-body-lg font-bold tabular-nums">
+                    <p className="text-body font-semibold">Total payable</p>
+                    <p
+                      data-numeric=""
+                      className="font-display text-body-lg font-semibold tabular-nums"
+                    >
                       {total}
                     </p>
                   </div>

@@ -28,7 +28,7 @@ export function RecentPayments({ donations }: { donations: DonorDonation[] }) {
           <div>
             <h2
               id="payments-heading"
-              className="font-display text-foreground text-lg font-bold sm:text-xl"
+              className="font-display text-foreground text-lg font-semibold sm:text-xl"
             >
               Recent successful payments
             </h2>
@@ -82,7 +82,7 @@ export function RecentPayments({ donations }: { donations: DonorDonation[] }) {
                       <Td>
                         {/* In full, on one line, a size down. Real references are 12 characters
                             ("DON-" and eight); the column fits the 16 of the demo ones. */}
-                        <span data-numeric="" className="block whitespace-nowrap text-[0.8125rem]">
+                        <span data-numeric="" className="text-caption block whitespace-nowrap">
                           {donation.reference}
                         </span>
                       </Td>

@@ -19,7 +19,7 @@ export function StatCards({ impact }: { impact: DonorImpact }) {
           aria-hidden="true"
           className="bg-primary/10 text-primary flex size-14 shrink-0 items-center justify-center rounded-2xl"
         >
-          <span className="font-display flex size-8 items-center justify-center rounded-full border-2 border-current text-sm font-bold">
+          <span className="font-display flex size-8 items-center justify-center rounded-full border-2 border-current text-sm font-semibold">
             ₹
           </span>
         </div>
@@ -27,7 +27,7 @@ export function StatCards({ impact }: { impact: DonorImpact }) {
           <p className="text-muted-foreground text-xs font-medium sm:text-sm">Total donations</p>
           <p
             data-numeric=""
-            className="font-display text-foreground text-2xl font-bold tabular-nums sm:text-[1.75rem]"
+            className="font-display text-foreground text-h2 font-semibold tabular-nums"
           >
             {formatCurrency(impact.totalGiven)}
           </p>
@@ -53,7 +53,7 @@ export function StatCards({ impact }: { impact: DonorImpact }) {
           </p>
           <p
             data-numeric=""
-            className="font-display text-foreground text-2xl font-bold tabular-nums sm:text-[1.75rem]"
+            className="font-display text-foreground text-h2 font-semibold tabular-nums"
           >
             {String(impact.campaignsSupported || 0)}
           </p>

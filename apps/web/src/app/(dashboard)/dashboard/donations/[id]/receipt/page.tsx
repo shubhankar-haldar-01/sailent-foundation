@@ -88,10 +88,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <Card className="print:border-border-strong print:bg-surface p-6 md:p-8 print:mx-auto print:max-w-3xl print:rounded-2xl print:border print:p-8 print:shadow-none">
         <header className="border-border flex flex-wrap items-start justify-between gap-4 border-b pb-6">
           <div>
-            <p className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
               Receipt
             </p>
-            <p data-numeric="" className="text-h2 mt-1 font-bold">
+            <p data-numeric="" className="text-h2 mt-1 font-semibold">
               {receipt.receiptNumber}
             </p>
             <p className="text-caption text-muted-foreground mt-1">
@@ -111,7 +111,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <dl className="border-border bg-surface-sunken mt-6 grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
             {registrations.map(([label, value]) => (
               <div key={label} className="min-w-0">
-                <dt className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+                <dt className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                   {label}
                 </dt>
                 <dd
@@ -129,10 +129,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         ) : null}
 
         <div className="border-border mt-6 rounded-lg border p-4">
-          <p className="text-caption text-muted-foreground font-semibold uppercase tracking-wide">
+          <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
             Amount received
           </p>
-          <p data-numeric="" className="text-h2 mt-1 font-bold tabular-nums">
+          <p data-numeric="" className="text-h2 mt-1 font-semibold tabular-nums">
             {formatCurrency(receipt.amount)}
           </p>
           <p className="text-body-sm text-muted-foreground">{rupeesInWords(receipt.amount)}</p>
@@ -154,7 +154,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
         {lineItems.length > 0 ? (
           <div className="mt-6">
-            <h2 className="text-body-sm font-semibold">Items</h2>
+            <h2 className="text-body-sm font-sans font-semibold">Items</h2>
             <ul className="border-border divide-border mt-2 divide-y rounded-md border">
               {lineItems.map((item, index) => (
                 <li
@@ -181,7 +181,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
         <div className="border-border mt-6 flex items-baseline justify-between border-t pt-4">
           <span className="text-body font-semibold">Total received</span>
-          <span data-numeric="" className="text-h3 font-bold tabular-nums">
+          <span data-numeric="" className="text-h3 font-semibold tabular-nums">
             {formatCurrency(receipt.amount)}
           </span>
         </div>

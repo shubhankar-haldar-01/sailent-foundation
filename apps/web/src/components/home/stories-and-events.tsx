@@ -36,7 +36,7 @@ function StoryCard({ story, wide }: { story: Story; wide: boolean }) {
       </div>
 
       <div className="flex flex-1 flex-col pt-3.5">
-        <h3 className="font-display text-foreground text-base font-bold leading-snug tracking-tight sm:text-[1.0625rem]">
+        <h3 className="font-display text-foreground text-body sm:text-body-lg font-semibold leading-snug tracking-tight">
           <Link
             href={`/stories/${story.slug}`}
             className="focus-visible:outline-ring hover:text-primary rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -44,10 +44,10 @@ function StoryCard({ story, wide }: { story: Story; wide: boolean }) {
             {story.title}
           </Link>
         </h3>
-        <p className="text-muted-foreground mt-2 line-clamp-3 text-xs leading-relaxed sm:text-[13px]">
+        <p className="text-muted-foreground text-body-sm mt-2 line-clamp-3 leading-relaxed">
           {story.summary}
         </p>
-        <p className="text-primary mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-bold sm:text-[13px]">
+        <p className="text-primary text-body-sm mt-auto inline-flex items-center gap-1.5 pt-4 font-semibold">
           Read story
           <ArrowRight
             className="size-3.5 transition-transform duration-200 group-hover:translate-x-1"
@@ -74,18 +74,18 @@ function EventRow({ event }: { event: SailentEvent }) {
         >
           <span
             data-numeric=""
-            className="text-foreground block text-lg font-black tabular-nums leading-none sm:text-xl"
+            className="text-foreground block text-lg font-semibold tabular-nums leading-none sm:text-xl"
           >
             {day}
           </span>
-          <span className="text-muted-foreground mt-1 block text-[10px] font-extrabold uppercase leading-none tracking-wider sm:text-[11px]">
+          <span className="text-muted-foreground mt-1 block text-[10px] font-semibold uppercase leading-none tracking-wider sm:text-[11px]">
             {month}
           </span>
         </p>
 
         {/* Event info */}
         <div className="min-w-0">
-          <h3 className="font-display text-foreground line-clamp-1 text-sm font-bold leading-snug tracking-tight sm:text-[15px]">
+          <h3 className="font-display text-foreground text-body line-clamp-1 font-semibold leading-snug tracking-tight">
             <Link
               href={`/events/${event.slug}`}
               className="hover:text-info-action focus-visible:outline-ring rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -93,7 +93,7 @@ function EventRow({ event }: { event: SailentEvent }) {
               {event.title}
             </Link>
           </h3>
-          <p className="text-muted-foreground mt-1 truncate text-xs sm:text-[13px]">
+          <p className="text-muted-foreground text-caption mt-1 truncate">
             {event.venueName ?? event.city ?? 'Venue to be confirmed'}
           </p>
           <time dateTime={event.startsAt} className="sr-only">
@@ -103,7 +103,7 @@ function EventRow({ event }: { event: SailentEvent }) {
       </div>
 
       {/* Register link on right */}
-      <span className="text-primary inline-flex shrink-0 items-center gap-1 text-xs font-bold sm:text-sm">
+      <span className="text-primary inline-flex shrink-0 items-center gap-1 text-xs font-semibold sm:text-sm">
         Register
         <ArrowRight
           className="size-3.5 transition-transform duration-200 group-hover:translate-x-1"

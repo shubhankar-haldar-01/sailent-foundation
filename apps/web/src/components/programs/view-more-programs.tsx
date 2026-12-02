@@ -20,7 +20,7 @@ export function ViewMorePrograms({ href }: { href: string }) {
         asChild
         variant="secondary"
         size="lg"
-        className="group h-12 px-10 text-[0.9375rem] shadow-none sm:h-[3.25rem] sm:px-12 sm:text-[0.9375rem]"
+        className="text-control group h-12 px-10 shadow-none sm:h-[3.25rem] sm:px-12"
       >
         <Link href={href} scroll={false}>
           View more programs

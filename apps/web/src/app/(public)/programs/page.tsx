@@ -87,11 +87,11 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Sea
           */}
           <h2
             id="programs-list-title"
-            className="font-display text-h2 text-foreground font-semibold tracking-tight"
+            className="font-display text-section text-foreground font-semibold"
           >
             Explore <span className="text-primary">our programs</span>
           </h2>
-          <p className="text-muted-foreground mt-2 max-w-[44rem] text-base sm:text-[1.0625rem]">
+          <p className="text-muted-foreground text-body sm:text-body-lg mt-2 max-w-[44rem]">
             Focused initiatives that create real and lasting change in communities.
           </p>
 
@@ -134,7 +134,7 @@ function NoPrograms({ filtered }: { filtered: boolean }) {
       <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full">
         <LayoutGrid className="size-6" aria-hidden="true" />
       </span>
-      <p className="font-display text-h4 mt-4 font-bold">
+      <p className="font-display text-h4 mt-4 font-semibold">
         {filtered ? 'No programs match' : 'No programs published yet'}
       </p>
       <p className="text-body-sm text-muted-foreground mt-1 max-w-md">

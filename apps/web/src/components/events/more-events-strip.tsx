@@ -25,7 +25,7 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2
             id="more-events-heading"
-            className="font-display text-foreground text-2xl font-bold tracking-tight sm:text-3xl"
+            className="font-display text-foreground text-2xl font-semibold tracking-tight sm:text-3xl"
           >
             More events you might like
           </h2>
@@ -69,11 +69,11 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
                   >
                     <span
                       data-numeric=""
-                      className="font-display text-primary text-lg font-extrabold leading-none"
+                      className="font-display text-primary text-lg font-semibold leading-none"
                     >
                       {badge.day}
                     </span>
-                    <span className="text-foreground mt-0.5 text-[0.625rem] font-bold uppercase leading-none tracking-wide">
+                    <span className="text-foreground mt-0.5 text-[0.625rem] font-semibold uppercase leading-none tracking-wide">
                       {badge.month}
                     </span>
                     <span
@@ -91,7 +91,7 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
                   <div>
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[0.6875rem] font-semibold',
+                        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium',
                         tone.chip || 'bg-info-subtle text-info',
                       )}
                     >
@@ -101,7 +101,7 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
                   </div>
 
                   {/* Title */}
-                  <h3 className="font-display text-foreground group-hover:text-primary mt-2.5 line-clamp-2 text-base font-bold leading-snug transition-colors">
+                  <h3 className="font-display text-foreground group-hover:text-primary mt-2.5 line-clamp-2 text-base font-semibold leading-snug transition-colors">
                     <Link href={`/events/${item.slug}`}>{item.title}</Link>
                   </h3>
 

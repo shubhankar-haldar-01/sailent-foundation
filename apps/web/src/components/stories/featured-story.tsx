@@ -38,7 +38,7 @@ export function FeaturedStory({ story }: { story: Story }) {
         />
 
         {storyCategory ? (
-          <span className="bg-primary text-primary-foreground shadow-card absolute bottom-4 left-4 z-10 inline-flex h-9 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-bold sm:bottom-5 sm:left-5 sm:h-[2.375rem] sm:px-5">
+          <span className="bg-primary text-primary-foreground shadow-card text-caption absolute bottom-4 left-4 z-10 inline-flex h-9 items-center gap-2 rounded-full px-4 font-semibold sm:bottom-5 sm:left-5 sm:h-[2.375rem] sm:px-5">
             <StoryCategoryIcon
               category={storyCategory}
               className="text-primary-foreground size-[1.125rem]"
@@ -49,12 +49,12 @@ export function FeaturedStory({ story }: { story: Story }) {
       </div>
 
       <div className="bg-surface-warm relative flex flex-col items-start justify-center overflow-hidden px-6 py-7 sm:px-9 sm:py-9 lg:px-11 lg:py-6">
-        <p className="bg-accent text-primary relative inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[0.8125rem] font-semibold">
+        <p className="bg-accent text-primary text-caption relative inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-semibold">
           <Star className="fill-primary text-primary size-4" aria-hidden="true" />
           Featured story
         </p>
 
-        <h2 className="font-display text-foreground relative mt-3.5 text-[1.625rem] font-bold leading-tight tracking-[-0.015em] sm:text-[1.75rem] xl:text-[1.875rem]">
+        <h2 className="font-display text-foreground text-h2 relative mt-3.5 font-semibold leading-tight">
           <Link
             href={href}
             className="hover:text-primary focus-visible:outline-ring rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -64,7 +64,7 @@ export function FeaturedStory({ story }: { story: Story }) {
         </h2>
 
         {story.summary ? (
-          <p className="text-muted-foreground relative mt-2.5 max-w-[30rem] text-[0.9375rem] leading-relaxed">
+          <p className="text-muted-foreground text-body relative mt-2.5 max-w-[30rem] leading-relaxed">
             {story.summary}
           </p>
         ) : null}
@@ -73,7 +73,7 @@ export function FeaturedStory({ story }: { story: Story }) {
 
         <Button
           asChild
-          className="relative mt-6 h-12 px-8 text-base font-bold sm:h-[3.375rem] sm:px-10 sm:text-[1.0625rem]"
+          className="relative mt-6 h-12 px-8 text-base font-semibold sm:h-[3.375rem] sm:px-10"
         >
           <Link href={href}>
             Read full story

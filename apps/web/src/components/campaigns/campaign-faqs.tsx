@@ -26,7 +26,6 @@ export function CampaignFaqs({ faqs }: { faqs: Campaign['faqs'] }) {
     <section id="campaign-faqs" aria-labelledby="faqs-heading" className="mt-12 scroll-mt-32">
       <SectionHeading
         id="faqs-heading"
-        size="md"
         title="FAQs"
         lead="Find answers to common questions about this campaign."
       />

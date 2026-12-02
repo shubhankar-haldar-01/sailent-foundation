@@ -91,7 +91,7 @@ export default async function MyEventsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-h1 font-bold">Your events</h1>
+        <h1 className="text-h1 font-semibold">Your events</h1>
         <p className="text-body text-muted-foreground mt-2">
           Everything you have registered for, and everything you have been to.
         </p>

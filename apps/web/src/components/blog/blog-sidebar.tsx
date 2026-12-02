@@ -63,7 +63,7 @@ export function BlogSidebar({ latestPosts, currentQuery = '', className }: BlogS
           <span aria-hidden="true" className="bg-primary inline-block h-4 w-1 rounded-full" />
           <h3
             id="latest-articles-title"
-            className="font-display text-foreground text-base font-bold"
+            className="font-display text-foreground text-base font-semibold"
           >
             Latest articles
           </h3>
@@ -92,11 +92,11 @@ export function BlogSidebar({ latestPosts, currentQuery = '', className }: BlogS
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-display group-hover:text-primary text-foreground line-clamp-2 text-xs font-semibold leading-snug transition-colors sm:text-sm">
+                    <h4 className="group-hover:text-primary text-foreground text-body-sm line-clamp-2 font-sans font-semibold leading-snug transition-colors">
                       {post.title}
                     </h4>
                     {post.publishedAt ? (
-                      <div className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-[11px] font-medium">
+                      <div className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs font-medium">
                         <Calendar className="text-primary size-3 shrink-0" aria-hidden="true" />
                         <time dateTime={post.publishedAt}>
                           {formatArticleDate(post.publishedAt)}
@@ -165,7 +165,7 @@ function BlogNewsletterCard() {
           <Send className="text-primary size-4 stroke-[2.2]" aria-hidden="true" />
           <h3
             id="subscribe-panel-title"
-            className="font-display text-foreground text-base font-bold"
+            className="font-display text-foreground text-base font-semibold"
           >
             Subscribe to our blog
           </h3>

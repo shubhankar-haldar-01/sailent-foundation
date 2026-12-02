@@ -405,7 +405,6 @@ export function DonationBuilder({
           >
             <SectionHeading
               id="choose-products"
-              size="md"
               title="Choose how you want to help"
               lead="Select the items you want to support. Your contribution will help us provide immediate relief to those in need."
             />

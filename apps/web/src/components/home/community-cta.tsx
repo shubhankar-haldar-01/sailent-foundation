@@ -103,7 +103,7 @@ export function CommunityCta() {
           <div className="text-center">
             <h2
               id="community-title"
-              className="font-display text-h2 text-balance font-bold tracking-tight text-white"
+              className="font-display text-section text-balance font-semibold text-white"
             >
               Join our community
             </h2>
@@ -154,7 +154,7 @@ export function CommunityCta() {
                   >
                     <action.icon className="size-[1.6rem]" aria-hidden="true" />
                   </span>
-                  <span className="text-body-sm font-bold">{action.title}</span>
+                  <span className="text-body-sm font-semibold">{action.title}</span>
                   <span className="text-caption text-muted-foreground text-balance leading-tight">
                     {action.blurb}
                   </span>

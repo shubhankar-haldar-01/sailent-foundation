@@ -110,7 +110,7 @@ export function EventRegistrationHero({ event, categoryName = null }: EventRegis
             ) : null}
 
             {/* Two-Tone Headline in Same Line */}
-            <h1 className="font-display text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[44px] lg:leading-[1.15]">
+            <h1 className="font-display text-foreground text-display font-semibold">
               <span>{first}</span>
               {second ? <span className="text-primary"> {second}</span> : null}
             </h1>
@@ -144,11 +144,11 @@ export function EventRegistrationHero({ event, categoryName = null }: EventRegis
                     <Calendar className="size-5 stroke-[2]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-caption text-muted-foreground font-medium uppercase tracking-wider">
+                    <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                       Date
                     </p>
                     <p
-                      className="text-foreground mt-0.5 truncate text-sm font-bold"
+                      className="text-foreground mt-0.5 truncate text-sm font-semibold"
                       data-numeric=""
                     >
                       {dateStr}
@@ -163,11 +163,11 @@ export function EventRegistrationHero({ event, categoryName = null }: EventRegis
                     <Clock className="size-5 stroke-[2]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-caption text-muted-foreground font-medium uppercase tracking-wider">
+                    <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                       Time
                     </p>
                     <p
-                      className="text-foreground mt-0.5 truncate text-sm font-bold"
+                      className="text-foreground mt-0.5 truncate text-sm font-semibold"
                       data-numeric=""
                     >
                       {timeStr}
@@ -182,11 +182,11 @@ export function EventRegistrationHero({ event, categoryName = null }: EventRegis
                     <MapPin className="size-5 stroke-[2]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-caption text-muted-foreground font-medium uppercase tracking-wider">
+                    <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                       Location
                     </p>
                     <p
-                      className="text-foreground mt-0.5 line-clamp-1 text-sm font-bold"
+                      className="text-foreground mt-0.5 line-clamp-1 text-sm font-semibold"
                       title={venue}
                     >
                       {venue}

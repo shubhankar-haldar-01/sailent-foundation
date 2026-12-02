@@ -56,7 +56,7 @@ export function MemberCard({ member }: MemberCardProps) {
           </div>
         )}
       </div>
-      <h3 className="text-foreground mt-3 truncate text-[0.9375rem] font-semibold leading-snug tracking-tight">
+      <h3 className="text-foreground text-body mt-3 truncate font-semibold leading-snug tracking-tight">
         {member.name}
       </h3>
     </article>

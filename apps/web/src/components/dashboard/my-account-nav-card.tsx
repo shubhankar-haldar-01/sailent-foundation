@@ -34,7 +34,9 @@ export function MyAccountNavCard({ className }: { className?: string }) {
       aria-label="Account quick navigation"
       className={cn('card-standard rounded-2xl p-5 sm:p-6', className)}
     >
-      <h2 className="font-display text-foreground text-lg font-bold tracking-tight">My account</h2>
+      <h2 className="font-display text-foreground text-lg font-semibold tracking-tight">
+        My account
+      </h2>
       <div className="border-border/60 my-3.5 border-t" />
 
       <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-sm">
@@ -47,7 +49,7 @@ export function MyAccountNavCard({ className }: { className?: string }) {
                 {...(current ? { 'aria-current': 'page' as const } : {})}
                 className={cn(
                   'focus-visible:outline-ring flex min-h-6 items-center gap-2.5 rounded-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
-                  current ? 'text-primary font-bold' : 'text-foreground/85 hover:text-primary',
+                  current ? 'text-primary font-semibold' : 'text-foreground/85 hover:text-primary',
                 )}
               >
                 <Icon className="size-4.5 shrink-0 stroke-[2]" aria-hidden="true" />

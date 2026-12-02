@@ -92,10 +92,10 @@ export function UiStatesShowcase() {
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <TopProgressBar />
       <header>
-        <p className="text-caption text-muted-foreground font-semibold uppercase tracking-wider">
+        <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
           Development only
         </p>
-        <h1 className="text-h2 font-bold">UI feedback and states</h1>
+        <h1 className="text-h2 font-semibold">UI feedback and states</h1>
         <p className="text-body text-muted-foreground mt-1">
           The shared building blocks from Phase 1, before they are rolled out. Rules:
           docs/ui-feedback.md.

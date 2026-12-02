@@ -113,7 +113,7 @@ const buttonVariants = cva(
         sm: 'pointer-coarse:relative pointer-coarse:touch-target h-9 rounded-lg px-3.5 text-sm',
 
         /** Medium: 44px, the default. */
-        md: 'h-11 rounded-lg px-5 text-sm sm:text-[0.9375rem]',
+        md: 'h-11 rounded-lg px-5 text-sm sm:text-control',
 
         /** Large: 48px, the page's main action. */
         lg: 'h-12 rounded-lg px-6 text-base',

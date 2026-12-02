@@ -103,7 +103,7 @@ export function TeamDirectory({ initialMembers }: TeamDirectoryProps) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <h2
               id="our-team-heading"
-              className="font-display text-h2 text-foreground font-semibold tracking-tight"
+              className="font-display text-section text-foreground font-semibold"
             >
               Our team
             </h2>

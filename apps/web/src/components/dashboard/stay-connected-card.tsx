@@ -51,7 +51,7 @@ export function StayConnectedCard({ className }: { className?: string }) {
       {/* Heading */}
       <h2
         id="stay-connected-title"
-        className="font-display text-foreground mt-3 text-lg font-bold leading-snug sm:text-xl"
+        className="font-display text-foreground mt-3 text-lg font-semibold leading-snug sm:text-xl"
       >
         Get campaign updates and impact stories in your inbox
       </h2>

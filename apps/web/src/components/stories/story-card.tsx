@@ -73,7 +73,7 @@ export function StoryCard({
             />
           </div>
           <div className="min-w-0 flex-1 py-0.5">
-            <h3 className="font-display dark:text-foreground text-foreground line-clamp-2 text-sm font-bold leading-snug tracking-[-0.01em] sm:text-[0.9375rem]">
+            <h3 className="font-display dark:text-foreground text-foreground text-body line-clamp-2 font-semibold leading-snug tracking-[-0.01em]">
               <Link
                 href={href}
                 className="group-hover:text-primary transition-colors after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
@@ -133,7 +133,7 @@ export function StoryCard({
         {storyCategory ? (
           <span
             className={cn(
-              'bg-surface shadow-card absolute left-3.5 top-3.5 z-10 inline-flex h-[2.125rem] items-center gap-2 rounded-full px-3.5 text-[0.8125rem] font-bold',
+              'bg-surface shadow-card text-caption absolute left-3.5 top-3.5 z-10 inline-flex h-[2.125rem] items-center gap-2 rounded-full px-3.5 font-semibold',
               badgeInk(storyCategory),
             )}
           >
@@ -144,7 +144,7 @@ export function StoryCard({
       </div>
 
       <div className="flex min-w-0 flex-col p-5 sm:p-6 xl:py-5">
-        <h3 className="font-display text-foreground line-clamp-2 text-lg font-bold leading-tight tracking-[-0.01em] sm:text-xl xl:text-[1.3125rem]">
+        <h3 className="font-display text-foreground text-body-lg sm:text-h4 line-clamp-2 font-semibold leading-tight tracking-[-0.01em]">
           <Link
             href={href}
             className="group-hover:text-primary transition-colors after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
@@ -154,7 +154,7 @@ export function StoryCard({
         </h3>
 
         {story.summary ? (
-          <p className="text-muted-foreground mt-2.5 line-clamp-2 text-sm leading-normal sm:text-[0.9375rem]">
+          <p className="text-muted-foreground text-body-sm sm:text-body mt-2.5 line-clamp-2 leading-normal">
             {story.summary}
           </p>
         ) : null}
@@ -164,7 +164,7 @@ export function StoryCard({
         {/* At the foot of the column, so the arrow lines up across the cards in a row. */}
         <span
           aria-hidden="true"
-          className="text-primary mt-auto inline-flex items-center gap-3 pt-5 text-[0.9375rem] font-bold"
+          className="text-primary text-body-sm mt-auto inline-flex items-center gap-3 pt-5 font-semibold"
         >
           Read story
           <span className="bg-primary/12 text-primary duration-(--duration-base) group-hover:bg-primary group-hover:text-primary-foreground grid size-8 shrink-0 place-items-center rounded-full transition-colors">

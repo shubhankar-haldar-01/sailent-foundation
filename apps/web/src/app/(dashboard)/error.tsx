@@ -30,7 +30,7 @@ export default function DashboardError({
       <span className="bg-destructive-subtle text-destructive mx-auto grid size-12 place-items-center rounded-full">
         <CircleAlert className="size-6" aria-hidden="true" />
       </span>
-      <h1 className="font-display text-foreground mt-4 text-[1.375rem] font-bold">
+      <h1 className="font-display text-foreground text-h3 mt-4 font-semibold">
         Something went wrong
       </h1>
       <p className="text-body-sm text-muted-foreground mx-auto mt-2 max-w-sm">

@@ -63,7 +63,7 @@ export function TeamMemberCard({
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
         />
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="text-body-lg font-display font-bold leading-tight">
+          <h3 className="text-body-lg font-display font-semibold leading-tight">
             <Link
               href={`/team/${member.slug}`}
               className="focus-visible:outline-ring rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 group-hover:underline group-hover:underline-offset-4"

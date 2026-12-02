@@ -93,7 +93,8 @@ const DEADLINE_DATE = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 
-const EYEBROW = 'text-muted-foreground text-[0.6875rem] font-semibold tracking-[0.08em] uppercase';
+const EYEBROW =
+  'text-overline tracking-(--text-overline--letter-spacing) uppercase text-muted-foreground';
 
 function Field({
   label,
@@ -196,7 +197,9 @@ export function DonationSuccess({
               <Check className="size-6" strokeWidth={3} />
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-h3 font-bold">Thank you{firstName ? `, ${firstName}` : ''}!</h1>
+              <h1 className="text-h3 font-semibold">
+                Thank you{firstName ? `, ${firstName}` : ''}!
+              </h1>
               <p className="text-body-sm text-muted-foreground mt-1">
                 Your donation to <strong className="text-foreground">{campaign}</strong> was
                 successful. A receipt is on its way to your email.
@@ -213,7 +216,7 @@ export function DonationSuccess({
               <p className={EYEBROW}>Amount paid</p>
               <p
                 data-numeric=""
-                className="font-display mt-1.5 text-[2.5rem] font-bold tabular-nums leading-none"
+                className="font-display mt-1.5 text-[2.5rem] font-semibold tabular-nums leading-none"
               >
                 {formatCurrency(donation.amount)}
               </p>
@@ -316,8 +319,8 @@ export function DonationSuccess({
             ))}
           </ul>
           <div className="border-border mt-2 flex items-center justify-between border-t pt-3">
-            <span className="text-body-sm font-bold">Total paid</span>
-            <span data-numeric="" className="text-h4 font-bold tabular-nums">
+            <span className="text-body-sm font-semibold">Total paid</span>
+            <span data-numeric="" className="text-h4 font-semibold tabular-nums">
               {formatCurrency(donation.amount)}
             </span>
           </div>

@@ -99,12 +99,12 @@ export function NewsletterSection() {
 
               {/* Text content */}
               <div className="min-w-0 flex-1">
-                <p className="text-highlight font-sans text-xs font-bold uppercase tracking-wider">
+                <p className="text-overline tracking-(--text-overline--letter-spacing) text-highlight font-sans uppercase">
                   STAY CONNECTED
                 </p>
                 <h2
                   id="newsletter-title"
-                  className="font-display mt-0.5 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-tight"
+                  className="font-display text-section mt-0.5 font-semibold text-white"
                 >
                   Join our newsletter
                 </h2>

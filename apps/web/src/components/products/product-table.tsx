@@ -69,7 +69,7 @@ export function ProductTable({ products }: { products: CatalogueProduct[] }) {
               Every product in the catalogue, with its default price, status and the number of
               campaigns offering it.
             </caption>
-            <thead className="border-border bg-muted/40 text-muted-foreground border-b text-xs font-semibold uppercase tracking-wider">
+            <thead className="text-overline tracking-(--text-overline--letter-spacing) border-border bg-muted/40 text-muted-foreground border-b uppercase">
               <tr>
                 <th scope="col" className="px-5 py-3.5 font-semibold">
                   Product

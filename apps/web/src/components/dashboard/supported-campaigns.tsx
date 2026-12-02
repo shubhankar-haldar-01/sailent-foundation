@@ -92,7 +92,7 @@ export function SupportedCampaigns({
                       ) : null}
 
                       {/* Campaign Title */}
-                      <h3 className="font-display text-foreground text-base font-bold leading-snug">
+                      <h3 className="font-display text-foreground text-base font-semibold leading-snug">
                         <Link
                           href={`/campaigns/${campaign.slug}`}
                           className="hover:text-primary transition-colors"
@@ -130,13 +130,13 @@ export function SupportedCampaigns({
                                     style={{ width: `${percent}%` }}
                                   />
                                 </div>
-                                <span className="font-display text-foreground text-xs font-bold tabular-nums">
+                                <span className="font-display text-foreground text-xs font-semibold tabular-nums">
                                   {percent}%
                                 </span>
                               </div>
                             ) : null}
                             <p className="text-muted-foreground text-xs">
-                              <span className="font-display text-foreground font-bold tabular-nums">
+                              <span className="font-display text-foreground font-semibold tabular-nums">
                                 {formatCurrency(campaign.amountRaised)}
                               </span>{' '}
                               raised
@@ -189,7 +189,7 @@ export function SupportedCampaigns({
                         sizes="(min-width: 1280px) 72px, 136px"
                       />
                       <div className="min-w-0 md:flex md:flex-wrap md:items-center md:gap-x-3 md:gap-y-1">
-                        <h3 className="text-body-sm min-w-0 font-semibold">
+                        <h3 className="text-body-sm min-w-0 font-sans font-semibold">
                           <Link
                             href={`/campaigns/${campaign.slug}`}
                             className="text-foreground focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -222,7 +222,7 @@ export function SupportedCampaigns({
                     <Link
                       href={`/campaigns/${campaign.slug}`}
                       aria-label={`View ${campaign.title}`}
-                      className="border-primary/70 text-primary focus-visible:outline-ring sweep-fill inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none xl:h-9 xl:px-4"
+                      className="border-primary/70 text-primary focus-visible:outline-ring sweep-fill text-control inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-5 font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none xl:h-9 xl:px-4"
                     >
                       View
                       <ArrowRight className="size-4" aria-hidden="true" />

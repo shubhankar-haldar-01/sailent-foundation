@@ -124,7 +124,7 @@ export default async function StoriesPage({
                     <Link
                       href={moreHref}
                       scroll={false}
-                      className="bg-accent/80 text-primary hover:bg-primary-light focus-visible:outline-ring inline-flex h-12 items-center gap-2 rounded-full px-12 text-[0.9375rem] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-[5.5rem]"
+                      className="bg-accent/80 text-primary hover:bg-primary-light focus-visible:outline-ring text-control inline-flex h-12 items-center gap-2 rounded-full px-12 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-[5.5rem]"
                     >
                       View more stories
                       <ArrowRight className="size-4" aria-hidden="true" />

@@ -116,7 +116,7 @@ export function ImpactStats({ metrics }: { metrics: ImpactMetric[] }) {
                     <span className="min-w-0">
                       <span
                         data-numeric=""
-                        className="font-display text-foreground block text-2xl font-bold tabular-nums leading-none tracking-tight lg:text-[28px]"
+                        className="font-display text-foreground block text-2xl font-semibold tabular-nums leading-none tracking-tight lg:text-[28px]"
                       >
                         {formatNumber(metric.value)}
                         {metric.unit ? (
@@ -137,12 +137,12 @@ export function ImpactStats({ metrics }: { metrics: ImpactMetric[] }) {
             <figure className="border-border dark:border-border flex items-start gap-2.5 border-t pt-4 xl:w-64 xl:shrink-0 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0 2xl:w-72">
               <span
                 aria-hidden="true"
-                className="font-display text-primary select-none text-2xl font-black leading-none sm:text-3xl"
+                className="font-display text-primary select-none text-2xl font-semibold leading-none sm:text-3xl"
               >
                 &ldquo;
               </span>
               <div className="min-w-0">
-                <blockquote className="text-foreground text-xs font-medium leading-snug sm:text-[13px]">
+                <blockquote className="text-foreground text-caption font-medium leading-snug">
                   &ldquo;Together, we can create a more compassionate, equal and sustainable
                   world.&rdquo;
                 </blockquote>

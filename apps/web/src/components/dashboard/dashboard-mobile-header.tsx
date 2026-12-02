@@ -81,7 +81,7 @@ export function DashboardMobileHeader({
             >
               <ArrowLeft className="size-5 stroke-[2.2]" aria-hidden="true" />
             </Link>
-            <h1 className="font-display text-foreground truncate text-lg font-bold sm:text-xl">
+            <h1 className="font-display text-foreground truncate text-lg font-semibold sm:text-xl">
               {title}
             </h1>
           </div>

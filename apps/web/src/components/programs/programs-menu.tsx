@@ -45,7 +45,7 @@ export function ProgramsMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'bg-primary border-primary text-primary-foreground hover:bg-primary-hover group inline-flex h-12 shrink-0 items-center gap-3 whitespace-nowrap rounded-full border px-8 text-[0.9375rem] font-semibold transition-colors',
+          'bg-primary border-primary text-primary-foreground hover:bg-primary-hover text-control group inline-flex h-12 shrink-0 items-center gap-3 whitespace-nowrap rounded-full border px-8 font-semibold transition-colors',
           'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
           className,
         )}
@@ -66,7 +66,7 @@ export function ProgramsMenu({
               key={item.href}
               asChild
               className={cn(
-                'cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[0.9375rem]',
+                'text-control cursor-pointer gap-3 rounded-lg px-3 py-2.5',
                 item.current && 'bg-primary-soft text-primary font-semibold',
               )}
             >

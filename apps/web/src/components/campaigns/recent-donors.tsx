@@ -131,7 +131,6 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
     >
       <SectionHeading
         id="donors-heading"
-        size="md"
         title="Recent supporters"
         lead="People who recently supported this campaign."
         action={sortControl}
@@ -152,7 +151,7 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
             <span
               aria-hidden="true"
               className={cn(
-                'text-caption text-foreground grid size-10 shrink-0 place-items-center rounded-full font-bold',
+                'text-caption text-foreground grid size-10 shrink-0 place-items-center rounded-full font-semibold',
                 AVATAR_TONES[index % AVATAR_TONES.length],
               )}
             >
@@ -173,7 +172,7 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
 
             <span
               data-numeric=""
-              className="text-body text-success shrink-0 font-bold tabular-nums"
+              className="text-body text-success shrink-0 font-semibold tabular-nums"
             >
               {/* Paise only when there are any: "₹500", but "₹319.50". */}
               {formatCurrency(donor.amount)}

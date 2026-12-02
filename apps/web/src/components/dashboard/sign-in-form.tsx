@@ -151,14 +151,14 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
 
       <form id="sign-in-request" action={requestAction} noValidate className="mt-3">
         <div className="flex items-baseline justify-between gap-4">
-          <Label htmlFor="email" className="text-foreground text-[0.9375rem] font-semibold">
+          <Label htmlFor="email" className="text-foreground text-body-sm font-medium">
             Email address
           </Label>
           {onCodeStep ? (
             <button
               type="button"
               onClick={chooseDifferentEmail}
-              className="text-primary focus-visible:outline-ring rounded-sm text-[0.8125rem] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-primary focus-visible:outline-ring text-caption rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Use a different email?
             </button>
@@ -187,14 +187,14 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
               requestError || localError ? 'email-error' : onCodeStep ? 'email-sent' : undefined
             }
             className={cn(
-              'h-11 rounded-lg pl-11 pr-4 text-[0.9375rem]',
+              'text-body h-11 rounded-lg pl-11 pr-4',
               onCodeStep && 'bg-muted/40 text-foreground/80',
             )}
           />
         </div>
 
         {requestError || localError ? (
-          <p id="email-error" role="alert" className="text-destructive mt-1.5 text-[0.8125rem]">
+          <p id="email-error" role="alert" className="text-destructive text-caption mt-1.5">
             {requestError ?? localError}
           </p>
         ) : null}
@@ -202,7 +202,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
           <p
             id="email-sent"
             role="status"
-            className="text-muted-foreground mt-2 text-[0.875rem] leading-relaxed"
+            className="text-muted-foreground text-body-sm mt-2 leading-relaxed"
           >
             If <strong className="text-foreground font-semibold">{sentTo}</strong> has an account, a{' '}
             <span className="whitespace-nowrap">6-digit</span> code is on its way. It expires in 10
@@ -239,7 +239,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
         */}
             {next ? <input type="hidden" name="next" value={next} /> : null}
 
-            <Label htmlFor="code" className="text-foreground text-[0.9375rem] font-semibold">
+            <Label htmlFor="code" className="text-foreground text-body-sm font-medium">
               OTP
             </Label>
             <div className="relative mt-1">
@@ -263,11 +263,11 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
                 placeholder="Enter 6-digit OTP"
                 hasError={Boolean(verifyError)}
                 aria-describedby={verifyError ? 'code-error' : undefined}
-                className="h-11 rounded-lg pl-11 pr-4 text-[0.9375rem] tracking-wide"
+                className="text-body h-11 rounded-lg pl-11 pr-4 tracking-wide"
               />
             </div>
             {verifyError ? (
-              <p id="code-error" role="alert" className="text-destructive mt-1.5 text-[0.8125rem]">
+              <p id="code-error" role="alert" className="text-destructive text-caption mt-1.5">
                 {verifyError}
               </p>
             ) : null}
@@ -286,7 +286,7 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
       ) : null}
 
       {onCodeStep ? (
-        <p className="text-muted-foreground mt-2 text-center text-[0.8125rem]">
+        <p className="text-muted-foreground text-caption mt-2 text-center">
           Didn&rsquo;t receive OTP?{' '}
           {cooldown > 0 ? (
             <span className="text-primary font-medium">Resend OTP in {cooldown}s</span>

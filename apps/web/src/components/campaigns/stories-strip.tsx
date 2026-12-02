@@ -90,7 +90,6 @@ export function StoriesStrip({
     >
       <SectionHeading
         id="stories-heading"
-        size="md"
         title="Stories from the ground"
         lead={
           fromElsewhere
@@ -194,7 +193,7 @@ export function StoriesStrip({
             ) : null}
           </div>
 
-          <h3 id="featured-story-title" className="text-h3 mt-3 font-bold leading-snug">
+          <h3 id="featured-story-title" className="text-h3 mt-3 font-semibold leading-snug">
             {story.title}
           </h3>
 

@@ -38,7 +38,7 @@ export function ViewMoreLink({
       <Link
         href={href}
         scroll={direction !== 'down'}
-        className="bg-accent text-primary focus-visible:outline-ring ease-(--ease-out-soft) group/more shadow-elevated hover:shadow-card-hover sweep-fill inline-flex shrink-0 items-center gap-2 rounded-full px-7 py-3 text-sm font-bold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] motion-reduce:transition-none sm:text-base"
+        className="bg-accent text-primary focus-visible:outline-ring ease-(--ease-out-soft) group/more shadow-elevated hover:shadow-card-hover sweep-fill inline-flex shrink-0 items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] motion-reduce:transition-none sm:text-base"
       >
         {label}
         {/*

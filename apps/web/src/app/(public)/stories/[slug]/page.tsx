@@ -181,12 +181,12 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                 story.programSlug ? (
                   <Link
                     href={`/programs/${story.programSlug}`}
-                    className="text-primary border-border bg-muted hover:border-primary/40 inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="text-overline tracking-(--text-overline--letter-spacing) text-primary border-border bg-muted hover:border-primary/40 inline-flex items-center rounded-md border px-2.5 py-1 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {eyebrow}
                   </Link>
                 ) : (
-                  <span className="text-primary border-border bg-muted inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em]">
+                  <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary border-border bg-muted inline-flex items-center rounded-md border px-2.5 py-1 uppercase">
                     {eyebrow}
                   </span>
                 )
@@ -195,7 +195,7 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
               <h1
                 className={cn(
                   'font-display font-semibold',
-                  'text-foreground mt-3.5 max-w-[42rem] text-3xl leading-[1.12] tracking-[-0.02em] sm:text-4xl lg:text-[3.25rem]',
+                  'text-foreground text-display mt-3.5 max-w-[42rem]',
                 )}
               >
                 {story.title}
@@ -329,11 +329,11 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                 >
                   <h2
                     id="support-program"
-                    className="font-display dark:text-foreground text-foreground text-2xl font-bold"
+                    className="font-display dark:text-foreground text-foreground text-2xl font-semibold"
                   >
                     Support this program
                   </h2>
-                  <p className="dark:text-muted-foreground text-muted-foreground mt-3 text-[0.9375rem] leading-relaxed">
+                  <p className="dark:text-muted-foreground text-muted-foreground text-body mt-3 leading-relaxed">
                     Fund a specific item, or give any amount.
                   </p>
                   <Button asChild fullWidth size="lg" variant="action" className="mt-5">
@@ -358,12 +358,12 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                   <div className="flex items-start gap-3.5">
                     <span
                       aria-hidden="true"
-                      className="text-info shrink-0 select-none font-serif text-3xl font-bold leading-none sm:text-4xl"
+                      className="text-info shrink-0 select-none font-serif text-3xl font-semibold leading-none sm:text-4xl"
                     >
                       “
                     </span>
                     <div className="min-w-0 flex-1">
-                      <blockquote className="dark:text-foreground text-foreground text-[0.9375rem] font-medium italic leading-relaxed">
+                      <blockquote className="dark:text-foreground text-foreground text-body font-medium italic leading-relaxed">
                         “{story.impact}”
                       </blockquote>
                       <figcaption className="dark:text-muted-foreground text-muted-foreground mt-3 text-xs font-medium">
@@ -387,7 +387,7 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
               <div>
                 <h2
                   id="more-stories"
-                  className="font-display dark:text-foreground text-foreground text-2xl font-bold tracking-tight sm:text-3xl"
+                  className="font-display dark:text-foreground text-foreground text-2xl font-semibold tracking-tight sm:text-3xl"
                 >
                   More stories
                 </h2>
@@ -447,12 +447,12 @@ function RelatedCampaign({ campaign }: { campaign: Campaign }) {
       aria-labelledby="related-campaign"
       className="shadow-xs dark:border-border dark:bg-surface-warm border-border bg-muted rounded-2xl border p-6 sm:p-7"
     >
-      <p className="dark:text-muted-foreground text-muted-foreground text-xs font-bold uppercase tracking-wider">
+      <p className="text-overline tracking-(--text-overline--letter-spacing) dark:text-muted-foreground text-muted-foreground uppercase">
         RELATED CAMPAIGN
       </p>
       <h2
         id="related-campaign"
-        className="font-display dark:text-foreground text-foreground mt-2 text-xl font-bold leading-snug tracking-tight"
+        className="font-display dark:text-foreground text-foreground mt-2 text-xl font-semibold leading-snug tracking-tight"
       >
         <Link
           href={href}
@@ -531,12 +531,12 @@ function RelatedCampaign({ campaign }: { campaign: Campaign }) {
         >
           {figures.map((figure) => (
             <div key={figure.label} className="flex min-w-0 flex-col-reverse">
-              <dt className="dark:text-muted-foreground text-muted-foreground mt-0.5 text-[0.6875rem] font-medium">
+              <dt className="dark:text-muted-foreground text-muted-foreground text-caption mt-0.5 font-medium">
                 {figure.label}
               </dt>
               <dd
                 data-numeric=""
-                className="font-display dark:text-foreground text-foreground text-base font-bold leading-tight sm:text-lg"
+                className="font-display dark:text-foreground text-foreground text-base font-semibold leading-tight sm:text-lg"
               >
                 {figure.value}
               </dd>

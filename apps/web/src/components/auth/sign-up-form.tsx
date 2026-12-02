@@ -37,7 +37,7 @@ function Field({
 } & React.ComponentProps<typeof Input>) {
   return (
     <div className={className}>
-      <Label htmlFor={id} className="text-foreground text-[0.9375rem] font-semibold">
+      <Label htmlFor={id} className="text-foreground text-body-sm font-medium">
         {label}
       </Label>
       <div className="relative mt-1">
@@ -52,11 +52,11 @@ function Field({
           hasError={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           {...input}
-          className="h-11 rounded-lg pl-11 pr-4 text-[0.9375rem]"
+          className="text-body h-11 rounded-lg pl-11 pr-4"
         />
       </div>
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-destructive mt-1.5 text-[0.8125rem]">
+        <p id={`${id}-error`} role="alert" className="text-destructive text-caption mt-1.5">
           {error}
         </p>
       ) : null}
@@ -172,7 +172,7 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
             <input type="hidden" name="email" value={sentFor.email} />
             <input type="hidden" name="phone" value={sentFor.phone} />
             <div className="bg-muted/40 border-border flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border px-3.5 py-2.5">
-              <p role="status" className="text-muted-foreground text-[0.875rem] leading-snug">
+              <p role="status" className="text-muted-foreground text-body-sm leading-snug">
                 Code sent to{' '}
                 <strong className="text-foreground font-semibold [overflow-wrap:anywhere]">
                   {sentFor.email}
@@ -182,7 +182,7 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
               <button
                 type="button"
                 onClick={changeDetails}
-                className="text-primary focus-visible:outline-ring rounded-sm text-[0.8125rem] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="text-primary focus-visible:outline-ring text-caption rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 Change details?
               </button>
@@ -232,7 +232,7 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
         )}
 
         {requestError ? (
-          <p role="alert" className="text-destructive text-[0.8125rem]">
+          <p role="alert" className="text-destructive text-caption">
             {requestError}
           </p>
         ) : null}
@@ -256,7 +256,7 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
           <input type="hidden" name="email" value={sentFor.email} />
           <input type="hidden" name="phone" value={sentFor.phone} />
 
-          <Label htmlFor="code" className="text-foreground text-[0.9375rem] font-semibold">
+          <Label htmlFor="code" className="text-foreground text-body-sm font-medium">
             OTP
           </Label>
           <div className="relative mt-1">
@@ -278,11 +278,11 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
               placeholder="Enter 6-digit OTP"
               hasError={Boolean(verifyError)}
               aria-describedby={verifyError ? 'code-error' : undefined}
-              className="h-11 rounded-lg pl-11 pr-4 text-[0.9375rem] tracking-wide"
+              className="text-body h-11 rounded-lg pl-11 pr-4 tracking-wide"
             />
           </div>
           {verifyError ? (
-            <p id="code-error" role="alert" className="text-destructive mt-1.5 text-[0.8125rem]">
+            <p id="code-error" role="alert" className="text-destructive text-caption mt-1.5">
               {verifyError}
             </p>
           ) : null}
@@ -300,7 +300,7 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
       ) : null}
 
       {onCodeStep ? (
-        <p className="text-muted-foreground mt-2 text-center text-[0.8125rem]">
+        <p className="text-muted-foreground text-caption mt-2 text-center">
           Didn&rsquo;t receive OTP?{' '}
           {cooldown > 0 ? (
             <span className="text-primary font-medium">Resend OTP in {cooldown}s</span>

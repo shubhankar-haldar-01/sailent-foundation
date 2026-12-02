@@ -247,7 +247,7 @@ export function TaxDetailsForm({ reference }: { reference: string }) {
     return (
       <Card className="p-6 md:p-8">
         {back}
-        <h1 className="text-h3 mt-4 font-bold">Add your PAN for 80G</h1>
+        <h1 className="text-h3 mt-4 font-semibold">Add your PAN for 80G</h1>
         <div
           ref={view.kind === 'done' ? resultRef : undefined}
           role="status"
@@ -269,7 +269,7 @@ export function TaxDetailsForm({ reference }: { reference: string }) {
   return (
     <Card className="p-6 md:p-8">
       {back}
-      <h1 className="text-h3 mt-4 font-bold">Add your PAN for 80G</h1>
+      <h1 className="text-h3 mt-4 font-semibold">Add your PAN for 80G</h1>
       <p className="text-body-sm text-muted-foreground mt-2">
         We report your PAN and address in our annual Form 10BD filing, so the Income Tax Department
         can issue your Form 10BE. Add them by{' '}

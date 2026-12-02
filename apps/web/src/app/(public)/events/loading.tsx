@@ -29,8 +29,8 @@ export default function Loading() {
       />
       <section className="pt-10 md:pt-12 lg:pt-14">
         <PageShell>
-          <p className="font-display text-foreground text-h1 font-bold">Upcoming events</p>
-          <p className="text-muted-foreground mt-2 text-[0.9375rem] sm:text-base">
+          <p className="font-display text-foreground text-section font-semibold">Upcoming events</p>
+          <p className="text-muted-foreground text-body mt-2">
             Explore our upcoming events and find the ones that interest you.
           </p>
           <UpcomingEventsSkeleton />

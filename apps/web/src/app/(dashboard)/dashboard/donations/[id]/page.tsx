@@ -79,13 +79,13 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
       <div className="card-elevated relative rounded-2xl p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-primary text-[0.6875rem] font-bold uppercase tracking-wider">
+            <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
               DONATION DETAILS
             </p>
-            <h1 className="font-display text-foreground mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <h1 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               {formatCurrency(donation.amount)}
             </h1>
-            <p className="font-display text-foreground mt-2 text-lg font-bold sm:text-xl">
+            <p className="font-display text-foreground mt-2 text-lg font-semibold sm:text-xl">
               {donation.campaignTitle ?? 'General fund'}
             </p>
             {donation.campaignCategory ? (
@@ -118,7 +118,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
 
       {/* ──────────────── Card 2: Payment Summary Card ──────────────── */}
       <div className="card-standard rounded-2xl p-6">
-        <h2 className="font-display text-foreground text-base font-bold sm:text-lg">
+        <h2 className="font-display text-foreground text-base font-semibold sm:text-lg">
           Payment summary
         </h2>
         <div className="divide-border/50 mt-4 divide-y">
@@ -197,7 +197,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
         <section aria-labelledby="items-heading" className="card-standard rounded-2xl p-6">
           <h2
             id="items-heading"
-            className="font-display text-foreground text-base font-bold sm:text-lg"
+            className="font-display text-foreground text-base font-semibold sm:text-lg"
           >
             What this bought
           </h2>
@@ -214,7 +214,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
                 </span>
                 <span
                   data-numeric=""
-                  className="font-display text-body-sm text-foreground shrink-0 font-bold tabular-nums"
+                  className="font-display text-body-sm text-foreground shrink-0 font-semibold tabular-nums"
                 >
                   {formatCurrency(item.totalPrice)}
                 </span>
@@ -227,7 +227,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
                 </span>
                 <span
                   data-numeric=""
-                  className="font-display text-body-sm text-foreground shrink-0 font-bold tabular-nums"
+                  className="font-display text-body-sm text-foreground shrink-0 font-semibold tabular-nums"
                 >
                   {formatCurrency(item.totalPrice)}
                 </span>
@@ -240,7 +240,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
       {/* ──────────────── Donor Message ──────────────── */}
       {donation.donorMessage ? (
         <section aria-labelledby="message-heading" className="card-standard rounded-2xl p-6">
-          <h2 id="message-heading" className="font-display text-foreground text-base font-bold">
+          <h2 id="message-heading" className="font-display text-foreground text-base font-semibold">
             Your message
           </h2>
           <p className="text-body-sm text-muted-foreground mt-2">{donation.donorMessage}</p>

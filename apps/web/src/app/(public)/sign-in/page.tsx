@@ -61,10 +61,10 @@ export default async function SignInPage({
         next={next}
         header={
           <>
-            <h1 className="text-foreground text-[1.375rem] font-semibold leading-tight tracking-[-0.025em]">
+            <h1 className="text-foreground text-h4 font-semibold leading-tight">
               Login to continue
             </h1>
-            <p className="text-muted-foreground mt-1 text-[0.875rem] leading-relaxed">
+            <p className="text-muted-foreground text-body-sm mt-1 leading-relaxed">
               Enter your email address and OTP to access your account.
             </p>
           </>

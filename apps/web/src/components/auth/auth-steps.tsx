@@ -51,7 +51,7 @@ export function AuthSteps({
             <span className="flex items-center gap-2">
               <span
                 className={cn(
-                  'grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-semibold tabular-nums transition-colors duration-300 motion-reduce:transition-none',
+                  'text-caption grid size-7 shrink-0 place-items-center rounded-full font-semibold tabular-nums transition-colors duration-300 motion-reduce:transition-none',
                   done || active
                     ? 'bg-primary text-primary-foreground'
                     : 'border-border-strong text-muted-foreground border-[1.5px]',

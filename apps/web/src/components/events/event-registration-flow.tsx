@@ -232,14 +232,16 @@ export function EventRegistrationFlow({
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              'text-caption inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold tracking-wider ring-1',
+              'text-caption inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold tracking-wider ring-1',
               badgeConfig.className,
             )}
           >
             {badgeConfig.label}
           </span>
         </div>
-        <h2 className="font-display text-foreground mt-3 text-xl font-bold sm:text-2xl">{title}</h2>
+        <h2 className="font-display text-foreground mt-3 text-xl font-semibold sm:text-2xl">
+          {title}
+        </h2>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</p>
         <div className="mt-6">
           <Button asChild variant="secondary" className="">
@@ -280,10 +282,10 @@ export function EventRegistrationFlow({
             <CheckCircle2 className="size-6 stroke-[2.2]" />
           </div>
           <div>
-            <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold">
+            <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
               Admission confirmed
             </span>
-            <h2 className="font-display text-foreground text-xl font-bold sm:text-2xl">
+            <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
               You are registered
             </h2>
           </div>
@@ -318,7 +320,7 @@ export function EventRegistrationFlow({
             type="button"
             onClick={() => handleDownloadPass(existingPassCode)}
             disabled={isDownloading}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover gap-2 rounded-full text-xs font-bold shadow-sm sm:text-sm"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover gap-2 rounded-full text-xs font-semibold shadow-sm sm:text-sm"
           >
             {downloaded ? (
               <>
@@ -340,12 +342,12 @@ export function EventRegistrationFlow({
           {isSignedIn ? (
             <Button
               asChild
-              className="border-border bg-surface text-foreground hover:bg-background border text-xs font-bold sm:text-sm"
+              className="border-border bg-surface text-foreground hover:bg-background border text-xs font-semibold sm:text-sm"
             >
               <Link href="/dashboard/events">View in dashboard</Link>
             </Button>
           ) : null}
-          <Button asChild variant="secondary" className="text-xs font-bold sm:text-sm">
+          <Button asChild variant="secondary" className="text-xs font-semibold sm:text-sm">
             <Link href={`/events/${slug}`}>Event details</Link>
           </Button>
           {isSignedIn ? <CancelRegistrationButton eventId={eventId} slug={slug} /> : null}
@@ -395,10 +397,10 @@ export function EventRegistrationFlow({
             <CheckCircle2 className="size-6 stroke-[2.2]" />
           </div>
           <div>
-            <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold">
+            <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
               Registration successful
             </span>
-            <h2 className="font-display text-foreground text-xl font-bold sm:text-2xl">
+            <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
               Registration confirmed!
             </h2>
           </div>
@@ -445,7 +447,7 @@ export function EventRegistrationFlow({
             type="button"
             onClick={() => handleDownloadPass(passNumber)}
             disabled={isDownloading}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover gap-2 rounded-full text-xs font-bold shadow-sm sm:text-sm"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover gap-2 rounded-full text-xs font-semibold shadow-sm sm:text-sm"
           >
             {downloaded ? (
               <>
@@ -473,12 +475,12 @@ export function EventRegistrationFlow({
           {isSignedIn ? (
             <Button
               asChild
-              className="border-border bg-surface text-foreground hover:bg-background border text-xs font-bold sm:text-sm"
+              className="border-border bg-surface text-foreground hover:bg-background border text-xs font-semibold sm:text-sm"
             >
               <Link href="/dashboard/events">View in dashboard</Link>
             </Button>
           ) : null}
-          <Button asChild variant="secondary" className="text-xs font-bold sm:text-sm">
+          <Button asChild variant="secondary" className="text-xs font-semibold sm:text-sm">
             <Link href="/events">Explore more events</Link>
           </Button>
         </div>
@@ -749,14 +751,14 @@ export function EventRegistrationFlow({
     <Card className="border-border/80 bg-surface rounded-3xl border p-6 shadow-sm sm:p-8 lg:p-9">
       {/* Header with Eyebrow Badge */}
       <div className="flex items-center gap-2">
-        <span className="text-caption bg-accent text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold uppercase tracking-wider">
+        <span className="text-overline tracking-(--text-overline--letter-spacing) bg-accent text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 uppercase">
           <Sparkles className="text-primary size-3" aria-hidden="true" />
           Event registration
         </span>
       </div>
 
       <div className="mt-3">
-        <h2 className="font-display text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <h2 className="font-display text-foreground text-2xl font-semibold tracking-tight sm:text-3xl">
           Reserve your place
         </h2>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
@@ -792,14 +794,16 @@ export function EventRegistrationFlow({
               <div className="min-w-0">
                 <p className="text-success truncate text-xs font-semibold">
                   Signed in as{' '}
-                  <span className="font-bold">{initialProfile?.fullName || 'Verified Donor'}</span>
+                  <span className="font-semibold">
+                    {initialProfile?.fullName || 'Verified Donor'}
+                  </span>
                 </p>
                 {initialProfile?.email ? (
                   <p className="text-success truncate text-xs">{initialProfile.email}</p>
                 ) : null}
               </div>
             </div>
-            <span className="text-caption bg-success-subtle text-success inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-bold">
+            <span className="text-caption bg-success-subtle text-success inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-semibold">
               Account active
             </span>
           </div>
@@ -820,7 +824,7 @@ export function EventRegistrationFlow({
         {/* 1. Activity / Function Selection (if event offers activities, e.g. Champaran Mahotsav: Dance, Singing, Running) */}
         {availableFunctions.length > 0 ? (
           <div className="border-primary/80 bg-accent/40 rounded-2xl border p-4 sm:p-5">
-            <Label className="text-foreground text-sm font-bold">
+            <Label className="text-foreground text-sm font-semibold">
               Select Activity / Function <span className="text-destructive">*</span>
             </Label>
             <p className="text-muted-foreground mt-0.5 text-xs">
@@ -840,7 +844,7 @@ export function EventRegistrationFlow({
                       }
                     }}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:text-sm',
+                      'inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:text-sm',
                       isSelected
                         ? 'bg-primary text-primary-foreground ring-primary/30 shadow-sm ring-2'
                         : 'border-border bg-surface text-foreground hover:border-primary/30 hover:bg-accent/50 border',
@@ -862,7 +866,7 @@ export function EventRegistrationFlow({
         <div className="border-border/90 bg-background/50 rounded-2xl border p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <Label className="text-foreground text-sm font-bold">
+              <Label className="text-foreground text-sm font-semibold">
                 Number of passes <span className="text-destructive">*</span>
               </Label>
               <p className="text-muted-foreground mt-0.5 text-xs">
@@ -883,7 +887,7 @@ export function EventRegistrationFlow({
                       }
                     }}
                     className={cn(
-                      'flex size-9 items-center justify-center rounded-lg text-sm font-bold transition-all sm:size-10',
+                      'flex size-9 items-center justify-center rounded-lg text-sm font-semibold transition-all sm:size-10',
                       isSelected
                         ? 'shadow-xs bg-primary text-primary-foreground'
                         : 'text-foreground hover:bg-muted',
@@ -901,7 +905,7 @@ export function EventRegistrationFlow({
         <div className="space-y-3.5">
           <div className="flex items-center gap-2">
             <Users className="text-primary size-4" />
-            <h3 className="text-foreground text-sm font-bold">
+            <h3 className="text-foreground font-sans text-sm font-semibold">
               {passCount === 1 ? 'Attendee Details' : `Attendee Names (${passCount} Passes)`}
             </h3>
           </div>
@@ -962,7 +966,7 @@ export function EventRegistrationFlow({
 
         {/* 4. Primary Contact Information (1 Email + 1 Phone for all passes) */}
         <div className="border-border/90 bg-background/50 space-y-4 rounded-2xl border p-4 sm:p-5">
-          <h3 className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
+          <h3 className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
             Booking contact information
           </h3>
 
@@ -973,7 +977,7 @@ export function EventRegistrationFlow({
                 Email address <span className="text-destructive">*</span>
               </Label>
               {isEmailVerified ? (
-                <span className="text-success inline-flex items-center gap-1 text-xs font-bold">
+                <span className="text-success inline-flex items-center gap-1 text-xs font-semibold">
                   <Check className="size-3.5 stroke-[2.5]" />
                   <span>Verified</span>
                 </span>
@@ -1019,7 +1023,7 @@ export function EventRegistrationFlow({
                   variant="secondary"
                   disabled={isSendingOtp || !email.trim()}
                   onClick={handleSendOtp}
-                  className="border-primary/30 bg-accent/60 text-primary hover:bg-accent/70 h-11 shrink-0 border px-4 text-xs font-bold"
+                  className="border-primary/30 bg-accent/60 text-primary hover:bg-accent/70 h-11 shrink-0 border px-4 text-xs font-semibold"
                 >
                   {isSendingOtp ? 'Sending…' : isOtpSent ? 'Resend OTP' : 'Send OTP'}
                 </Button>
@@ -1049,7 +1053,7 @@ export function EventRegistrationFlow({
             {isOtpSent && !isEmailVerified ? (
               <div className="border-primary/90 bg-accent/40 mt-3 rounded-2xl border p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-foreground text-xs font-bold">
+                  <span className="text-foreground text-xs font-semibold">
                     Enter 6-digit Code sent to <strong className="text-foreground">{email}</strong>
                   </span>
                   {resendCountdown > 0 ? (
@@ -1061,7 +1065,7 @@ export function EventRegistrationFlow({
                       type="button"
                       onClick={handleSendOtp}
                       disabled={isSendingOtp}
-                      className="text-primary hover:text-primary text-xs font-bold underline underline-offset-2"
+                      className="text-primary hover:text-primary text-xs font-semibold underline underline-offset-2"
                     >
                       Resend code
                     </button>
@@ -1081,13 +1085,13 @@ export function EventRegistrationFlow({
                       setOtpCode(clean);
                       if (otpError) setOtpError(null);
                     }}
-                    className="shadow-2xs border-primary/30 bg-surface text-foreground focus-visible:ring-primary h-10 w-36 rounded-xl text-center font-mono text-lg font-bold tracking-widest"
+                    className="shadow-2xs border-primary/30 bg-surface text-foreground focus-visible:ring-primary h-10 w-36 rounded-xl text-center font-mono text-lg font-semibold tracking-widest"
                   />
                   <Button
                     type="button"
                     disabled={otpCode.length !== 6 || isVerifyingOtp}
                     onClick={handleVerifyOtp}
-                    className="shadow-2xs bg-primary text-primary-foreground hover:bg-primary-hover h-10 px-4 text-xs font-bold"
+                    className="shadow-2xs bg-primary text-primary-foreground hover:bg-primary-hover h-10 px-4 text-xs font-semibold"
                   >
                     {isVerifyingOtp ? 'Verifying…' : 'Validate OTP'}
                   </Button>
@@ -1151,7 +1155,7 @@ export function EventRegistrationFlow({
             <ShieldCheck className="size-5 stroke-[2]" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-foreground text-sm font-bold">
+            <p className="text-foreground text-sm font-semibold">
               {passCount === 1
                 ? 'Individual verified pass'
                 : `${passCount} Unique Passes Generated`}
@@ -1207,7 +1211,7 @@ export function EventRegistrationFlow({
         {isPaid && feeAmount && feeAmount > 0 ? (
           <div className="border-primary/80 bg-accent/70 flex items-center justify-between rounded-2xl border p-4">
             <div>
-              <p className="text-caption text-primary font-bold uppercase tracking-wider">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
                 Registration Fee ({passCount} {passCount === 1 ? 'Pass' : 'Passes'})
               </p>
               <p className="text-muted-foreground mt-0.5 text-xs">
@@ -1215,10 +1219,10 @@ export function EventRegistrationFlow({
               </p>
             </div>
             <div className="text-right">
-              <span className="font-display text-foreground text-xl font-black sm:text-2xl">
+              <span className="font-display text-foreground text-xl font-semibold sm:text-2xl">
                 ₹{Math.round((totalPayableFee || 0) / 100)}
               </span>
-              <span className="text-muted-foreground block text-[11px] font-medium">
+              <span className="text-muted-foreground block text-xs font-medium">
                 {passCount} {passCount === 1 ? 'attendee' : 'attendees'}
               </span>
             </div>
@@ -1226,12 +1230,12 @@ export function EventRegistrationFlow({
         ) : (
           <div className="border-border/80 bg-background/70 flex items-center justify-between rounded-2xl border p-3.5 px-4">
             <div>
-              <p className="text-caption text-muted-foreground font-bold uppercase tracking-wider">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
                 Registration Fee ({passCount} {passCount === 1 ? 'Pass' : 'Passes'})
               </p>
               <p className="text-muted-foreground text-xs">Free admission for this event</p>
             </div>
-            <span className="bg-success-subtle text-success ring-success/30 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1">
+            <span className="bg-success-subtle text-success ring-success/30 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1">
               Free entry
             </span>
           </div>
@@ -1244,7 +1248,7 @@ export function EventRegistrationFlow({
             disabled={isSubmitting || !readyToConfirm}
             aria-describedby={readyToConfirm ? undefined : 'registration-still-needed'}
             className={cn(
-              'h-12 w-full text-base font-bold shadow-sm transition-all',
+              'h-12 w-full text-base font-semibold shadow-sm transition-all',
               readyToConfirm
                 ? 'bg-action text-action-foreground hover:bg-action-hover active:bg-action-active cursor-pointer'
                 : 'bg-muted text-muted-foreground hover:bg-muted cursor-not-allowed',

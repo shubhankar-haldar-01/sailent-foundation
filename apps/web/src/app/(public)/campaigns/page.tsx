@@ -247,11 +247,11 @@ function NoResults() {
       <span className="bg-accent text-primary grid size-12 place-items-center rounded-full">
         <SearchX className="size-6" aria-hidden="true" />
       </span>
-      <p className="font-display text-h4 mt-4 font-bold">No campaigns found</p>
+      <p className="font-display text-h4 mt-4 font-semibold">No campaigns found</p>
       <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
         Try another search or explore a different cause.
       </p>
-      <Button asChild className="mt-5 font-bold">
+      <Button asChild className="mt-5 font-semibold">
         <Link href="/campaigns" scroll={false}>
           View all campaigns
         </Link>
@@ -274,11 +274,11 @@ function LoadError({ retryHref }: { retryHref: string }) {
       className="border-destructive/25 bg-destructive-subtle rise-in mt-6 flex flex-col items-center rounded-2xl border px-6 py-14 text-center"
     >
       <AlertCircle className="text-destructive size-8" aria-hidden="true" />
-      <p className="font-display text-h4 mt-3 font-bold">Unable to load campaigns</p>
+      <p className="font-display text-h4 mt-3 font-semibold">Unable to load campaigns</p>
       <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
         We couldn&apos;t load campaigns right now. Please try again.
       </p>
-      <Button asChild variant="secondary" className="mt-5 font-bold">
+      <Button asChild variant="secondary" className="mt-5 font-semibold">
         <a href={retryHref}>Try again</a>
       </Button>
     </div>

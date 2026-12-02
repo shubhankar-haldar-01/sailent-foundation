@@ -29,10 +29,10 @@ export function DashboardSidebar({
           <DonorAvatar
             name={name}
             src={avatarUrl}
-            className="size-12 text-[0.9375rem] lg:size-14 lg:text-base xl:size-12 xl:text-[0.9375rem]"
+            className="text-control lg:text-body xl:text-control size-12 lg:size-14 xl:size-12"
           />
           <div className="min-w-0">
-            <p className="font-display text-foreground truncate text-[1.0625rem] font-bold">
+            <p className="font-display text-foreground text-body-lg truncate font-semibold">
               {name || 'Your account'}
             </p>
             {email ? (

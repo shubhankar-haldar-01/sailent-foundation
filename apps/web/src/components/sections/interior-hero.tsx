@@ -357,7 +357,7 @@ function EditorialHero({
         <div className="grid gap-10 pb-12 pt-10 sm:pb-16 sm:pt-14 lg:grid-cols-12 lg:gap-12 lg:pt-16">
           <div className="lg:col-span-8">
             {eyebrow ? (
-              <p className="rise-in text-primary flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em]">
+              <p className="text-overline tracking-(--text-overline--letter-spacing) rise-in text-primary flex items-center gap-3 uppercase">
                 <span aria-hidden="true" className="bg-primary h-px w-8" />
                 {eyebrow}
               </p>

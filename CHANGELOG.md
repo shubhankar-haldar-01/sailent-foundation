@@ -10,6 +10,27 @@ Newest first.
 
 ---
 
+## 2026-12-02 — Event pass: the seal kept inside its box (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The pass's QR box follows its own width (`@container`, `@min-[12rem]`): narrow, the QR on top and the seal beside "VALID ENTRY" under it; wider, the QR and the seal side by side as before. "VALID ENTRY" never wraps | Owner, 2026-12-02, with a screenshot: "fix this alignment of this VERIFIED SAILENT PASS VALID ENTRY" — beside the details the box is ~180px, the QR and seal need 194px, so the seal ran off the edge | Registration screen on a laptop: stacked. Phone (full width) and print: unchanged. Checked at 640, 720 and 1100px and in print media |
+
+Event tests 33/33; tsc, eslint clean. Found while doing it: the contact form's `@[22rem]:grid-cols-2` is Tailwind v3 syntax that v4 never generates, so email and phone never sit side by side (`DEVELOPMENT_STATUS.md` §9 #67; not changed).
+
+## 2026-12-02 — Typography: "Calm and confident" across the public site and donor pages (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Nothing heavier than 600: `font-bold`, `font-extrabold`, `font-black` replaced by `font-semibold` (295 classes, 85 files) | Owner, 2026-12-02: "where it should be bold or light … modern and elegant"; chose "Calm and confident" (public site and donor pages) | On Inter text no visible change (only 400/500/600 are loaded, so 700–900 already rendered at 600 — measured). On Bricolage headings, which had been 600, 700, 800 or 900 for the same role, every heading is now 600. Logo marks (spotlight publications, payment marks) kept as drawn |
+| One section-title size: `--text-section` retuned to 26–34px and used for every public and donor section heading; `SectionHeading`'s `size` prop removed | The same kind of heading was 30, 32, 34, 36, 38 or 44px from page to page | Homepage bands, About, campaign and program pages, events, programs, team. The admin does not use the token |
+| One eyebrow: 49 small-capital labels moved to the overline (12px, 600, +0.08em) | Seven styles (11–14px, 500–800, 0.04–0.2em tracking) | Home, About, stories, events, donor pages, checkout, product cards |
+| Sizes snapped to the scale: 13.5 → 14px, 15px text → 16, 17px card titles → 18, 10–11px labels → 12, 13px → `text-caption`; sign-in and sign-up inputs 15 → 16px (no iOS focus zoom), labels 14px at 500; a `text-control` step (15px) named for button labels | 161 off-scale sizes on the public site (impeccable type scan) | 65 remain, all deliberate: the design-preview page, the event pass, logo marks, date tiles, large figures, the sign-in welcome lockup, the checkout pills |
+| Headings of 14px and under in Inter (footer columns, blog sidebar, small panels); paragraphs, list items and quotes wrap `pretty` | Bricolage is a display face; at 14px it read fussy beside Inter labels | Footer, blog sidebar, receipt, registration panels |
+| `DESIGN.md`: the frontmatter and Do's said headings were Inter and a Don't forbade a second typeface — corrected to Bricolage headings; Section title, Control and Overline roles; The One Weight Rule | Contradicted item 45 since 2026-12-01 | `AGENTS.md` §11 item 54 |
+
+Web 1226/1226 (10 snapshots updated: the button's `sm:text-control` and the campaign card's title and caption tokens, nothing else); tsc (web, ui), eslint, Prettier clean. Checked at 390, 768, 1024 and 1440px: no page scrolls sideways, no heading overflows (the blog's screen-reader-only h1 flagged, as before). **Browser tests (isolated copy, fresh build, 2026-12-02):** anchors, blog-article, campaign, dashboard, donations, events, journeys, payment-outcomes, phase-9 and shell, desktop + mobile — 283 passed, 27 failed, 35 skipped. Each failure was read: 10 are axe `color-contrast` on the orange action button (white on #EB6A1F, 3.17:1, at 12pt and 10.5pt, sizes and weights unchanged by this pass); 15 look for things already gone ("Other ways to support" and its custom amount, "N / M Donated", "All categories", the cause-tile count, the admin sign-in heading "Staff sign-in", which reads "Sailent Foundation" since `8996520`); 1 (the dashboard's axe check, desktop) passed when run again. The signed-in donor dashboard seen at 1440 and 390: no sideways scroll.
+
 ## 2026-12-02 — Checkout: "We never see your card details." removed (uncommitted)
 
 | Change | Reason | Impact |

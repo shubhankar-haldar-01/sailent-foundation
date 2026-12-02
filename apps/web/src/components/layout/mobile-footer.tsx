@@ -76,7 +76,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
           />
         </Link>
 
-        <p className="text-muted-foreground mt-5 max-w-[20rem] text-[13px] leading-5">
+        <p className="text-muted-foreground text-caption mt-5 max-w-[20rem] leading-5">
           Empowering communities through education, healthcare, and sustainable opportunities for a
           brighter tomorrow.
         </p>
@@ -97,7 +97,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
                     {Icon ? (
                       <Icon className="size-4" aria-hidden="true" />
                     ) : (
-                      <span aria-hidden="true" className="text-caption font-bold">
+                      <span aria-hidden="true" className="text-caption font-semibold">
                         {link.label.slice(0, 1)}
                       </span>
                     )}
@@ -114,7 +114,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
           const id = `mobile-footer-${group.label.replace(/\s+/g, '-').toLowerCase()}`;
           return (
             <nav key={group.label} aria-labelledby={id} className="min-w-0">
-              <h2 id={id} className="text-foreground text-sm font-semibold leading-5">
+              <h2 id={id} className="text-foreground font-sans text-sm font-semibold leading-5">
                 {group.label}
               </h2>
               <ul className="mt-2">
@@ -135,7 +135,10 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
       </div>
 
       <section aria-labelledby="mobile-footer-contact" className="border-border mt-7 border-t pt-6">
-        <h2 id="mobile-footer-contact" className="text-foreground text-sm font-semibold leading-5">
+        <h2
+          id="mobile-footer-contact"
+          className="text-foreground font-sans text-sm font-semibold leading-5"
+        >
           Contact us
         </h2>
 
@@ -208,7 +211,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
         <BackToTop className="size-9 justify-self-end min-[360px]:size-11" />
       </div>
 
-      <div className="border-border text-muted-foreground -mx-5 -mb-6 mt-6 border-t px-3 pb-[15px] pt-[13px] text-center text-[13px] leading-5">
+      <div className="border-border text-muted-foreground text-caption -mx-5 -mb-6 mt-6 border-t px-3 pb-[15px] pt-[13px] text-center leading-5">
         <p>
           Copyright © {year}{' '}
           <span className="text-foreground font-semibold">{siteConfig.name}</span>.{' '}

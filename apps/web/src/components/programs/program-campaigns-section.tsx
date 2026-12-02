@@ -28,7 +28,6 @@ export function ProgramCampaignsSection({
       <PageShell className="pb-12 pt-4 sm:pb-16 sm:pt-6 lg:pb-20">
         <SectionHeading
           id="program-campaigns-heading"
-          size="md"
           title="Campaigns supporting this program"
           lead={`Support ongoing campaigns that directly contribute to our ${program.name} program.`}
           // `category` is the listing's programme filter (`?program=` filtered nothing).

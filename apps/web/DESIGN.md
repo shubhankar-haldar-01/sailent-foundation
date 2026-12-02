@@ -29,37 +29,37 @@ colors:
   control-border: "#707080"
 typography:
   display-hero:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.125rem)"
     fontWeight: 600
     lineHeight: 1.08
     letterSpacing: "-0.028em"
   display:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(2rem, 1.5rem + 2.5vw, 3rem)"
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.025em"
   headline:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.75rem, 1.4rem + 1.75vw, 2.375rem)"
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: "-0.02em"
-  headline-section:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.5rem, 1.3rem + 1vw, 1.875rem)"
+  section:
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.625rem, 1.25rem + 1.25vw, 2.125rem)"
     fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: "-0.015em"
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   title-sm:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.4
@@ -82,11 +82,22 @@ typography:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
+  control:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: 1.4
   caption:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.5
+  overline:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "0.08em"
 rounded:
   admin: "6px"
   control: "8px"
@@ -212,25 +223,31 @@ Violet-tinted neutrals with three hues, each with a single job (AGENTS.md §11 i
 **Body Font:** Inter
 **Label/Mono Font:** Inter for labels; ui-monospace only for code
 
-**Character:** A warm grotesque for headings, with negative tracking (−0.025em on h1/h2, −0.015em on h3), over Inter for everything read at length: 400 for text, 500 for labels, 600 for headings, buttons and figures.
+**Character:** A warm grotesque for headings, with negative tracking (−0.025em on h1/h2, −0.015em on h3), over Inter for everything read at length: 400 for text, 500 for labels, navigation and chips, 600 for headings, eyebrows, buttons and figures. **Nothing is heavier than 600** (owner, 2026-12-02, "Calm and confident"): Inter is loaded at 400, 500 and 600 only, so `font-bold` and heavier never showed on text anyway, and Bricolage is held to 600 so every heading has one weight.
 
 ### Hierarchy
 - **Display Hero** (600, clamp 32–50px, 1.08): the home hero headline.
 - **Display** (600, clamp 32–48px, 1.1): rare display headings.
 - **Headline** (600, clamp 28–38px, 1.15): page titles.
-- **Headline Section** (600, clamp 24–30px, 1.2): section titles inside a page; homepage band titles use the slightly smaller section size (clamp 22–26px).
-- **Title / Title Small** (600, 24px / 20px): card and block titles.
+- **Section title** (600, clamp 26–34px, 1.15, −0.02em; `text-section`): every section heading on the public site and the donor pages, homepage bands included — one size everywhere (2026-12-02; it replaced 30, 32, 34, 36, 38 and 44px at 600–900). `SectionHeading` sets it.
+- **Title / Title Small** (600, 24px / 20px): block titles. **Card titles** are 18px (Body Large size) to 20px at 600 in Bricolage. A heading at 14px or smaller (footer columns, sidebar lists, small panels) is set in Inter 600, not Bricolage.
 - **Standfirst** (400, 20px, 1.5, muted): an article's summary, under its title (left-aligned, never clamped).
 - **Body Large** (400, 18px, 1.65): leads and article body, in a 680px column. Inside an article body the author's headings step down Title (24px), Title Small (20px) and Body Large at 600 (18px) — not Headline Section, so a section and a sub-section never look alike on a phone.
 - **Body** (400, 16px, 1.65): default text.
 - **Body Small** (400, 14px, 1.6): secondary text, dense UI, the admin base.
-- **Label** (500, 14px): form labels and controls.
+- **Label** (500, 14px): form labels, navigation, chips; badges are 12px at 500.
+- **Control** (600, 15px; `text-control`): a button's label from 640px (`Button` md) and links dressed as buttons. Never running text.
 - **Caption** (400, 13px, 1.5): meta and helper text.
+- **Overline** (600, 12px, +0.08em, capitals; `text-overline tracking-(--text-overline--letter-spacing) uppercase`): the one eyebrow and small capital label style — no other tracking, size or weight for capitals.
+
+Off-scale sizes (13.5, 15 and 17px text, 10–11px labels) were snapped to these steps on 2026-12-02. Left as drawn: logo marks (the spotlight publications, payment marks), the printable event pass, the calendar date tiles, large figures, and the sign-in welcome lockup.
 
 ### Named Rules
 **The Sentence Case Rule.** Every fixed string (headings, labels, buttons, navigation) is sentence case. Admin-entered titles show as written.
 
 **The Tabular Figures Rule.** Every amount, count, step number and table column uses tabular numbers.
+
+**The One Weight Rule.** Headings are 600 at every size; text is 400, labels 500, emphasis and controls 600. Never `font-bold`, `font-extrabold` or `font-black`: weight contrast comes from size and colour (muted grey for secondary text), not from heavier ink.
 
 **The Plain Heading Rule.** No highlighted words inside headings and no decorative rules beside them. A two-tone phrase in ink and muted ink (the auth welcome line) is the furthest a heading goes.
 
@@ -319,7 +336,7 @@ Numbered 28px dots joined by a 2px line. Current and done steps are solid brand 
 ### Do:
 - **Do** use brand violet (#6A3CC4) for every primary role, marigold (#FCBB20) for progress and highlights, and keep orange (#EB6A1F) to Donate and one conversion button per page.
 - **Do** give every control 8px corners and keep pills for tags, badges, avatars and step dots.
-- **Do** set headings in Inter 600 with slight negative tracking, in sentence case, with tabular numbers for figures.
+- **Do** set headings in Bricolage Grotesque 600 (Inter 600 at 14px and under) with slight negative tracking, in sentence case, with tabular numbers for figures.
 - **Do** define surfaces with a 1px hairline first; add a shadow only for what floats or for a clickable card on hover.
 - **Do** pair every status colour with an icon and a word, and keep success teal, never brand violet.
 - **Do** respect `prefers-reduced-motion` in every transition, and keep motion to confirming state changes.
@@ -327,7 +344,8 @@ Numbered 28px dots joined by a 2px line. Current and done steps are solid brand 
 
 ### Don't:
 - **Don't** use orange for anything but giving, and never set #EB6A1F as text on white.
-- **Don't** load or use a second typeface; Manrope and the Caveat script accent are retired.
+- **Don't** load or use a third typeface: Bricolage Grotesque for headings, Inter for text (Manrope and the Caveat script accent are retired).
+- **Don't** set anything heavier than 600, or an eyebrow in any style but the overline.
 - **Don't** use gradient heroes, glassmorphism, floating 3D shapes, emoji icons, stock photography, upward-counting numbers or scroll-triggered fade-ins.
 - **Don't** render a statistic the database cannot produce; a stat with no value renders nothing.
 - **Don't** put a card inside a card.

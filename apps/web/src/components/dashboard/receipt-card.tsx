@@ -28,7 +28,7 @@ export function ReceiptCard({ donationId, receiptNumber, paymentStatus }: Receip
           <FileText className="size-6 stroke-[2]" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="font-display text-foreground text-base font-bold sm:text-lg">
+          <h2 className="font-display text-foreground text-base font-semibold sm:text-lg">
             Your donation receipt
           </h2>
           <p className="text-body-sm text-muted-foreground mt-0.5">

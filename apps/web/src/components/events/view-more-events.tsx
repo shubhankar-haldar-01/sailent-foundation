@@ -30,7 +30,7 @@ export function ViewMoreEvents({ href, className }: { href: string; className?: 
         href={href}
         scroll={false}
         className={cn(
-          'border-primary bg-surface text-primary-ink group/more shadow-xs inline-flex h-11 items-center gap-2 rounded-full border px-8 text-[0.9375rem] font-bold sm:h-12 sm:px-10',
+          'border-primary bg-surface text-primary-ink group/more shadow-xs text-control inline-flex h-11 items-center gap-2 rounded-full border px-8 font-semibold sm:h-12 sm:px-10',
           'duration-(--duration-base) ease-(--ease-out-soft) transition-[background-color,box-shadow,translate]',
           'hover:bg-primary-soft hover:shadow-sm motion-safe:active:translate-y-px',
           'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',

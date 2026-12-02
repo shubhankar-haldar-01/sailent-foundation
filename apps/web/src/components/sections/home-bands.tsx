@@ -20,9 +20,7 @@ export function NewsletterBand() {
       <PageShell>
         <div className="border-border bg-accent/40 relative overflow-hidden rounded-xl border p-8 lg:p-10">
           <div className="max-w-xl">
-            <h2 className="font-display text-h2 text-balance font-bold tracking-tight">
-              Stay Updated
-            </h2>
+            <h2 className="font-display text-section text-balance font-semibold">Stay Updated</h2>
             <p className="text-body text-muted-foreground mt-2 leading-relaxed">
               Get the latest stories, updates and opportunities delivered to your inbox.
             </p>
@@ -53,7 +51,7 @@ export function MissionBand() {
           <p className="text-overline tracking-(--text-overline--letter-spacing) uppercase opacity-80">
             Together, we can do more
           </p>
-          <h2 className="font-display text-h1 mt-2 max-w-xl text-balance font-bold tracking-tight">
+          <h2 className="font-display text-section mt-2 max-w-xl text-balance font-semibold">
             Support Our Mission
           </h2>
           <p className="text-body mt-4 max-w-xl leading-relaxed opacity-90">
@@ -114,7 +112,7 @@ export function PartnersBand({
         <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
           In collaboration
         </p>
-        <h2 className="font-display text-h2 mt-2 font-bold tracking-tight">Our Partners</h2>
+        <h2 className="font-display text-section mt-2 font-semibold">Our Partners</h2>
         <p className="text-body text-muted-foreground mt-2">
           Working together for a greater impact.
         </p>
