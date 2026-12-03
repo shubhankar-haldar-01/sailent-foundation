@@ -147,6 +147,9 @@ describe('Campaign edits from a form opened before someone else saved (integrati
     presetAmounts: number[];
     isFeatured: boolean;
     featuredOrder: number | null;
+    /** The homepage hero slides (2026-12-03); the web form always sends both. */
+    isHero?: boolean;
+    heroOrder?: number | null;
   }
 
   interface Fixture {
@@ -1115,6 +1118,100 @@ describe('Campaign edits from a form opened before someone else saved (integrati
       expect(added.status).toBe(201);
       const final = await gallery(f.id);
       expect([...final].sort()).toEqual([images[0]!.id, images[1]!.id, images[3]!.id].sort());
+    });
+  });
+
+  // =========================================================================
+  describe('the homepage hero slides: chosen on each campaign (owner, 2026-12-03)', () => {
+    const heroOf = async (id: string) =>
+      (await one(sql`SELECT is_hero, hero_order FROM campaigns WHERE id = ${id}::uuid`)) as {
+        is_hero: boolean;
+        hero_order: number | null;
+      };
+    const heroesNow = async () =>
+      (await db().execute(sql`SELECT id FROM campaigns WHERE is_hero ORDER BY id`)).rows.map(
+        (row) => row.id as string,
+      );
+    async function setHero(f: Fixture, isHero: boolean, heroOrder: number | null = null) {
+      const { editFingerprint } = await open(f.id);
+      return save(f.id, { ...fromForm(f, editFingerprint), isHero, heroOrder });
+    }
+    const heroSlugsOnSite = async () =>
+      (
+        (await request(server).get(`${PREFIX}/campaigns?hero=true&status=all`).expect(200))
+          .body as Envelope<{ items: { slug: string }[] }>
+      ).data!.items.map((item) => item.slug);
+
+    it('lets several campaigns be slides at once, and touches no other campaign', async () => {
+      const before = await heroesNow();
+      const a = await fixture({ featured: false });
+      const b = await fixture({ featured: false });
+
+      expect((await setHero(a, true, 2)).status).toBe(200);
+      expect((await setHero(b, true, 1)).status).toBe(200);
+
+      expect(await heroOf(a.id)).toEqual({ is_hero: true, hero_order: 2 });
+      expect(await heroOf(b.id)).toEqual({ is_hero: true, hero_order: 1 });
+      // Every campaign that was a slide before still is.
+      expect(await heroesNow()).toEqual([...before, a.id, b.id].sort());
+    });
+
+    it('takes a campaign off when unticked, with its slide order', async () => {
+      const a = await fixture({ featured: false });
+      expect((await setHero(a, true, 3)).status).toBe(200);
+      expect((await setHero(a, false, null)).status).toBe(200);
+      expect(await heroOf(a.id)).toEqual({ is_hero: false, hero_order: null });
+    });
+
+    it('refuses a hero flag or slide order of the wrong kind, and saves nothing', async () => {
+      const a = await fixture({ featured: false });
+      const { editFingerprint } = await open(a.id);
+      for (const wrong of [
+        { isHero: 'yes' },
+        { isHero: true, heroOrder: -1 },
+        { isHero: true, heroOrder: 1.5 },
+        { isHero: true, heroOrder: 10_000 },
+      ]) {
+        expect((await save(a.id, { ...fromForm(a, editFingerprint), ...wrong })).status).toBe(422);
+      }
+      expect(await heroOf(a.id)).toEqual({ is_hero: false, hero_order: null });
+    });
+
+    it('gives the public site the slides in their order: numbered first, then the newest', async () => {
+      const a = await fixture({ featured: false });
+      const b = await fixture({ featured: false });
+      const c = await fixture({ featured: false });
+      const mine = [a, b, c].map((f) => f.slug);
+      expect((await setHero(a, true, 2)).status).toBe(200);
+      expect((await setHero(b, true, 1)).status).toBe(200);
+      expect((await setHero(c, true, null)).status).toBe(200);
+      try {
+        await db().execute(sql`
+          UPDATE campaigns SET status = 'active', published_at = now()
+           WHERE id IN (${a.id}::uuid, ${b.id}::uuid, ${c.id}::uuid)
+        `);
+        const order = (await heroSlugsOnSite()).filter((slug) => mine.includes(slug));
+        expect(order).toEqual([b.slug, a.slug, c.slug]);
+      } finally {
+        await db().execute(sql`
+          UPDATE campaigns SET status = 'archived'
+           WHERE id IN (${a.id}::uuid, ${b.id}::uuid, ${c.id}::uuid)
+        `);
+      }
+    });
+
+    it('never gives the public site a slide that is not public', async () => {
+      const draft = await fixture({ featured: false, status: 'draft' });
+      const archived = await fixture({ featured: false });
+      expect((await setHero(draft, true, 1)).status).toBe(200);
+      expect((await setHero(archived, true, 1)).status).toBe(200);
+      const shown = await heroSlugsOnSite();
+      expect(shown).not.toContain(draft.slug);
+      expect(shown).not.toContain(archived.slug);
+    });
+
+    it('refuses a value for hero other than true on the public list', async () => {
+      expect((await request(server).get(`${PREFIX}/campaigns?hero=false`)).status).toBe(422);
     });
   });
 });

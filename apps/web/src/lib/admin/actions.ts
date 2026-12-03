@@ -135,19 +135,33 @@ function text(form: FormData, key: string): string | undefined {
 }
 
 /**
- * The homepage "featured" pair from a campaign form.
+ * The campaign form's "Homepage" box: the "featured" pair, and the hero.
  *
  * Unticked sends `false` and clears the order, so un-featuring a campaign
  * leaves no stale position behind to resurface if it is featured again. A
  * blank order is null — featured, after the numbered ones. Anything that is
  * not a whole number is passed through as-is for the API to refuse by name.
+ *
+ * `isHero` and `heroOrder` (2026-12-03): "Show in the homepage hero" and its
+ * slide order. Any number of campaigns may be ticked; the hero shows the
+ * first five that are taking donations, after the foundation's own slide.
  */
-function featuredFields(form: FormData): { isFeatured: boolean; featuredOrder: number | null } {
+function featuredFields(form: FormData): {
+  isFeatured: boolean;
+  featuredOrder: number | null;
+  isHero: boolean;
+  heroOrder: number | null;
+} {
   const isFeatured = form.get('isFeatured') === 'on';
   const raw = text(form, 'featuredOrder');
+  const isHero = form.get('isHero') === 'on';
+  const heroRaw = text(form, 'heroOrder');
   return {
     isFeatured,
     featuredOrder: isFeatured && raw !== undefined ? Number(raw) : null,
+    isHero,
+    // Like the featured order: cleared when the tick is taken off.
+    heroOrder: isHero && heroRaw !== undefined ? Number(heroRaw) : null,
   };
 }
 

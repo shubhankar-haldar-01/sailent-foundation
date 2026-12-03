@@ -44,6 +44,8 @@ export interface SectionData {
   events: SailentEvent[];
   /** For the campaign cards' save hearts; absent, the hearts are not drawn. */
   viewer?: DonorViewer;
+  /** The campaigns ticked "Show in the homepage hero", in slide order (2026-12-03). */
+  heroCampaigns?: Campaign[];
 }
 
 export function renderSection(section: PageSection, data: SectionData, key: string) {
@@ -60,7 +62,7 @@ export function renderSection(section: PageSection, data: SectionData, key: stri
 
   switch (section.type) {
     case 'hero':
-      return <HeroSection key={key} />;
+      return <HeroSection key={key} heroCampaigns={data.heroCampaigns ?? []} />;
 
     case 'campaigns':
       return (

@@ -1113,9 +1113,18 @@ test.describe('giving starts from the campaigns', () => {
     await expect(page).toHaveURL(/\/campaigns$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
+    // The home page (2026-12-03): its hero's own "Donate now" went with the
+    // foundation's slide (owner: "remove the slide one"). EVERY "Donate now"
+    // left — the campaign cards' — starts from the campaigns: the list, or a
+    // campaign's own donation panel. None may lead anywhere else.
     await page.goto('/');
-    const donate = page.getByRole('link', { name: /^Donate now/ }).first();
-    await expect(donate).toHaveAttribute('href', '/campaigns');
+    const donateLinks = page.getByRole('link', { name: /^Donate now/ });
+    // At least one, waited for as the page renders.
+    await expect(donateLinks.first()).toBeAttached();
+    const hrefs = await donateLinks.evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')),
+    );
+    for (const href of hrefs) expect(href).toMatch(/^\/campaigns(\/[a-z0-9-]+#give)?$/);
   });
 });
 

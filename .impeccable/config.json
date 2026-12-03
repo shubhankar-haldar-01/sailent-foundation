@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-11-28T11:44:28.873Z",
         "reason": "Regression test asserting the side-stripe quote style (border-l-4, border-primary) is ABSENT from article prose; not UI."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/home/__tests__/hero-section.test.tsx"
+        ],
+        "createdAt": "2026-12-02T18:18:25.338Z",
+        "reason": "Claude: the img is a vitest stub for next/image in a unit test; it never renders in the product"
       }
     ]
   }

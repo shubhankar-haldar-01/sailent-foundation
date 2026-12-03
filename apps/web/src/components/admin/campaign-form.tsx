@@ -1002,6 +1002,9 @@ export function CampaignForm({
     videoUrl?: string | null;
     isFeatured: boolean;
     featuredOrder: number | null;
+    /** "Show in the homepage hero" and its slide order (2026-12-03). */
+    isHero?: boolean;
+    heroOrder?: number | null;
     /** The fingerprint of the campaign as the page shows it (opaque, from the API). */
     editFingerprint: string;
   };
@@ -1026,6 +1029,7 @@ export function CampaignForm({
   // unconditionally, so it is called here for the create form too, unused.
   const edit = useFingerprintedForm(campaign?.editFingerprint ?? '', state, action);
   const [isFeatured, setIsFeatured] = React.useState(campaign?.isFeatured ?? false);
+  const [isHero, setIsHero] = React.useState(campaign?.isHero ?? false);
   const [extraMedia, setExtraMedia] = React.useState<AdminMedia[]>([]);
   const [stagedProducts, setStagedProducts] = React.useState<StagedCampaignProduct[]>([]);
   const [stagedFaqs, setStagedFaqs] = React.useState<StagedCampaignFaq[]>([]);
@@ -1207,6 +1211,60 @@ export function CampaignForm({
               inputMode="numeric"
               defaultValue={campaign?.featuredOrder ?? ''}
               aria-describedby="featuredOrder-hint"
+              className="w-32"
+            />
+          </Field>
+        ) : null}
+
+        {/*
+          THE HOMEPAGE HERO SLIDES (owner, 2026-12-03: "should be in the
+          individual campaign only in campaign page"; then "admin csn select
+          multiple cmapign for the hero section and that will show in slides
+          type"). Any number of campaigns may be ticked; the hero shows the
+          first five that are taking donations, by slide order (the
+          foundation's own slide was removed by the owner the same day).
+        */}
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            name="isHero"
+            checked={isHero}
+            onChange={(changed) => setIsHero(changed.target.checked)}
+            // Named by its title alone; the explanation is its description.
+            aria-labelledby="isHero-label"
+            aria-describedby="isHero-hint"
+            className="mt-0.5 size-4"
+          />
+          <span>
+            <span id="isHero-label" className="text-body-sm block">
+              Show in the homepage hero
+            </span>
+            <span id="isHero-hint" className="text-caption text-muted-foreground block">
+              Adds a slide for this campaign to the top of the homepage: its cover photo, title, the
+              first lines of its story and &ldquo;Donate to this campaign&rdquo;. Shown while it is
+              taking donations. Several campaigns can be ticked; the first five by slide order are
+              shown.
+            </span>
+          </span>
+        </label>
+
+        {isHero ? (
+          <Field
+            label="Slide order"
+            name="heroOrder"
+            errors={state.fieldErrors}
+            hint="Lower numbers come first. Leave blank to place it after the numbered ones."
+          >
+            <Input
+              id="heroOrder"
+              name="heroOrder"
+              type="number"
+              min={0}
+              max={9999}
+              step="1"
+              inputMode="numeric"
+              defaultValue={campaign?.heroOrder ?? ''}
+              aria-describedby="heroOrder-hint"
               className="w-32"
             />
           </Field>

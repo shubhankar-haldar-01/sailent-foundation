@@ -93,6 +93,14 @@ export const campaigns = pgTable(
 
     isFeatured: boolean('is_featured').notNull().default(false),
     featuredOrder: integer('featured_order'),
+    /**
+     * A slide of the homepage hero (2026-12-03, migrations 0044 and 0045),
+     * while it is taking donations; any number may be ticked, the web shows
+     * the first five by `heroOrder`.
+     */
+    isHero: boolean('is_hero').notNull().default(false),
+    /** Its place among the hero's slides, lower first; null after the numbered ones. */
+    heroOrder: integer('hero_order'),
 
     /** Reserved for peer-to-peer, which is out of scope for v1 (Phase 0). */
     attributedTo: uuid('attributed_to'),
@@ -115,6 +123,10 @@ export const campaigns = pgTable(
     index('campaigns_featured_idx')
       .on(table.featuredOrder)
       .where(sql`is_featured = true`),
+    // The homepage hero's campaign slides, in order (0045).
+    index('campaigns_hero_idx')
+      .on(table.heroOrder)
+      .where(sql`is_hero = true AND deleted_at IS NULL`),
     index('campaigns_created_idx').on(table.createdAt),
 
     /**

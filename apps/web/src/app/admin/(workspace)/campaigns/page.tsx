@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, Search, Sparkles, Flag, Info } from 'lucide-react';
+import { Plus, Search, Sparkles, Flag, Info, Star } from 'lucide-react';
 
 import { Badge, Button, Card, formatCurrency, formatDate, PageHeader, Progress } from '@sailent/ui';
 
@@ -199,6 +199,18 @@ export default async function AdminCampaignsPage({
                               {campaign.featuredOrder !== null &&
                               campaign.featuredOrder !== undefined
                                 ? ` · ${campaign.featuredOrder}`
+                                : ''}
+                            </Badge>
+                          ) : null}
+                          {campaign.isHero ? (
+                            <Badge
+                              variant="brand"
+                              className="gap-1 px-1.5 py-0 text-[10px] font-semibold"
+                            >
+                              <Star className="size-2.5" aria-hidden="true" />
+                              Hero slide
+                              {campaign.heroOrder !== null && campaign.heroOrder !== undefined
+                                ? ` · ${campaign.heroOrder}`
                                 : ''}
                             </Badge>
                           ) : null}

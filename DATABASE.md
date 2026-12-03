@@ -89,12 +89,14 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - `status` (`campaign_status`)
   - `stop_at_goal`, `allow_custom_amount`, `min_donation_amount`
   - `is_featured`, `featured_order`
+  - `is_hero`, `hero_order` (2026-12-03, `0044`/`0045`): "Show in the homepage hero" and "Slide order" on the edit form; any number of campaigns, the web shows five
   - `start_date`, `end_date` (NULL = ongoing)
   - CHECKs:
     - `campaigns_goal_positive_when_public` (`status='draft' OR goal>0`)
     - `amount_raised>=0`, `donor_count>=0`
     - `campaigns_dates_ordered` (`end_date > start_date`)
   - partial index `campaigns_featured_idx` where `is_featured`
+  - partial index `campaigns_hero_idx` on `hero_order` where `is_hero` and not deleted (`0045`; it replaced `0044`'s one-hero unique index)
 - **products**: master catalogue; slug unique; `default_price > 0`; `status`
 - **campaign_products**
   - `campaign_id` and `product_id`, both RESTRICT; unique per pair
@@ -165,7 +167,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - append-only by convention only
   - `user_id` holds a user **or** a donor ID, with no FK
   - old/new jsonb, `severity`
-- **settings**: `key` unique, `value` jsonb, `is_public`. Six rows: `organization_name`, `registration_details` (Phase 13 adds optional `registeredAs`, `trustDeedNumber`, `registeredOn`, `csr1`; 2026-11-23 adds `section80GValidFromAY` / `section80GValidUntilAY`, assessment years), `organization_contact` and `organization_social` (both Phase 13, migration `0023`, inserted EMPTY), `donation_minimum_paise` and `fcra_enabled` (neither read by anything). `GET /settings/public` serves the four organisation rows that are also `is_public`; receipts snapshot `registration_details.registrationNumber` into `receipts.registration_number`
+- **settings**: `key` unique, `value` jsonb, `is_public`. Six rows: `organization_name`, `registration_details` (Phase 13 adds optional `registeredAs`, `trustDeedNumber`, `registeredOn`, `csr1`; 2026-11-23 adds `section80GValidFromAY` / `section80GValidUntilAY`, assessment years), `organization_contact` and `organization_social` (both Phase 13, migration `0023`, inserted EMPTY), `donation_minimum_paise` and `fcra_enabled` (neither read by anything). (`homepage_hero`, inserted by `0043` on 2026-12-03, was deleted by `0044` the same day: the hero is chosen on the campaign, `campaigns.is_hero`.) `GET /settings/public` serves the four organisation rows that are also `is_public`; receipts snapshot `registration_details.registrationNumber` into `receipts.registration_number`
 - **contact_messages** (`0023`; `phone` from `0042`): name, normalised email, `phone` (the sender's Indian mobile as ten bare digits, nullable for messages received before 2026-12-01, CHECK `^[6-9][0-9]{9}$`), `subject` (CHECK, 6 values; the public form sends `general` since 2026-12-01), `message` (1–5000), `status` new/handled/archived, `ip_address`, `handled_by` → users SET NULL, `handled_at`. Never deleted by the application
 - **newsletter_subscribers** (`0023`): unique `lower(btrim(email))`, `status` pending/subscribed/unsubscribed (CHECK `subscribed` ⇒ `confirmed_at`), SHA-256 `confirm_token_hash` (48 h) and `unsubscribe_token_hash` (both unique), `consent_ip`, timestamps. Double opt-in; nothing sends a newsletter
 
@@ -223,7 +225,7 @@ donations 1 ── 1 receipts
 
 ## 5. Migration history
 
-The journal (`meta/_journal.json`) lists 43 entries (`0000`–`0042`, as of 2026-12-01). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
+The journal (`meta/_journal.json`) lists 46 entries (`0000`–`0045`, as of 2026-12-03). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
 
 | # | Date (IST) | Change | Risk |
 |---|---|---|---|
@@ -260,6 +262,9 @@ The journal (`meta/_journal.json`) lists 43 entries (`0000`–`0042`, as of 2026
 | 0040 | 2026-11-27 | `event_payment_orders` (new table; see §2): each paid event order with who it is for, so Razorpay's confirmation can complete the booking, or flag the payment for a staff refund, when the browser does not | `CREATE … IF NOT EXISTS`; no data. `when` = 1790102386000. Applied to `sailent_dev` and `sailent_e2e` locally on 2026-11-27; uncommitted; **not applied to production** (human runbook, `DEPLOYMENT.md` §6b) |
 | 0041 | 2026-11-27 | `ALTER TABLE event_payment_orders ENABLE ROW LEVEL SECURITY` — 0040 left it out, against `AGENTS.md` §5; `database.spec` › "has row level security on EVERY application table" caught it | A separate migration because 0040 was already applied locally (an applied migration is never edited). `when` = 1790102387000. Applied locally with 0040; **not applied to production**. Apply **together with 0040** |
 | 0042 | 2026-12-01 | `contact_messages.phone varchar(10)`, nullable, with CHECK `contact_messages_phone_check` (null, or ten digits starting 6–9) | The contact form asks for a phone number where it offered a subject (owner, 2026-12-01; `AGENTS.md` §11 item 41). The API normalises it with the shared `phoneSchema` and requires it for new messages; older messages keep `NULL`. No backfill. `when` = 1790102388000. Applied to local `sailent_dev` on 2026-12-01 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply it **before** deploying the code that writes it (`DEPLOYMENT.md` §6b). |
+| 0043 | 2026-12-03 | One `settings` row, `homepage_hero` = `{"showCampaign": false}`, category `homepage`, `is_public` true; `ON CONFLICT (key) DO NOTHING` | The owner's switch in Admin → Settings → Homepage for a campaign spotlight in the home page hero (`AGENTS.md` §11 item 55). Data only, no structural change (the TS schema is unchanged). `when` = 1790102398000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**. Superseded the same day: `0044` deletes the row; apply the two together (`DEPLOYMENT.md` §6b) |
+| 0044 | 2026-12-03 | `campaigns.is_hero boolean NOT NULL DEFAULT false`; partial unique index `campaigns_single_hero_idx` on `is_hero` WHERE `is_hero` AND `deleted_at IS NULL` (at most one live hero); `DELETE FROM settings WHERE key = 'homepage_hero'` | The hero is chosen on the campaign itself (owner, 2026-12-03, `AGENTS.md` §11 item 55): the API clears the flag from any other campaign in the same save; the index refuses a racing second. The Settings row 0043 inserted is removed, since nothing reads it. `when` = 1790102408000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply with `0043` and `0045`, before the code (`DEPLOYMENT.md` §6b) |
+| 0045 | 2026-12-03 | `DROP INDEX campaigns_single_hero_idx`; `campaigns.hero_order integer`; partial index `campaigns_hero_idx` on `hero_order` WHERE `is_hero` AND `deleted_at IS NULL` | The hero as slides (owner, 2026-12-03, `AGENTS.md` §11 item 55): any number of campaigns ticked, ordered by `hero_order`. `when` = 1790102418000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply `0043`, `0044` and `0045` together, before the code |
 
 \* Hand-assigned timestamps.
 

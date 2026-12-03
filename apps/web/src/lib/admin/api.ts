@@ -151,6 +151,9 @@ export interface AdminCampaign {
   productCount?: number;
   /** Leads the homepage's Featured Campaigns band. */
   isFeatured: boolean;
+  /** A slide of the homepage hero (2026-12-03), and its place among them. */
+  isHero?: boolean;
+  heroOrder?: number | null;
   /** Its place in that band, lowest first; null goes after the numbered ones. */
   featuredOrder: number | null;
   progress: {

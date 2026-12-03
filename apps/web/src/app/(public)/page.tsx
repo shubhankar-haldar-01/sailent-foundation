@@ -18,6 +18,7 @@ import {
   getCampaigns,
   getEvents,
   getFeaturedCampaigns,
+  getHeroCampaigns,
   getHeadlineMetrics,
   getStories,
 } from '@/lib/content';
@@ -57,16 +58,24 @@ export const metadata: Metadata = buildMetadata({
 export default async function HomePage() {
   // Independent reads, issued together. Awaited one after another this page
   // would be as slow as their sum, and the homepage is the one nobody waits for.
-  const [headlineMetrics, featuredCampaigns, campaigns, stories, events, composed, viewer] =
-    await Promise.all([
-      getHeadlineMetrics(),
-      /*
+  const [
+    headlineMetrics,
+    featuredCampaigns,
+    campaigns,
+    stories,
+    events,
+    composed,
+    viewer,
+    heroCampaigns,
+  ] = await Promise.all([
+    getHeadlineMetrics(),
+    /*
         The Featured campaigns band: what an administrator marked featured, in
         their order, then the rest by deadline — active campaigns only. See
         `lib/featured-campaigns.ts`.
       */
-      getFeaturedCampaigns(),
-      /*
+    getFeaturedCampaigns(),
+    /*
         The "browse by cause" grid further down, which filters in the browser
         — so it gets the full open set, not the band's twelve. Twenty-four
         rather than everything because it is a teaser: past two dozen, "View
@@ -75,14 +84,16 @@ export default async function HomePage() {
         `open`: only campaigns taking donations today. A paused campaign, or
         one past its end date, has no place on a page asking people to give.
       */
-      getCampaigns({ status: 'open', sort: 'createdAt', limit: 24 }),
-      getStories(),
-      getEvents('upcoming'),
-      getComposedPage('home'),
-      // Signed in, and what they saved — so the campaign cards' save hearts
-      // draw themselves correctly, as they do on the campaigns listing.
-      readDonorViewer(),
-    ]);
+    getCampaigns({ status: 'open', sort: 'createdAt', limit: 24 }),
+    getStories(),
+    getEvents('upcoming'),
+    getComposedPage('home'),
+    // Signed in, and what they saved — so the campaign cards' save hearts
+    // draw themselves correctly, as they do on the campaigns listing.
+    readDonorViewer(),
+    // The campaigns ticked "Show in the homepage hero", in slide order (2026-12-03).
+    getHeroCampaigns(),
+  ]);
 
   const data = {
     metrics: headlineMetrics,
@@ -90,6 +101,7 @@ export default async function HomePage() {
     stories,
     events,
     viewer,
+    heroCampaigns,
   };
 
   /*
@@ -116,7 +128,7 @@ export default async function HomePage() {
       {/* The NGO / Organization JSON-LD is emitted once by the root layout,
           so it is not repeated here — two blocks describing one organization
           is a validation warning and no benefit. */}
-      <HeroSection />
+      <HeroSection heroCampaigns={heroCampaigns} />
       {/*
         The featured campaigns band, straight after the hero. The focus-area
         strip that sat between them was removed at the client's request.

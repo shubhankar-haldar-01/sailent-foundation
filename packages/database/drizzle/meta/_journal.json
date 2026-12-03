@@ -302,6 +302,27 @@
       "when": 1790102388000,
       "tag": "0042_contact_message_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1790102398000,
+      "tag": "0043_homepage_hero_setting",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1790102408000,
+      "tag": "0044_campaign_homepage_hero",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1790102418000,
+      "tag": "0045_campaign_hero_slides",
+      "breakpoints": true
     }
   ]
 }

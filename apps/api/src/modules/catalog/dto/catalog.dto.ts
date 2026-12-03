@@ -151,6 +151,13 @@ export const createCampaignSchema = z.object({
   galleryMediaIds: z.array(z.string().uuid()).max(50).nullish(),
   isFeatured: z.boolean().optional(),
   featuredOrder: z.number().int().min(0).max(9999).nullish(),
+  /**
+   * A slide of the homepage hero (2026-12-03, migrations 0044 and 0045): any
+   * number of campaigns; `heroOrder` places it, lower first, null after the
+   * numbered ones.
+   */
+  isHero: z.boolean().optional(),
+  heroOrder: z.number().int().min(0).max(9999).nullish(),
   impactNotes: z
     .array(
       z.object({

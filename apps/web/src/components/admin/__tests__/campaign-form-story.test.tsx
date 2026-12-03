@@ -242,3 +242,51 @@ describe('CampaignForm: no "What will your support provide?", "URL" or "Short de
     expect(screen.getByRole('textbox', { name: /^Title/ })).toBeRequired();
   });
 });
+
+/*
+  "Show in the homepage hero" and its slide order (owner, 2026-12-03: "should
+  be in the individual campaign only in campaign page", then "admin csn select
+  multiple cmapign for the hero section and that will show in slides type").
+*/
+describe('CampaignForm: "Show in the homepage hero" and "Slide order"', () => {
+  const tick = () =>
+    screen.getByRole('checkbox', { name: 'Show in the homepage hero' }) as HTMLInputElement;
+  const order = () =>
+    screen.queryByRole('spinbutton', { name: 'Slide order' }) as HTMLInputElement | null;
+
+  it('is on the new-campaign form, unticked, with no slide order, and posts neither', async () => {
+    const { container } = render(<CampaignForm programs={PROGRAMS} />);
+    await screen.findByRole('textbox', { name: 'Campaign story' });
+    expect(tick().checked).toBe(false);
+    expect(tick()).toHaveAccessibleDescription(/Several campaigns can be ticked/);
+    expect(order()).toBeNull();
+    const posted = new FormData(container.querySelector('form')!);
+    expect(posted.has('isHero')).toBe(false);
+    expect(posted.has('heroOrder')).toBe(false);
+  });
+
+  it('opens ticked for a hero campaign, with its slide order, and posts both', async () => {
+    const { container } = render(
+      <CampaignForm programs={PROGRAMS} campaign={{ ...CAMPAIGN, isHero: true, heroOrder: 2 }} />,
+    );
+    await screen.findByRole('textbox', { name: 'Campaign story' });
+    expect(tick().checked).toBe(true);
+    expect(order()!.value).toBe('2');
+    const posted = new FormData(container.querySelector('form')!);
+    expect(posted.get('isHero')).toBe('on');
+    expect(posted.get('heroOrder')).toBe('2');
+  });
+
+  it('offers the slide order once ticked, and takes it away when unticked', async () => {
+    const { container } = render(<CampaignForm programs={PROGRAMS} campaign={CAMPAIGN} />);
+    await screen.findByRole('textbox', { name: 'Campaign story' });
+    fireEvent.click(tick());
+    expect(order()).not.toBeNull();
+    fireEvent.change(order()!, { target: { value: '4' } });
+    expect(new FormData(container.querySelector('form')!).get('heroOrder')).toBe('4');
+
+    fireEvent.click(tick());
+    expect(order()).toBeNull();
+    expect(new FormData(container.querySelector('form')!).has('isHero')).toBe(false);
+  });
+});

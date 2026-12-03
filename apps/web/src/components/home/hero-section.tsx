@@ -1,110 +1,206 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import { Button } from '@sailent/ui';
+import { Button, cn, formatCurrency, formatNumber, percentOf } from '@sailent/ui';
 
+import { acceptsDonationsNow } from '@/components/campaigns/campaign-status';
+import { HeroCarousel } from '@/components/home/hero-carousel';
 import { MediaFrame } from '@/components/media/media-frame';
 import { PageShell } from '@/components/layout/page-shell';
-import { publicAssetExists } from '@/lib/media/public-asset';
+import type { Campaign } from '@/lib/mock/types';
+
+/** A campaign title longer than this is set a size down, so it stays within about three lines. */
+const LONG_TITLE = 40;
+
+/** Campaign slides at most. */
+export const MAX_CAMPAIGN_SLIDES = 5;
+
+/** The card each slide sits in: the surface, a hairline, the elevated shadow. */
+const HERO_CARD =
+  'border-border bg-surface shadow-elevated relative isolate overflow-hidden rounded-[1.25rem] border p-3 sm:p-4';
 
 /**
- * Supplied hero banner creatives for desktop and mobile viewports.
- *
- * Resolved at module load via `publicAssetExists`. If unavailable, falls back
- * to a deterministic placeholder.
- */
-const HERO_PHOTO_DESKTOP = '/images/hero-banner-desktop.webp';
-const HERO_PHOTO_MOBILE = '/images/hero-banner-mobile.webp';
-
-const hasHeroDesktop = publicAssetExists(HERO_PHOTO_DESKTOP);
-const hasHeroMobile = publicAssetExists(HERO_PHOTO_MOBILE);
-
-/**
- * Homepage hero: the photograph beside one clear message and one main action
- * (visual polish Phase 4, owner 2026-11-21).
+ * Homepage hero: the campaigns an administrator chose, as slides.
  *
  * ══════════════════════════════════════════════════════════════════════════
- * THE HEADLINE IS LIVE TEXT NOW.
+ * CAMPAIGNS ONLY (owner, 2026-12-03: "remove the slide one becuse its in not
+ * the campaign i guess its static data"). One slide per campaign ticked "Show
+ * in the homepage hero" on its edit form that is taking donations, in its
+ * slide order, five at most (`campaigns.is_hero`, `hero_order`; migrations
+ * 0044 and 0045). The foundation's hard-coded slide — the children's
+ * photograph and "Every child deserves a brighter future" — is gone, with its
+ * two image files.
  *
- * The supplied banners have the headline drawn into the picture (orange
- * words on a navy wash), so it could not follow the type, the colours, dark
- * mode or a translation. There is no clean version of the photograph, so the
- * frame CROPS to the photograph's side of the banner (`object-left` in a
- * narrower frame) and the words are set beside it in Inter: the headline, one
- * supporting line, and one orange "Donate now" — the page's single primary
- * call to action (§11 item 12). On a phone the photograph sits above them.
+ *   NO CAMPAIGN — nothing ticked, or every ticked campaign paused, ended or
+ *   stopped at its goal: no hero; the page opens on the Featured campaigns
+ *   band. The page's h1 is then, as always, the visually hidden name below.
+ *   ONE — a single card, no slide controls.
+ *   SEVERAL — `HeroCarousel` moves between them.
  *
- * No strip under it (owner, 2026-11-29: "remove this section"): the line of
- * four supporter photographs and "N lives already impacted across India" is
- * gone. The figure is still on the page, in "Our impact" (`ImpactStats`).
+ * A slide: one light card (white with a hairline; the dark surface in dark
+ * mode), the campaign's cover framed with its own rounded corners and a clean
+ * edge — no fade, tint or overlay — its title (an h2), the first lines of its
+ * story, "Donate to this campaign" to its donation panel (`#give`) beside
+ * "See all campaigns", and its recorded progress. No label above the title
+ * (owner, the same day: "why you mention text on the hero section").
+ *
+ * The page never offers a campaign that cannot take a gift, and nothing here
+ * is invented: every figure is the campaign's recorded one, as on its card
+ * below and its own page.
  * ══════════════════════════════════════════════════════════════════════════
  */
-export function HeroSection() {
-  const photo = hasHeroDesktop ? HERO_PHOTO_DESKTOP : hasHeroMobile ? HERO_PHOTO_MOBILE : null;
+export function HeroSection({ heroCampaigns = [] }: { heroCampaigns?: Campaign[] }) {
+  const slides = heroCampaigns
+    .filter((campaign) => acceptsDonationsNow(campaign))
+    .slice(0, MAX_CAMPAIGN_SLIDES);
+
+  /*
+    The home page's one h1, visually hidden: the slides' titles are campaign
+    names (h2), and with no slides there is no hero at all.
+  */
+  const pageTitle = <h1 className="sr-only">Sailent Foundation</h1>;
+
+  if (slides.length === 0) return pageTitle;
 
   return (
-    <section aria-labelledby="hero-title" className="relative pt-4 sm:pt-6">
+    <section
+      aria-label="Campaign highlights"
+      {...(slides.length > 1 ? { 'aria-roledescription': 'carousel' } : {})}
+      data-hero-mode={slides.length > 1 ? 'slides' : 'campaign'}
+      className="relative pt-4 sm:pt-6"
+    >
+      {pageTitle}
       <PageShell>
-        <div className="bg-brand-900 shadow-elevated grid overflow-hidden rounded-[1.25rem] md:grid-cols-2">
-          {/* The photograph, cropped to its own side of the banner. */}
-          {/*
-            4:3 at every width: the banner is about 2.2:1 with its baked
-            headline in the right third, so a 4:3 frame cropped from the left
-            shows only the photograph.
-          */}
-          <div className="relative aspect-[4/3]">
-            {photo ? (
-              <Image
-                src={photo}
-                alt=""
-                fill
-                priority
-                fetchPriority="high"
-                sizes="(max-width: 767px) 100vw, 50vw"
-                className="object-cover object-left"
-              />
-            ) : (
-              <MediaFrame
-                media={{ seed: 'home-hero', alt: '' }}
-                aspect="photo"
-                rounded={false}
-                priority
-                className="size-full [&>svg]:size-full"
-              />
-            )}
+        {slides.length === 1 ? (
+          <div className={HERO_CARD}>
+            <CampaignSlide campaign={slides[0]!} first />
           </div>
-
-          {/*
-            THE DEEP VIOLET PANEL (owner, 2026-12-01: "violet leads"; yellow and
-            orange beside it). White heading, a light violet lead, the marigold
-            name above it and the orange Donate button: the brand's three
-            colours in the first view. The same violet in light and dark mode.
-          */}
-          <div className="flex flex-col justify-center gap-5 p-6 sm:p-8 lg:p-12">
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-highlight font-semibold uppercase">
-              Sailent Foundation
-            </p>
-            <h1
-              id="hero-title"
-              className="text-display-hero tracking-(--text-display-hero--letter-spacing) text-balance font-semibold text-white"
-            >
-              Every child deserves a brighter future
-            </h1>
-            <p className="text-body-lg text-brand-100 max-w-md leading-relaxed">
-              Together, we can create safer spaces to learn, grow and thrive.
-            </p>
-            <div>
-              <Button asChild variant="action" size="lg">
-                <Link href="/campaigns">
-                  Donate now
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+        ) : (
+          <HeroCarousel
+            labels={slides.map((campaign) => campaign.title)}
+            slides={slides.map((campaign, index) => (
+              <CampaignSlide key={campaign.slug} campaign={campaign} first={index === 0} />
+            ))}
+          />
+        )}
       </PageShell>
     </section>
+  );
+}
+
+/**
+ * A campaign ticked "Show in the homepage hero", while it is taking donations.
+ *
+ * The photograph framed (its own 16px corners, a clean edge, no fade) on top
+ * below 1024px (4:3, 7:5 from 768px), the left half from 1024px and never
+ * less than 32rem tall; the words beside it, centred, or under it with the
+ * progress card at the foot, so a shorter slide's spare height (every slide
+ * is as tall as the tallest) sits above the card.
+ */
+function CampaignSlide({ campaign, first = false }: { campaign: Campaign; first?: boolean }) {
+  return (
+    <div className="flex h-full flex-col lg:grid lg:grid-cols-2 lg:gap-4">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl md:aspect-[7/5] lg:aspect-auto lg:min-h-[32rem]">
+        <MediaFrame
+          media={campaign.cover}
+          aspect="photo"
+          rounded={false}
+          // The first slide is what loads with the page: its photograph first.
+          priority={first}
+          sizes="(max-width: 1023px) 100vw, 50vw"
+          className="size-full [&>svg]:size-full"
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-5 px-3 pb-3 pt-6 sm:px-4 sm:pb-4 sm:pt-8 lg:justify-center lg:px-6 lg:py-10 xl:px-8">
+        <h2
+          className={cn(
+            'text-foreground text-balance font-semibold',
+            campaign.title.length > LONG_TITLE
+              ? 'text-h1 tracking-(--text-h1--letter-spacing)'
+              : 'text-display-hero tracking-(--text-display-hero--letter-spacing)',
+          )}
+        >
+          {campaign.title}
+        </h2>
+        {campaign.shortDescription ? (
+          <p className="text-body-lg text-muted-foreground line-clamp-3 max-w-md leading-relaxed">
+            {campaign.shortDescription}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+          <Button asChild variant="action" size="lg">
+            <Link href={`/campaigns/${campaign.slug}#give`}>
+              Donate to this campaign
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+          <Link
+            href="/campaigns"
+            className="text-control text-primary hover:text-primary-hover hover:bg-primary/5 focus-visible:outline-ring inline-flex h-12 items-center rounded-lg px-4 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            See all campaigns
+          </Link>
+        </div>
+        <CampaignProgress campaign={campaign} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The campaign's recorded progress: the same numbers as its card further down
+ * and its own page. Donors from five up, as on the campaign's donation card
+ * (item 50): a count of one or two can point at a person.
+ */
+function CampaignProgress({ campaign }: { campaign: Campaign }) {
+  const goal = campaign.progress?.goal ?? campaign.goalAmount;
+  const raised = campaign.progress?.raised ?? campaign.amountRaised;
+  const percent = campaign.progress?.rawPercent ?? percentOf(raised, goal);
+  const barWidth = Math.min(100, Math.max(percent, raised > 0 ? 2 : 0));
+  const donors = campaign.donorCount ?? 0;
+
+  return (
+    <div
+      data-hero-campaign=""
+      className="border-border bg-surface text-foreground shadow-card mt-2 flex max-w-md flex-col gap-3 rounded-2xl border p-4 max-lg:mt-auto sm:p-5 lg:mt-3"
+    >
+      {goal > 0 ? (
+        <div>
+          <span
+            role="img"
+            aria-label={`${percent}% of the ${formatCurrency(goal)} goal raised`}
+            className="bg-muted block h-2 overflow-hidden rounded-full"
+          >
+            <span
+              className="fill-in bg-highlight block h-full rounded-full"
+              style={{ width: `${barWidth}%` }}
+            />
+          </span>
+          <p className="text-body-sm text-muted-foreground mt-2 flex items-baseline justify-between gap-3">
+            <span>
+              <span data-numeric="" className="text-foreground font-semibold">
+                {formatCurrency(raised)}
+              </span>{' '}
+              raised of <span data-numeric="">{formatCurrency(goal)}</span>
+            </span>
+            <span data-numeric="" className="text-foreground font-semibold">
+              {percent}%
+            </span>
+          </p>
+        </div>
+      ) : (
+        <p className="text-body-sm text-muted-foreground">
+          <span data-numeric="" className="text-foreground font-semibold">
+            {formatCurrency(raised)}
+          </span>{' '}
+          raised
+        </p>
+      )}
+      {donors >= 5 ? (
+        <p className="text-body-sm text-muted-foreground" data-numeric="">
+          {formatNumber(donors)} donors
+        </p>
+      ) : null}
+    </div>
   );
 }

@@ -25,6 +25,8 @@ const campaignQuerySchema = paginationQuerySchema.extend({
    * does not accept cannot be smuggled past the service's filter.
    */
   status: z.enum(['active', 'open', 'closed', 'paused', 'completed', 'all']).optional(),
+  /** `true`: only the homepage hero's campaign (2026-12-03). Never a way past `status`. */
+  hero: z.enum(['true']).optional(),
 });
 
 const eventQuerySchema = paginationQuerySchema.extend({
@@ -120,6 +122,12 @@ export class ContentController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'state', required: false })
   @ApiQuery({ name: 'q', required: false, description: 'Free-text search' })
+  @ApiQuery({
+    name: 'hero',
+    required: false,
+    enum: ['true'],
+    description: 'Only the campaign chosen for the homepage hero (at most one), within `status`.',
+  })
   @ApiQuery({
     name: 'sort',
     required: false,

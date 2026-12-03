@@ -245,6 +245,8 @@ export class ContentService {
       categorySlug?: string;
       state?: string;
       status?: string;
+      /** `true`: only the homepage hero's campaign (2026-12-03). */
+      hero?: 'true';
     },
   ): Promise<PaginatedResult<unknown>> {
     const filters: SQL[] = [isNull(campaigns.deletedAt)];
@@ -301,6 +303,8 @@ export class ContentService {
       );
     }
     if (query.state) filters.push(eq(campaigns.state, query.state));
+    // On top of the status filter above, so it can never reach a draft.
+    if (query.hero === 'true') filters.push(eq(campaigns.isHero, true));
     if (query.programSlug) {
       filters.push(
         sql`${campaigns.programId} = (SELECT id FROM programs WHERE slug = ${query.programSlug})`,
@@ -340,16 +344,24 @@ export class ContentService {
      * `created_at` and `id` settle ties, so two identical requests can never
      * return the same rows in a different order.
      */
+    /*
+      `hero=true` — the homepage hero's campaign slides (2026-12-03), in the
+      order the administrator gave them: `hero_order`, lowest first, a ticked
+      campaign with no number after the numbered ones (NULLs last), then the
+      newest first; `id` settles ties.
+    */
     const orderBy =
-      query.sort === 'featured'
-        ? [
-            desc(campaigns.isFeatured),
-            asc(campaigns.featuredOrder),
-            asc(campaigns.endDate),
-            asc(campaigns.createdAt),
-            asc(campaigns.id),
-          ]
-        : [direction === 'desc' ? desc(column) : asc(column)];
+      query.hero === 'true'
+        ? [asc(campaigns.heroOrder), desc(campaigns.createdAt), asc(campaigns.id)]
+        : query.sort === 'featured'
+          ? [
+              desc(campaigns.isFeatured),
+              asc(campaigns.featuredOrder),
+              asc(campaigns.endDate),
+              asc(campaigns.createdAt),
+              asc(campaigns.id),
+            ]
+          : [direction === 'desc' ? desc(column) : asc(column)];
 
     const [items, [count]] = await Promise.all([
       this.db

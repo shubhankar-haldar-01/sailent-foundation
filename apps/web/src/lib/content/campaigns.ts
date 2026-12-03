@@ -330,6 +330,30 @@ export async function getCampaigns(query: CampaignQuery = {}): Promise<Campaign[
 }
 
 /**
+ * The campaigns ticked "Show in the homepage hero" (owner, 2026-12-03: "admin
+ * csn select multiple cmapign for the hero section and that will show in
+ * slides type"), in their slide order, while they are public. Whether each is
+ * taking donations is the hero's own check (`acceptsDonationsNow`); a few more
+ * than the five slides are asked for, so closed ones can be passed over.
+ *
+ * NEVER fixtures: with no API, or nothing ticked, the hero is the
+ * foundation's own slide alone, not demo campaigns dressed as appeals.
+ */
+export async function getHeroCampaigns(): Promise<Campaign[]> {
+  return loadContent({
+    label: 'hero campaigns',
+    fromApi: async (api) => {
+      const page = await api.get<Paginated<ApiCampaignSummary>>('campaigns', {
+        query: { hero: 'true', status: 'all', limit: 12 },
+        ...publicCache('campaigns'),
+      });
+      return page.items.map(toCampaign);
+    },
+    fallback: () => [],
+  });
+}
+
+/**
  * The homepage's Featured campaigns band: the campaigns an administrator
  * marked featured, in their featured order, then the rest by deadline — active
  * ones only. See `lib/featured-campaigns.ts` for the rule.

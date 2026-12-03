@@ -94,6 +94,8 @@ const FORM_COLUMNS = {
   presetAmounts: campaigns.presetAmounts,
   isFeatured: campaigns.isFeatured,
   featuredOrder: campaigns.featuredOrder,
+  isHero: campaigns.isHero,
+  heroOrder: campaigns.heroOrder,
 } as const;
 
 type FormFields = Pick<Campaign, keyof typeof FORM_COLUMNS>;
@@ -172,6 +174,9 @@ export interface CampaignWriteInput {
   galleryMediaIds?: string[] | null;
   isFeatured?: boolean;
   featuredOrder?: number | null;
+  /** A slide of the homepage hero (any number; the web shows the first five). */
+  isHero?: boolean;
+  heroOrder?: number | null;
   impactNotes?: { label: string; value: number; unit?: string }[] | null;
   internalNotes?: string | null;
   metaTitle?: string | null;
@@ -311,6 +316,8 @@ export class CampaignsService {
           endDate: campaigns.endDate,
           isFeatured: campaigns.isFeatured,
           featuredOrder: campaigns.featuredOrder,
+          isHero: campaigns.isHero,
+          heroOrder: campaigns.heroOrder,
           publishedAt: campaigns.publishedAt,
           createdAt: campaigns.createdAt,
           updatedAt: campaigns.updatedAt,
@@ -1117,6 +1124,8 @@ export class CampaignsService {
       'videoUrl',
       'isFeatured',
       'featuredOrder',
+      'isHero',
+      'heroOrder',
       'impactNotes',
       'internalNotes',
       'metaTitle',
