@@ -22,10 +22,14 @@ export const ARTICLE_PROSE = [
   '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
   // Paragraphs, 24px apart.
   '[&>p]:my-6',
-  // The author's #, ## and ### → 24 / 20 / 18px at 600 (base layer), more space above than
-  // below. The calm scale again since 2026-11-29 (owner: "simple design", "Plain single
-  // column"): the title is 38px there, and a 30px section heading crowded it.
-  '[&>:is(h2,h3,h4)]:text-foreground',
+  // The author's #, ## and ### → 24 / 20 / 18px, more space above than below. The calm
+  // scale again since 2026-11-29 (owner: "simple design", "Plain single column"): the
+  // title is 38px there, and a 30px section heading crowded it. SEMIBOLD, said here: the
+  // base layer's headings went to 500 on 2026-12-04, which left an article's sections at
+  // 500 over 18px text — barely a step. Bold again (owner, 2026-12-07, with a reference
+  // article: "you can see the content design where should be bold where should be
+  // small"), as the site's section titles have been since 2026-12-06.
+  '[&>:is(h2,h3,h4)]:text-foreground [&>:is(h2,h3,h4)]:font-semibold',
   '[&>h2]:text-h3 [&>h2]:mt-12 [&>h2]:mb-3',
   '[&>h3]:text-h4 [&>h3]:mt-10 [&>h3]:mb-2',
   '[&>h4]:text-body-lg [&>h4]:leading-snug [&>h4]:mt-8 [&>h4]:mb-2',

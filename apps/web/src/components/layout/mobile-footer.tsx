@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Phone } from 'lucide-react';
 
+import { cn } from '@sailent/ui';
+
 import type { Organisation } from '@/lib/content/organisation';
 import { footerNav, legalNav, siteConfig } from '@/lib/site-config';
 
@@ -16,15 +18,17 @@ import { SOCIAL_ICONS_GLYPH } from './social-icons';
  * side and always open (no accordions); Contact us; Back to top; the
  * copyright and legal links centred; no "Donate now" button.
  *
- * Changed: neutral headings with no bars, Contact us without the card, a
- * quiet one-line tagline instead of the handwritten script, a plain
- * copyright row on a hairline, 40px neutral social circles.
+ * Changed on 2026-11-21: a quiet one-line tagline instead of the handwritten
+ * script, a plain copyright row on a hairline, 40px neutral social circles;
+ * then neutral headings with no bars and Contact us without its card — both
+ * reversed on 2026-12-20 to the owner's reference: the three headings over a
+ * marigold bar (`FOOTER_HEADING`, below) and Contact us a card again.
  */
 
 /*
-  The contact card's marks, solid, as the owner's design draws them. Drawn
-  here rather than taken from the icon set, which has outlines only; the
-  phone is the icon set's handset, filled.
+  The contact card's marks, solid, as the owner's design draws them, in
+  marigold since 2026-12-20. Drawn here rather than taken from the icon set,
+  which has outlines only; the phone is the icon set's handset, filled.
 */
 function PinMark({ className }: { className?: string }) {
   return (
@@ -45,20 +49,54 @@ function MailMark({ className }: { className?: string }) {
     </svg>
   );
 }
-export function MobileFooter({ organisation, year }: { organisation: Organisation; year: number }) {
-  const { address } = organisation;
-  const addressFirst = address.line1;
-  const addressSecond = [address.city, address.state, address.country].filter(Boolean).join(', ');
 
+/*
+  THE PHONE FOOTER'S HEADINGS, ONE LOOK (owner, 2026-12-20, with a reference:
+  first the Contact us card's title, then "Explore , Information make bold and
+  also add that yellow underline … you can see the text boldness"). Explore,
+  Information and Contact us alike: 18px, 600 — the heaviest weight the site
+  loads, so "bold" here — in the title ink, each over a short marigold bar
+  (40 × 3px, round ends): at the start of the two link columns' headings,
+  centred under the card's. The desktop footer's headings (`site-footer.tsx`)
+  take the same type since the same day, and the same bar since 2026-12-21.
+*/
+export const FOOTER_HEADING = 'text-title-ink text-body-lg font-sans font-semibold leading-7';
+
+/**
+ * The organisation's address as ONE LINE, for both footers (owner,
+ * 2026-12-20: "for this text Meena Bazar / Motihari, Bihar, India make them
+ * in single row"): the first line, then city, state and country, joined by
+ * commas — the same parts the footers always showed (not line 2 or the postal
+ * code). Empty when none is set.
+ */
+export function footerAddressLine(address: Organisation['address']): string {
+  return [address.line1, address.city, address.state, address.country].filter(Boolean).join(', ');
+}
+
+export function HeadingBar({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-footer-heading-bar=""
+      className={cn('bg-highlight mt-2 block h-[3px] w-10 rounded-full', className)}
+    />
+  );
+}
+
+export function MobileFooter({ organisation, year }: { organisation: Organisation; year: number }) {
   // The organisation's own details, and nothing in their place: in development
   // `getOrganisation` supplies the demo ones (`lib/demo-org.ts`), never in production.
-  const addressLines = [addressFirst, addressSecond].filter(Boolean);
+  //
+  // The address as one line (`footerAddressLine`), where it was the first line
+  // over the rest; it wraps only where the card is too narrow for it (below
+  // 360px), and then in two balanced lines.
+  const addressText = footerAddressLine(organisation.address);
   const phone =
     organisation.phoneDisplay && organisation.phoneHref
       ? { display: organisation.phoneDisplay, href: organisation.phoneHref }
       : null;
   const email = organisation.email;
-  const hasContact = addressLines.length > 0 || phone !== null || Boolean(email);
+  const hasContact = Boolean(addressText) || phone !== null || Boolean(email);
 
   return (
     <div className="relative z-10 px-5 pb-6 pt-6 md:hidden">
@@ -114,10 +152,11 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
           const id = `mobile-footer-${group.label.replace(/\s+/g, '-').toLowerCase()}`;
           return (
             <nav key={group.label} aria-labelledby={id} className="min-w-0">
-              <h2 id={id} className="text-foreground font-sans text-sm font-semibold leading-5">
+              <h2 id={id} className={FOOTER_HEADING}>
                 {group.label}
               </h2>
-              <ul className="mt-2">
+              <HeadingBar />
+              <ul className="mt-2.5">
                 {group.items.map((item) => (
                   <li key={item.label}>
                     <Link
@@ -134,34 +173,46 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
         })}
       </div>
 
-      <section aria-labelledby="mobile-footer-contact" className="border-border mt-7 border-t pt-6">
-        <h2
-          id="mobile-footer-contact"
-          className="text-foreground font-sans text-sm font-semibold leading-5"
-        >
+      {/*
+        CONTACT US AS A CARD (owner, 2026-12-20, with a screenshot of this
+        block and a reference card: "the second image design i want it kindly
+        make it"). The site's resting card (`card-standard`: the surface, the
+        card hairline and the card shadow) with 16px corners; the title centred
+        in the title ink at 18px, 600, over a short marigold bar; then the
+        address, the phone and the email, each behind its solid mark in
+        marigold. It replaces the plain block of 2026-11-21 (`AGENTS.md` §11
+        item 13) on a phone only: the desktop footer keeps its plain column.
+        The details are the organisation's, as before — no "Address:" label,
+        and the handset stays (the reference's WhatsApp mark would say the
+        number takes WhatsApp, which nothing records). The rows start at the
+        card's padding, as the reference's; from 640px, where the card is
+        wide, they are one block centred under the title.
+      */}
+      <section
+        aria-labelledby="mobile-footer-contact"
+        className="card-standard mt-7 rounded-2xl px-5 py-6"
+      >
+        <h2 id="mobile-footer-contact" className={cn(FOOTER_HEADING, 'text-center')}>
           Contact us
         </h2>
+        <HeadingBar className="mx-auto" />
 
-        <address className="text-muted-foreground mt-3 flex flex-col gap-3 text-sm not-italic leading-5">
-          {addressLines.length > 0 ? (
-            <div className="flex gap-3">
-              <span className="text-muted-foreground flex h-5 w-3.5 shrink-0 items-center">
-                <PinMark className="h-3.5 w-[10px]" />
+        <address className="text-muted-foreground mt-5 flex flex-col gap-4 text-sm not-italic leading-5 sm:mx-auto sm:w-fit">
+          {addressText ? (
+            <div className="flex gap-3.5">
+              <span className="text-highlight flex h-5 w-4 shrink-0 items-center justify-center">
+                <PinMark className="h-4 w-[11.2px]" />
               </span>
-              <span>
-                {addressLines.map((line, index) => (
-                  <span key={index} className="block">
-                    {line}
-                  </span>
-                ))}
+              <span data-footer-address="" className="text-balance">
+                {addressText}
               </span>
             </div>
           ) : null}
 
           {phone ? (
-            <div className="flex gap-3">
-              <span className="text-muted-foreground flex h-5 w-3.5 shrink-0 items-center">
-                <Phone className="size-[13px] fill-current" strokeWidth={0} aria-hidden="true" />
+            <div className="flex gap-3.5">
+              <span className="text-highlight flex h-5 w-4 shrink-0 items-center justify-center">
+                <Phone className="size-[15px] fill-current" strokeWidth={0} aria-hidden="true" />
               </span>
               <a
                 href={`tel:${phone.href}`}
@@ -173,9 +224,9 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
           ) : null}
 
           {email ? (
-            <div className="flex gap-3">
-              <span className="text-muted-foreground flex h-5 w-3.5 shrink-0 items-center">
-                <MailMark className="h-2.5 w-3.5" />
+            <div className="flex gap-3.5">
+              <span className="text-highlight flex h-5 w-4 shrink-0 items-center justify-center">
+                <MailMark className="h-[11.2px] w-4" />
               </span>
               <a
                 href={`mailto:${email}`}
@@ -190,7 +241,7 @@ export function MobileFooter({ organisation, year }: { organisation: Organisatio
           {hasContact ? null : (
             <Link
               href="/contact"
-              className="hover:text-primary underline underline-offset-4 transition-colors"
+              className="hover:text-primary self-center underline underline-offset-4 transition-colors"
             >
               Send us a message
             </Link>

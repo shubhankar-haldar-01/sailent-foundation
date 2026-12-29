@@ -49,7 +49,7 @@ export function ProfileCard({ profile }: { profile: DonorProfile }) {
         <div className="flex items-center justify-between gap-4">
           <h2
             id="profile-heading"
-            className="font-display text-foreground text-body-lg font-semibold tracking-[-0.01em]"
+            className="font-display text-foreground text-body-lg font-medium tracking-[-0.01em]"
           >
             My profile
           </h2>
@@ -118,7 +118,7 @@ export function ImpactCard() {
       <div className="relative">
         <h2
           id="impact-heading"
-          className="font-display text-foreground text-body-lg flex items-center gap-2.5 font-semibold tracking-[-0.01em]"
+          className="font-display text-foreground text-body-lg flex items-center gap-2.5 font-medium tracking-[-0.01em]"
         >
           <LeafSolid className="text-success size-[1.625rem] shrink-0" />
           Your impact
@@ -141,7 +141,7 @@ export function ExploreCard() {
       <div className="relative">
         <h2
           id="explore-heading"
-          className="font-display text-foreground text-body-lg font-semibold tracking-[-0.01em]"
+          className="font-display text-foreground text-body-lg font-medium tracking-[-0.01em]"
         >
           Explore more campaigns
         </h2>

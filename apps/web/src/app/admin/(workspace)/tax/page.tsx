@@ -145,7 +145,7 @@ export default async function AdminTaxPage({
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <FileText className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Statutory export guidance</CardTitle>
+            <CardTitle className="text-base font-medium">Statutory export guidance</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="p-6">

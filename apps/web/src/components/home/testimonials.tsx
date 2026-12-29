@@ -9,6 +9,7 @@ import { RailPauseToggle } from '@/components/motion/rail-pause-toggle';
 import { useAutoplayRail } from '@/components/motion/use-autoplay-rail';
 import { PageShell } from '@/components/layout/page-shell';
 import { testimonials } from '@/lib/mock/home';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * How long each testimonial is held before the row moves on. Longer than the
@@ -74,14 +75,10 @@ export function Testimonials() {
           <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
             Real stories, real impact
           </p>
-          <h2
-            id="testimonials-title"
-            className="font-display text-section text-foreground mt-1.5 font-semibold"
-          >
+          <SectionTitle id="testimonials-title" className="mt-1.5">
             Voices of hope and change
-          </h2>
-          <div className="bg-primary mx-auto mt-2.5 h-1 w-10 rounded-full" aria-hidden="true" />
-          <p className="text-body-sm sm:text-body text-muted-foreground mt-3 leading-relaxed">
+          </SectionTitle>
+          <p className="text-body-sm lg:text-body text-muted-foreground mt-3 leading-relaxed">
             Every story reminds us why compassion matters. Hear from the people and communities
             growing stronger with Sailent Foundation.
           </p>

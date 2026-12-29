@@ -37,7 +37,7 @@ export function PanelHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id={id} className="font-display text-foreground text-h4 font-semibold tracking-[-0.01em]">
+      <h2 id={id} className="font-display text-foreground text-h4 font-medium tracking-[-0.01em]">
         {title}
       </h2>
       {action}

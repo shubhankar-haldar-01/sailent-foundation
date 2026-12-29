@@ -331,7 +331,7 @@ There is **no** `PATCH /donations/{id}` that alters amounts. A donation's financ
 #### Why event registration is donor-only
 
 The table above said `P` for registration, and Phase 9 made it `D`. §49 requires
-that a person may create, view and cancel their **own** registration and nobody
+that a person may create, view and cancel their **own** registration and nobody *(Since 2026-12-06 a person can no longer cancel their own registration — the owner removed it, `AGENTS.md` §11 item 64.)*
 else's, and ownership has to be anchored to something the server established.
 
 A guest registration identified by an email typed into a form is owned by

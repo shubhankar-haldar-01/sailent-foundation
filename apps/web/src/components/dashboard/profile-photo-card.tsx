@@ -161,7 +161,7 @@ export function ProfilePhotoCard({ initialAvatarUrl, name }: ProfilePhotoCardPro
 
         {/* Text & Actions matching Mockup 4 */}
         <div className="min-w-0 flex-1 text-left">
-          <h2 className="font-display text-foreground hidden text-lg font-semibold sm:block sm:text-xl">
+          <h2 className="font-display text-foreground hidden text-lg font-medium sm:block sm:text-xl">
             Profile photo
           </h2>
           <p className="text-body-sm text-muted-foreground mt-0.5 hidden sm:block">

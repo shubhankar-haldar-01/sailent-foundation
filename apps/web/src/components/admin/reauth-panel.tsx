@@ -52,7 +52,7 @@ export function ReauthPanel({
 
   return (
     <div className="border-border mx-auto max-w-md rounded-lg border p-6">
-      <h2 className="text-h4 flex items-center gap-2 font-semibold">
+      <h2 className="text-h4 flex items-center gap-2 font-medium">
         <ShieldAlert className="text-warning size-5 shrink-0" aria-hidden="true" />
         Confirm it is you
       </h2>

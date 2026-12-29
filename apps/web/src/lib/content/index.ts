@@ -15,3 +15,4 @@ export * from './team';
 export * from './impact';
 export * from './blog';
 export * from './pages';
+export * from './page-banners';

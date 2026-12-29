@@ -474,22 +474,37 @@ export function CampaignProgressBlock({
     the percentage. Before, the raised amount and the donor count were two big
     numbers side by side, competing.
   */
+  /*
+    ONE ROW ON EVERY DEVICE (owner, 2026-12-04, of "₹4,94,500 raised" over
+    "of ₹7,20,000 goal": "this is should be in single row … in any device").
+    The figures block is a size container, and both parts scale with the
+    card's width: the raised figure from 18px up to its heading size (it
+    reaches it wherever the card has room), "raised of ₹… goal" from 12px to
+    14px — sized so the line fits a 320px phone's card (246px) and the
+    1024px side column (310px) with room to spare. It wraps only if amounts
+    far longer than any so far (crores on both sides) still could not fit.
+  */
   return (
-    <div className={className}>
-      <p className="flex flex-wrap items-baseline gap-x-2">
+    <div className={cn('@container', className)}>
+      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span
           data-numeric=""
-          className="text-h2 text-foreground font-semibold tabular-nums leading-none"
+          className="text-foreground text-[clamp(1.125rem,calc(20.5cqi_-_2.5rem),var(--text-h2))] font-semibold tabular-nums leading-none"
         >
           {formatCurrency(raised)}
+        </span>{' '}
+        <span className="text-muted-foreground whitespace-nowrap text-[clamp(0.75rem,4.8cqi,0.875rem)] font-medium">
+          raised
+          {goal > 0 ? (
+            <>
+              {' '}
+              of <span data-numeric="">{formatCurrency(goal)}</span> goal
+            </>
+          ) : null}
         </span>
-        <span className="text-body-sm text-muted-foreground font-medium">raised</span>
       </p>
       {goal > 0 ? (
         <>
-          <p className="text-body-sm text-muted-foreground mt-1">
-            of <span data-numeric="">{formatCurrency(goal)}</span> goal
-          </p>
           <div
             role="img"
             aria-label={`${percent}% of the ${formatCurrency(goal)} goal raised`}
@@ -503,19 +518,29 @@ export function CampaignProgressBlock({
           </div>
         </>
       ) : null}
-      <p className="text-caption text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5">
+      {/*
+        The donors at the bar's start, the percentage at its end (owner,
+        2026-12-04, of "313 donors · 69% complete": "69% complete … should be
+        in the another corner of the status bar"). With no donor count shown
+        (under five), the percentage still sits at the end.
+      */}
+      {/* In ink, not grey, so it reads as part of the figures (owner, 2026-12-04:
+          "make the text color bold because its not highlited"): the words at
+          500, the numbers at 600. */}
+      <p className="text-caption text-foreground mt-2 flex items-center justify-between gap-3 font-medium">
         {donorCount >= 5 ? (
-          <>
-            <span>
-              <span data-numeric="" className="text-foreground font-semibold">
-                {formatNumber(donorCount)}
-              </span>{' '}
-              donors
-            </span>
-            {goal > 0 ? <span aria-hidden="true">·</span> : null}
-          </>
+          <span>
+            <span data-numeric="" className="text-foreground font-semibold">
+              {formatNumber(donorCount)}
+            </span>{' '}
+            donors
+          </span>
+        ) : null}{' '}
+        {goal > 0 ? (
+          <span data-numeric="" className="ml-auto whitespace-nowrap">
+            <span className="font-semibold">{percent}%</span> complete
+          </span>
         ) : null}
-        {goal > 0 ? <span data-numeric="">{percent}% complete</span> : null}
       </p>
     </div>
   );

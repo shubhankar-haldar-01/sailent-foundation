@@ -174,8 +174,11 @@ export class StoriesService {
    */
   private publishBlockers(story: {
     title: string | null;
-    excerpt: string | null;
     content: string | null;
+    challenge: string | null;
+    intervention: string | null;
+    journey: string | null;
+    outcome: string | null;
     subjectName: string | null;
     isAnonymised: boolean;
     consentObtained: boolean;
@@ -186,13 +189,28 @@ export class StoriesService {
       blockers.push({ field: 'title', code: 'required', message: 'A title is required.' });
     }
 
-    // Something for a reader to read. A published story with neither is an
-    // empty page carrying somebody's name.
-    if (!story.excerpt?.trim() && !story.content?.trim()) {
+    /*
+      Something for a reader to read: the story itself — at least one of the
+      sections its page shows (the challenge, what we did, the journey, the
+      outcome), or the older single body. A published story without one is
+      an empty page carrying somebody's name. A summary no longer counts: no
+      page shows one (owner, 2026-12-06: "do this for stories now", after
+      events lost theirs), and the admin no longer asks for it. Nor does
+      "What it means" (`impact`): the page's quote card that showed it was
+      removed, and the admin box with it (owner, 2026-12-07).
+    */
+    const hasStory = [
+      story.content,
+      story.challenge,
+      story.intervention,
+      story.journey,
+      story.outcome,
+    ].some((part) => Boolean(part?.trim()));
+    if (!hasStory) {
       blockers.push({
-        field: 'content',
+        field: 'challenge',
         code: 'required',
-        message: 'Add a summary or the story itself before publishing.',
+        message: 'Write the story — at least one of its sections — before publishing.',
       });
     }
 
@@ -271,8 +289,12 @@ export class StoriesService {
     if (existing.status === 'published') {
       const blockers = this.publishBlockers({
         title: input.title ?? existing.title,
-        excerpt: 'excerpt' in input ? (input.excerpt ?? null) : existing.excerpt,
         content: 'content' in input ? (input.content ?? null) : existing.content,
+        challenge: 'challenge' in input ? (input.challenge ?? null) : existing.challenge,
+        intervention:
+          'intervention' in input ? (input.intervention ?? null) : existing.intervention,
+        journey: 'journey' in input ? (input.journey ?? null) : existing.journey,
+        outcome: 'outcome' in input ? (input.outcome ?? null) : existing.outcome,
         subjectName: 'subjectName' in input ? (input.subjectName ?? null) : existing.subjectName,
         isAnonymised: input.isAnonymised ?? existing.isAnonymised,
         consentObtained: input.consentObtained ?? existing.consentObtained,

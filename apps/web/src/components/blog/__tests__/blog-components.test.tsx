@@ -44,18 +44,24 @@ describe('formatArticleDate', () => {
 });
 
 describe('BlogHero', () => {
-  it('renders breadcrumb, orange label, headline and supporting text', () => {
-    render(<BlogHero />);
+  // The hero, as the owner's reference (2026-12-05): the headline is the
+  // visible h1, not painted into an image, with one short line and two buttons.
+  it('shows the headline as the visible h1, its line, and where to go next', () => {
+    render(<BlogHero photos={[]} />);
 
-    expect(screen.getByRole('link', { name: 'Home' })).toBeDefined();
-    expect(screen.getByText('Blog')).toBeDefined();
-    expect(screen.getByText(/Our blog/i)).toBeDefined();
-    expect(
-      screen.getByRole('heading', { level: 1, name: /Ideas, insights and stories that matter/i }),
-    ).toBeDefined();
-    expect(
-      screen.getByText(/Explore our latest articles, updates and perspectives/i),
-    ).toBeDefined();
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: /Ideas, insights and stories that matter/i,
+    });
+    expect(heading).not.toHaveClass('sr-only');
+    expect(screen.getByText(/News, updates and perspectives from our work/i)).toBeDefined();
+    expect(screen.getByRole('link', { name: /Read the latest/ }).getAttribute('href')).toBe(
+      '#articles',
+    );
+    expect(screen.getByRole('link', { name: 'Stories of change' }).getAttribute('href')).toBe(
+      '/stories',
+    );
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
 });
 

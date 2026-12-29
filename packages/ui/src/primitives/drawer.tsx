@@ -74,11 +74,7 @@ export const DrawerTitle = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
 >(function DrawerTitle({ className, ...props }, ref) {
   return (
-    <DrawerPrimitive.Title
-      ref={ref}
-      className={cn('text-h4 font-semibold', className)}
-      {...props}
-    />
+    <DrawerPrimitive.Title ref={ref} className={cn('text-h4 font-medium', className)} {...props} />
   );
 });
 

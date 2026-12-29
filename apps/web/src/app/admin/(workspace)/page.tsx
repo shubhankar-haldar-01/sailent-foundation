@@ -311,7 +311,7 @@ export default async function AdminDashboardPage() {
         aria-labelledby="attention"
       >
         <div className="border-border flex items-center justify-between border-b pb-3.5">
-          <h2 id="attention" className="text-h4 flex items-center gap-2.5 font-semibold">
+          <h2 id="attention" className="text-h4 flex items-center gap-2.5 font-medium">
             <AlertTriangle className="text-warning-foreground size-5" aria-hidden="true" />
             <span>Needs attention</span>
           </h2>
@@ -373,7 +373,7 @@ export default async function AdminDashboardPage() {
             <div>
               <div className="border-border flex items-center justify-between border-b pb-3.5">
                 <div className="flex items-center gap-2">
-                  <h2 id="recent-donations" className="text-h4 font-semibold">
+                  <h2 id="recent-donations" className="text-h4 font-medium">
                     Recent donations
                   </h2>
                   <Badge variant="neutral" className="text-caption font-semibold">
@@ -458,7 +458,7 @@ export default async function AdminDashboardPage() {
             aria-labelledby="campaign-distribution"
           >
             <div className="border-border flex items-center justify-between border-b pb-3.5">
-              <h2 id="campaign-distribution" className="text-h4 font-semibold">
+              <h2 id="campaign-distribution" className="text-h4 font-medium">
                 Campaign & programme pulse
               </h2>
               <Link
@@ -568,7 +568,7 @@ export default async function AdminDashboardPage() {
           <div className="border-border flex items-center justify-between border-b pb-3.5">
             <div className="flex items-center gap-2">
               <Clock className="size-4.5 text-muted-foreground" aria-hidden="true" />
-              <h2 id="activity" className="text-h4 font-semibold">
+              <h2 id="activity" className="text-h4 font-medium">
                 Recent staff activity
               </h2>
             </div>

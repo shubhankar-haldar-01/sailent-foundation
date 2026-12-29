@@ -107,7 +107,7 @@ export default async function DonationsPage({
         <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
           MY ACCOUNT
         </p>
-        <h1 className="text-foreground text-h2 mt-0.5 font-semibold">Your donations</h1>
+        <h1 className="text-foreground text-h2 mt-0.5 font-normal">Your donations</h1>
         <p className="text-muted-foreground text-caption mt-0.5 max-w-2xl">
           Every contribution has a story. Track your donations and payment status in one place.
         </p>
@@ -207,7 +207,7 @@ export default async function DonationsPage({
           <div className="bg-destructive/10 text-destructive mb-3 flex size-12 items-center justify-center rounded-full">
             <AlertCircle className="size-6" />
           </div>
-          <h2 className="text-h3 text-foreground font-semibold">Failed to load donations</h2>
+          <h2 className="text-h3 text-foreground font-normal">Failed to load donations</h2>
           <p className="text-body-sm text-muted-foreground mt-1 max-w-md">
             We could not fetch your donations history right now. Please check your connection and
             try again.

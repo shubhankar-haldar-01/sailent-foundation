@@ -283,12 +283,6 @@ export const createEventOrderSchema = z
 
 export type CreateEventOrderInput = z.infer<typeof createEventOrderSchema>;
 
-export const cancelRegistrationSchema = z
-  .object({
-    reason: z.string().trim().max(500).optional(),
-  })
-  .strict();
-
 export const myEventsQuerySchema = paginationQuerySchema.extend({
   when: z.enum(['upcoming', 'past']).optional(),
 });

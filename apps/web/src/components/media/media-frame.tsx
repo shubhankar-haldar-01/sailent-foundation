@@ -346,7 +346,11 @@ function LandscapeScene({ id, seed, hue }: { id: string; seed: number; hue: stri
   );
 }
 
-/** Caption wrapper, for gallery and article figures. */
+/**
+ * A gallery photograph as a figure. No caption under it (owner, 2026-12-07:
+ * "it should be not show in public website of the image caption"): the media
+ * library keeps an image's caption, and the public site shows none.
+ */
 export function MediaFigure({
   media,
   aspect,
@@ -357,11 +361,8 @@ export function MediaFigure({
   className?: string;
 }) {
   return (
-    <figure className={cn('space-y-2', className)}>
+    <figure className={className}>
       <MediaFrame media={media} aspect={aspect} />
-      {media.caption ? (
-        <figcaption className="text-caption text-muted-foreground">{media.caption}</figcaption>
-      ) : null}
     </figure>
   );
 }

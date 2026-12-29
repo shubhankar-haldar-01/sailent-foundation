@@ -54,7 +54,7 @@ export function FeaturedStory({ story }: { story: Story }) {
           Featured story
         </p>
 
-        <h2 className="font-display text-foreground text-h2 relative mt-3.5 font-semibold leading-tight">
+        <h2 className="font-display text-foreground text-h2 relative mt-3.5 font-normal leading-tight">
           <Link
             href={href}
             className="hover:text-primary focus-visible:outline-ring rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -63,11 +63,7 @@ export function FeaturedStory({ story }: { story: Story }) {
           </Link>
         </h2>
 
-        {story.summary ? (
-          <p className="text-muted-foreground text-body relative mt-2.5 max-w-[30rem] leading-relaxed">
-            {story.summary}
-          </p>
-        ) : null}
+        {/* No summary line (owner, 2026-12-06: "do this for stories now", after events lost theirs). */}
 
         <StoryMeta story={story} size="md" className="relative mt-5" />
 

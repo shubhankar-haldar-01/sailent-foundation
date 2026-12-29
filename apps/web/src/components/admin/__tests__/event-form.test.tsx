@@ -24,10 +24,9 @@ describe('EventForm', () => {
     expect(titleInput).toBeInTheDocument();
     expect(titleInput).toBeRequired();
 
-    // Summary is present and required
-    const summaryInput = screen.getByLabelText(/Summary/i);
-    expect(summaryInput).toBeInTheDocument();
-    expect(summaryInput).toBeRequired();
+    // No Summary (owner, 2026-12-06: "remove the summary section from the events")
+    expect(screen.queryByLabelText(/Summary/i)).not.toBeInTheDocument();
+    expect(container.querySelector('[name="summary"]')).toBeNull();
 
     // 2. Visible "URL" input is removed
     expect(screen.queryByLabelText(/^URL$/i)).not.toBeInTheDocument();

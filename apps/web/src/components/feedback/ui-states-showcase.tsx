@@ -51,7 +51,7 @@ function Panel({
   return (
     <section className="border-border bg-surface space-y-4 rounded-xl border p-5">
       <div>
-        <h2 className="text-h4 font-semibold">{title}</h2>
+        <h2 className="text-h4 font-medium">{title}</h2>
         {note ? <p className="text-body-sm text-muted-foreground mt-1">{note}</p> : null}
       </div>
       {children}
@@ -95,7 +95,7 @@ export function UiStatesShowcase() {
         <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
           Development only
         </p>
-        <h1 className="text-h2 font-semibold">UI feedback and states</h1>
+        <h1 className="text-h2 font-normal">UI feedback and states</h1>
         <p className="text-body text-muted-foreground mt-1">
           The shared building blocks from Phase 1, before they are rolled out. Rules:
           docs/ui-feedback.md.

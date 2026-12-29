@@ -206,7 +206,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
                 <Activity className="text-primary size-4" />
               </div>
               <div>
-                <CardTitle className="text-base font-semibold">
+                <CardTitle className="text-base font-medium">
                   Lifecycle status & permissions
                 </CardTitle>
                 <p className="text-caption text-muted-foreground mt-1">
@@ -251,7 +251,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
       {/* Campaign Details Form Card */}
       <Card className="border-border">
         <CardHeader className="border-border border-b pb-4">
-          <CardTitle className="text-base font-semibold">Campaign information & content</CardTitle>
+          <CardTitle className="text-base font-medium">Campaign information & content</CardTitle>
           <p className="text-caption text-muted-foreground mt-1">
             Core narrative, location, beneficiary scope, and fund utilization breakdown.
           </p>
@@ -271,7 +271,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
       {/* Product Offerings Card */}
       <Card className="border-border">
         <CardHeader className="border-border border-b pb-4">
-          <CardTitle className="text-base font-semibold">
+          <CardTitle className="text-base font-medium">
             Catalogue products & targeted giving
           </CardTitle>
           <p className="text-caption text-muted-foreground mt-1">
@@ -291,7 +291,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
       {/* FAQs Panel */}
       <Card className="border-border">
         <CardHeader className="border-border border-b pb-4">
-          <CardTitle className="text-base font-semibold">Frequently asked questions</CardTitle>
+          <CardTitle className="text-base font-medium">Frequently asked questions</CardTitle>
           <p className="text-caption text-muted-foreground mt-1">
             Questions and answers rendered specifically on this campaign detail page.
           </p>
@@ -305,7 +305,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
       {campaign.slugHistory.length > 0 ? (
         <Card className="border-border">
           <CardHeader className="border-border border-b pb-4">
-            <CardTitle className="text-base font-semibold">Previous URL permalinks</CardTitle>
+            <CardTitle className="text-base font-medium">Previous URL permalinks</CardTitle>
             <p className="text-caption text-muted-foreground mt-1">
               Permanent 301 redirects preserved so physical posters, QR codes, and external links
               remain valid.

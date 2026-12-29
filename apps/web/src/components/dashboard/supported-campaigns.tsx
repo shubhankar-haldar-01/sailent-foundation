@@ -92,7 +92,7 @@ export function SupportedCampaigns({
                       ) : null}
 
                       {/* Campaign Title */}
-                      <h3 className="font-display text-foreground text-base font-semibold leading-snug">
+                      <h3 className="font-display text-foreground text-base font-medium leading-snug">
                         <Link
                           href={`/campaigns/${campaign.slug}`}
                           className="hover:text-primary transition-colors"
@@ -189,7 +189,7 @@ export function SupportedCampaigns({
                         sizes="(min-width: 1280px) 72px, 136px"
                       />
                       <div className="min-w-0 md:flex md:flex-wrap md:items-center md:gap-x-3 md:gap-y-1">
-                        <h3 className="text-body-sm min-w-0 font-sans font-semibold">
+                        <h3 className="text-body-sm min-w-0 font-sans font-medium">
                           <Link
                             href={`/campaigns/${campaign.slug}`}
                             className="text-foreground focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"

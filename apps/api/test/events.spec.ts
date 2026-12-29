@@ -200,6 +200,30 @@ describe('Events (integration)', () => {
   const makeGateEvent = (overrides: Record<string, unknown> = {}) =>
     makeOpenEvent({ startDate: iso(HOUR), endDate: iso(6 * HOUR), ...overrides });
 
+  /**
+   * A cancelled booking, written as the old cancel route wrote one: since
+   * 2026-12-06 nobody can cancel their own registration (owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website"), but
+   * cancelled rows from before still exist, and what the system does with
+   * them is still tested.
+   */
+  async function markCancelled(where: { eventId: string; registrationId?: string }) {
+    await db().execute(sql`
+      UPDATE event_registrations
+         SET status = 'cancelled', cancellation_reason = 'Cancelled before 2026-12-06', updated_at = now()
+       WHERE event_id = ${where.eventId}::uuid
+         AND (${where.registrationId ?? null}::uuid IS NULL OR id = ${where.registrationId ?? null}::uuid)
+    `);
+    await db().execute(sql`
+      UPDATE events
+         SET registered_count = (
+               SELECT coalesce(sum(attendee_count), 0)::int FROM event_registrations
+                WHERE event_id = ${where.eventId}::uuid
+                  AND status IN ('registered', 'confirmed', 'attended', 'no_show')
+             )
+       WHERE id = ${where.eventId}::uuid
+    `);
+  }
+
   async function seatsHeld(eventId: string): Promise<number> {
     const result = await db().execute(sql`
       SELECT coalesce(sum(attendee_count), 0)::int AS seats
@@ -430,72 +454,6 @@ describe('Events (integration)', () => {
       expect(fullResponse.status).toBe(409);
       expect(await seatsHeld(event.id)).toBe(4);
     }, 60_000);
-
-    it('lets a freed seat be taken, and reopens an event that was full', async () => {
-      const event = await makeOpenEvent({ capacity: 1 });
-      const holder = await makeDonor('holder');
-      const waiter = await makeDonor('waiter');
-
-      await request(server)
-        .post(`${PREFIX}/events/${event.id}/register`)
-        .set(auth(holder.token))
-        .send({})
-        .expect(201);
-
-      const blocked = await request(server)
-        .post(`${PREFIX}/events/${event.id}/register`)
-        .set(auth(waiter.token))
-        .send({});
-      expect(blocked.status).toBe(409);
-
-      await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(holder.token))
-        .send({ reason: 'Cannot make it' })
-        .expect(200);
-
-      const after = await db().execute(sql`
-        SELECT registration_status FROM events WHERE id = ${event.id}::uuid
-      `);
-      expect(after.rows![0]!.registration_status).toBe('open');
-
-      await request(server)
-        .post(`${PREFIX}/events/${event.id}/register`)
-        .set(auth(waiter.token))
-        .send({})
-        .expect(201);
-
-      expect(await seatsHeld(event.id)).toBe(1);
-    }, 60_000);
-
-    it('does not reopen an event an operator closed by hand', async () => {
-      const event = await makeOpenEvent({ capacity: 5 });
-      const donor = await makeDonor('closed');
-
-      await request(server)
-        .post(`${PREFIX}/events/${event.id}/register`)
-        .set(auth(donor.token))
-        .send({})
-        .expect(201);
-
-      await request(server)
-        .patch(`${PREFIX}/admin/events/${event.id}/lifecycle`)
-        .set(auth(staffToken))
-        .send({ lifecycle: 'closed' })
-        .expect(200);
-
-      await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(donor.token))
-        .send({})
-        .expect(200);
-
-      const after = await db().execute(sql`
-        SELECT registration_status FROM events WHERE id = ${event.id}::uuid
-      `);
-      // A freed seat is not a reason to overrule a human decision.
-      expect(after.rows![0]!.registration_status).toBe('closed');
-    }, 60_000);
   });
 
   // =========================================================================
@@ -529,11 +487,7 @@ describe('Events (integration)', () => {
         .send({})
         .expect(201);
 
-      await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(donor.token))
-        .send({})
-        .expect(200);
+      await markCancelled({ eventId: event.id });
 
       await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
@@ -811,26 +765,30 @@ describe('Events (integration)', () => {
       expect(otherIds).not.toContain(event.id);
     }, 60_000);
 
-    it('refuses to cancel a registration that is already cancelled', async () => {
+    // owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website".
+    it('gives a donor no way to cancel their registration', async () => {
       const event = await makeOpenEvent();
-      const donor = await makeDonor('twice');
+      const donor = await makeDonor('nocancel');
 
       await request(server)
         .post(`${PREFIX}/events/${event.id}/register`)
         .set(auth(donor.token))
         .send({})
         .expect(201);
-      await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(donor.token))
-        .send({})
-        .expect(200);
 
-      const again = await request(server)
+      // The route is gone: nothing answers a cancel, and the place is kept.
+      const attempt = await request(server)
         .delete(`${PREFIX}/events/${event.id}/registration`)
         .set(auth(donor.token))
-        .send({});
-      expect(again.status).toBe(409);
+        .send({ reason: 'Plans changed' });
+      expect(attempt.status).toBe(404);
+      expect(await seatsHeld(event.id)).toBe(1);
+
+      const mine = await request(server)
+        .get(`${PREFIX}/events/${event.id}/registration`)
+        .set(auth(donor.token))
+        .expect(200);
+      expect((mine.body as Envelope<{ status: string }>).data!.status).not.toBe('cancelled');
     }, 60_000);
   });
 
@@ -921,24 +879,6 @@ describe('Events (integration)', () => {
       `);
       expect(corrected.rows![0]!.status).toBe('no_show');
       expect(corrected.rows![0]!.attended_at).toBeNull();
-    }, 60_000);
-
-    it('refuses to let a donor cancel once their attendance is recorded', async () => {
-      const { event, donor, registrationId } = await makePastEventWithAttendee();
-
-      await request(server)
-        .post(`${PREFIX}/admin/events/${event.id}/attendance`)
-        .set(auth(otherStaffToken))
-        .send({ entries: [{ registrationId, status: 'attended' }] })
-        .expect(200);
-
-      const response = await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(donor.token))
-        .send({});
-
-      // "This person came" must not be replaceable with "this person withdrew".
-      expect(response.status).toBe(409);
     }, 60_000);
 
     it('refuses the same attendee twice in one sheet', async () => {
@@ -1080,6 +1020,30 @@ describe('Events (integration)', () => {
         .send({ status: 'published' });
 
       expect(response.status).toBe(422);
+    }, 60_000);
+
+    // Owner, 2026-12-06: "remove the summary section from the events and also
+    // from the public website". An event publishes without one.
+    it('publishes an event that has no summary', async () => {
+      const created = await request(server)
+        .post(`${PREFIX}/admin/events`)
+        .set(auth(staffToken))
+        .send({
+          title: `No summary ${randomUUID().slice(0, 8)}`,
+          startDate: iso(4 * DAY),
+          venueName: 'Community hall',
+          city: 'Motihari',
+        })
+        .expect(201);
+      const event = (created.body as Envelope<{ id: string; summary: string | null }>).data!;
+      createdEvents.push(event.id);
+      expect(event.summary ?? null).toBeNull();
+
+      await request(server)
+        .patch(`${PREFIX}/admin/events/${event.id}/status`)
+        .set(auth(staffToken))
+        .send({ status: 'published' })
+        .expect(200);
     }, 60_000);
 
     it('will not publish an online event with no joining link', async () => {
@@ -2351,38 +2315,6 @@ describe('Events (integration)', () => {
       expect(Math.max(first.body.data.admittedCount, second.body.data.admittedCount)).toBe(2);
     }, 60_000);
 
-    it('never lets a cancel undo an admission made while it waited', async () => {
-      const event = await makeGateEvent();
-      const { donor, id } = await bookOne(event.id, 'race-cancel');
-
-      // The gate admits the person while the donor's cancel is in flight.
-      const gate = holdBooking(id, async (tx) => {
-        await tx.execute(sql`
-          UPDATE event_registrations
-             SET status = 'attended',
-                 attended_at = now(),
-                 attendees = jsonb_set(attendees, '{0,checkedInAt}', to_jsonb(now()::text)),
-                 updated_at = now()
-           WHERE id = ${id}::uuid
-        `);
-      });
-      await gate.locked;
-
-      const cancelling = request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(donor.token))
-        .send({ reason: 'Plans changed' })
-        .then((response) => response);
-      await pause(400);
-      gate.release();
-      await gate.done;
-
-      const response = await cancelling;
-      expect(response.status).toBe(409);
-      expect((await booking(id)).status).toBe('attended');
-      expect(await seatsHeld(event.id)).toBe(1);
-    }, 60_000);
-
     it('keeps the gate’s admission time when the attendance sheet marks the booking at the same moment', async () => {
       const event = await makeOpenEvent();
       const { id } = await bookOne(event.id, 'race-sheet');
@@ -2433,11 +2365,7 @@ describe('Events (integration)', () => {
 
       // A cancelled booking is refused.
       const cancelled = await bookOne(event.id, 'refuse-cancelled');
-      await request(server)
-        .delete(`${PREFIX}/events/${event.id}/registration`)
-        .set(auth(cancelled.donor.token))
-        .send({ reason: 'Cannot come' })
-        .expect(200);
+      await markCancelled({ eventId: event.id, registrationId: cancelled.id });
       expect((await scan(staffToken, event.id, cancelled.id, cancelled.passNumber)).status).toBe(
         409,
       );

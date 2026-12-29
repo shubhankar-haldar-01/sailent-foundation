@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { cn } from '@sailent/ui';
 
 import { GraduationCap, Heart, Home, PawPrint, Users, UtensilsCrossed } from 'lucide-react';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * Key focus areas, as a closing strip.
@@ -71,9 +72,7 @@ const AREAS = [
 export function FocusAreasStrip({ limit = 4 }: { limit?: number }) {
   return (
     <section aria-labelledby="focus-heading" className="mt-14">
-      <h2 id="focus-heading" className="font-display text-section font-semibold">
-        Key Focus Areas
-      </h2>
+      <SectionTitle id="focus-heading">Key Focus Areas</SectionTitle>
 
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {AREAS.slice(0, limit).map((area) => (

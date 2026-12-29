@@ -12,7 +12,8 @@ import { settleAnimations } from './settle-animations';
  * A frosted card — part of the surface, blurred, a hairline, 24px corners
  * (20px on a phone), a soft neutral shadow — over a green and blue glow at the
  * top of the page; and inside it ONE column — the title, the photograph, the
- * body and the end share one left edge and one width (680px from 1024px) —
+ * body and the end share one left edge and one width (832px from 1024px since the
+ * card was made 20% wider on 2026-12-07; 680px before) —
  * and nothing after the card: no "Latest articles" (owner, the same day:
  * "remove this section"); the body styled by ARTICLE_PROSE, which the admin
  * editor uses too; the share bar (owner, 2026-11-29, from a reference image:
@@ -23,7 +24,7 @@ import { settleAnimations } from './settle-animations';
  *
  * Two pages: the seeded post (`global-setup.ts`), a real row with no photo, no
  * tags and no other posts; and `/dev/article`, the sample with every construct
- * — the photograph, a long URL, a wrapping code chip, "N min read", and three
+ * — the photograph, a long URL, a wrapping code chip, and three
  * other posts in its data, which the page must not list (development only;
  * the e2e stack runs with APP_ENV=development).
  */
@@ -61,19 +62,19 @@ function measure(page: Page) {
       const element = document.querySelector(selector);
       if (!element) return null;
       const rect = element.getBoundingClientRect();
-      return { left: rect.left, width: rect.width };
+      return { left: rect.left, width: rect.width, top: rect.top, bottom: rect.bottom };
     };
     const body = document.querySelector('[data-article-body]');
     const paragraph = document.querySelector('[data-article-body] > p');
     const style = paragraph ? getComputedStyle(paragraph) : null;
-    const card = document.querySelector('article[data-print="article"]');
+    const card = document.querySelector('[data-article-card]');
     const cardStyle = card ? getComputedStyle(card) : null;
     return {
       // The card the article sits in, and the page's ground behind it.
       card:
         card && cardStyle
           ? {
-              ...box('article[data-print="article"]')!,
+              ...box('[data-article-card]')!,
               border: cardStyle.borderTopWidth,
               radius: cardStyle.borderTopLeftRadius,
               shadow: cardStyle.boxShadow,
@@ -84,7 +85,7 @@ function measure(page: Page) {
               padding: parseFloat(cardStyle.paddingLeft),
             }
           : null,
-      // The glow behind the card: decoration at the top of the page.
+      // The glow that sat behind the card until 2026-12-07; none now.
       glow: (() => {
         const glow = document.querySelector<HTMLElement>('[data-article-glow]');
         if (!glow) return null;
@@ -104,13 +105,25 @@ function measure(page: Page) {
       scrollWidth: document.documentElement.scrollWidth,
       // No visible breadcrumb trail since 2026-11-29 (owner): the title leads the column.
       trail: document.querySelectorAll('main nav[aria-label="Breadcrumb"]').length,
+      // The reading column, inside the card.
       parts: {
-        title: box('article h1'),
         body: box('[data-article-body]'),
-        end: box('article > footer'),
-        // The photograph, in its figure straight after the header.
-        photo: box('article > header + figure'),
+        end: box('[data-article-card] > footer'),
       },
+      // The header, above the card: since 2026-12-08 the story page's — the
+      // photograph, then the title centred under it.
+      titleAlign: (() => {
+        const h1 = document.querySelector('article > header h1');
+        return h1 ? getComputedStyle(h1).textAlign : null;
+      })(),
+      header: {
+        title: box('article > header h1'),
+        photo: box('article > header > figure > div'),
+        // No facts row under the photograph since 2026-12-07 (owner).
+        facts: box('article > header > ul'),
+      },
+      // The date, as a capsule at the top of the card (owner, 2026-12-07).
+      date: box('[data-article-card] > [data-article-date]'),
       // No "Latest articles" under the article since 2026-11-29 (owner).
       latest: document.querySelectorAll('nav[aria-labelledby="latest-articles"]').length,
       // A long URL or code chip that does not wrap shows up here first.
@@ -143,7 +156,8 @@ test.describe('blog article: one centred column', () => {
         expect(measured.scrollWidth).toBeLessThanOrEqual(measured.clientWidth);
         expect(measured.bodyOverflow).toBe(0);
 
-        const { body, photo } = measured.parts;
+        const { body } = measured.parts;
+        const { title, photo, facts } = measured.header;
         expect(body).not.toBeNull();
         expect(measured.trail, 'no breadcrumb trail').toBe(0);
         expect(measured.latest, 'no latest articles').toBe(0);
@@ -156,11 +170,43 @@ test.describe('blog article: one centred column', () => {
             expect(part, `${part} is missing`).toBe('photo');
             continue;
           }
-          // Every part — the photograph too (owner, 2026-11-29: "Plain single
-          // column") — shares the 680px column: the same left edge and the
-          // same width, nothing wider than the text.
+          // The body and the end share the 832px column: the same left edge and
+          // the same width, nothing wider than the text.
           expect(Math.abs(rect.left - body!.left), `${part} left edge`).toBeLessThanOrEqual(1);
           expect(Math.abs(rect.width - body!.width), `${part} width`).toBeLessThanOrEqual(1);
+        }
+
+        // THE HEADER, as the story page's since 2026-12-08 (owner: "do it with
+        // blog detail page now"): the photograph first, across the page's
+        // content width inside its margins at every width ("the both side
+        // should free space", 2026-12-06), then the title CENTRED under it —
+        // centred text on the page's centre line, never wider than 48rem —
+        // then the card. With no photograph the title comes first.
+        // Nothing else in the header since 2026-12-07: the date is a capsule
+        // at the top of the card, on the text's left edge, never wider than it.
+        expect(title).not.toBeNull();
+        expect(facts).toBeNull();
+        expect(measured.titleAlign).toBe('center');
+        expect(
+          Math.abs(title!.left + title!.width / 2 - measured.clientWidth / 2),
+          'title centred',
+        ).toBeLessThanOrEqual(1);
+        expect(title!.width).toBeLessThanOrEqual(768 + 1);
+        expect(title!.bottom).toBeLessThan(measured.card!.top);
+        const { date } = measured;
+        expect(date, 'the date capsule').not.toBeNull();
+        expect(Math.abs(date!.left - body!.left)).toBeLessThanOrEqual(1);
+        expect(date!.width).toBeLessThanOrEqual(body!.width);
+        expect(date!.top).toBeLessThan(body!.top);
+        if (photo) {
+          expect(photo.left).toBeGreaterThanOrEqual(16);
+          expect(
+            Math.abs(photo.left + photo.width / 2 - measured.clientWidth / 2),
+            'photo centred',
+          ).toBeLessThanOrEqual(1);
+          // Wider than the text, and above the title.
+          expect(photo.width).toBeGreaterThanOrEqual(body!.width - 1);
+          expect(photo.bottom).toBeLessThan(title!.top);
         }
 
         // THE CARD: frosted glass — a hairline, 24px corners (20px on a phone),
@@ -175,17 +221,9 @@ test.describe('blog article: one centred column', () => {
         expect(card.blur).toContain('blur(');
         expect(card.background).not.toBe(measured.ground);
 
-        // THE GLOW: two soft lights behind everything, the page's full width,
-        // out of the way of the pointer and of screen readers — and it never
-        // makes the page scroll sideways (checked above).
-        expect(measured.glow).toEqual({
-          hidden: 'true',
-          gradients: 2,
-          pointerEvents: 'none',
-          zIndex: '-1',
-          left: 0,
-          width: measured.clientWidth,
-        });
+        // NO GLOW since 2026-12-07 (owner: "it should be this color #F9F9FC on the
+        // blog detail page background"): the page's own ground, as every page.
+        expect(measured.glow).toBeNull();
         expect(card.padding).toBeGreaterThanOrEqual(20);
         expect(Math.abs(body!.left - (card.left + 1 + card.padding))).toBeLessThanOrEqual(1);
         expect(Math.abs(body!.width - (card.width - 2 - card.padding * 2))).toBeLessThanOrEqual(1);
@@ -197,8 +235,10 @@ test.describe('blog article: one centred column', () => {
         expect(card.left).toBeGreaterThanOrEqual(16);
 
         if (width >= 1024) {
-          // 680px of text, as in the admin editor.
-          expect(Math.round(body!.width)).toBe(680);
+          // 832px of text, as in the admin editor: the card 20% wider since 2026-12-07
+          // (owner: "make the blog content card 20 percent increases width"), 914px.
+          expect(Math.round(body!.width)).toBe(832);
+          expect(Math.round(card.width)).toBe(914);
           expect(card.padding).toBe(40);
         }
 
@@ -212,7 +252,7 @@ test.describe('blog article: one centred column', () => {
     }
   }
 
-  test('fits this device, and keeps the dot between the date and the reading time', async ({
+  test('fits this device, and gives the date as a capsule in the card — no author, no reading time', async ({
     page,
   }) => {
     await openPost(page);
@@ -221,43 +261,35 @@ test.describe('blog article: one centred column', () => {
     expect(measured.scrollWidth).toBeLessThanOrEqual(measured.clientWidth);
 
     /*
-      The line of record (owner, 2026-11-29: "Plain single column"): the name,
-      the date and "N min read" in one paragraph, with no initials disc. The
-      date · "N min read" never breaks, so the dot is never stranded at a
-      line's edge; on a phone the name sits on its own line above them, from
-      768px it leads the same line.
+      The date, as a capsule at the top of the card (owner, 2026-12-07: "add
+      these info - 29 November 2026 Published in this card with capsule
+      design"), on one line; no author and no reading time (owner, the same
+      day: "dont want this Development Admin Written by and 1 min read Reading
+      time in blog details page"), and nothing under the photograph.
     */
-    const record = await page.evaluate(() => {
-      const date = document.querySelector('article > header time');
-      const line = date?.parentElement;
-      const dot = line?.querySelector('span[aria-hidden="true"]');
-      const name = date?.closest('p')?.querySelector('span.font-medium');
-      if (!date || !line || !dot || !name) return null;
-      const dateTop = date.getBoundingClientRect().top;
-      const nameRect = name.getBoundingClientRect();
+    const capsule = await page.evaluate(() => {
+      const pill = document.querySelector('[data-article-card] > [data-article-date]');
+      if (!pill) return null;
+      const style = getComputedStyle(pill);
       return {
-        // One line tall: a run that wrapped would be two of the paragraph's lines.
-        oneLine:
-          line.getBoundingClientRect().height <
-          parseFloat(getComputedStyle(date.closest('p')!).lineHeight) * 1.5,
-        dotWithDate: Math.abs(dot.getBoundingClientRect().top - dateTop) <= 2,
-        readingTime: /\d+ min read$/.test((line.textContent ?? '').trim()),
-        // Above the date (a phone) or level with it (one line), never after it.
-        nameFirst:
-          nameRect.bottom <= dateTop + 1 ||
-          (Math.abs(nameRect.top - dateTop) <= 2 &&
-            nameRect.right <= date.getBoundingClientRect().left),
+        first: pill.parentElement?.firstElementChild === pill,
+        text: (pill.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        time: Boolean(pill.querySelector('time[datetime]')),
+        round: parseFloat(style.borderTopLeftRadius) >= pill.getBoundingClientRect().height / 2,
+        oneLine: pill.getBoundingClientRect().height < 48,
+        factsRow: document.querySelectorAll('article > header > ul').length,
         disc: document.querySelectorAll('article > header .rounded-full').length,
       };
     });
-    expect(record, 'the name, the date, the dot and the reading time').not.toBeNull();
-    expect(record).toEqual({
-      oneLine: true,
-      dotWithDate: true,
-      readingTime: true,
-      nameFirst: true,
-      disc: 0,
-    });
+    expect(capsule, 'the date capsule').not.toBeNull();
+    expect(capsule!.first).toBe(true);
+    expect(capsule!.text).toMatch(/^Published ?\d{1,2} [A-Z][a-z]+ \d{4}$/);
+    expect(capsule!.time).toBe(true);
+    expect(capsule!.round).toBe(true);
+    expect(capsule!.oneLine).toBe(true);
+    expect(capsule!.factsRow).toBe(0);
+    expect(capsule!.disc).toBe(0);
+    await expect(page.locator('article')).not.toContainText(/Written by|Reading time|min read/);
   });
 
   test('has no detectable accessibility violations, the sample article included', async ({
@@ -337,10 +369,10 @@ test.describe('blog article: the editor shows what readers see', () => {
     const inEditor = await readStyles(page, '[role="textbox"]');
 
     for (const part of Object.values(onPage)) expect(part).not.toBeNull();
-    // Same type, spacing and colour — and the same 680px of text, so the
-    // editor breaks its lines exactly where readers' lines break.
+    // Same type, spacing and colour — and the same 832px of text (680px until
+    // 2026-12-07), so the editor breaks its lines exactly where readers' lines break.
     expect(inEditor).toEqual(onPage);
-    expect(onPage.textWidth).toBe(680);
+    expect(onPage.textWidth).toBe(832);
 
     // And what both of them are.
     expect(onPage.img!['border-radius']).toBe('12px');
@@ -480,7 +512,9 @@ test.describe('blog article: the end of the article', () => {
     await expect(page.getByRole('link', { name: 'See open campaigns' })).toHaveCount(0);
     // The share bar is the last thing in the card's end.
     const last = await page.evaluate(() =>
-      document.querySelector('article > footer')?.lastElementChild?.getAttribute('role'),
+      document
+        .querySelector('[data-article-card] > footer')
+        ?.lastElementChild?.getAttribute('role'),
     );
     expect(last).toBe('group');
     await expect(page.locator('main .bg-action')).toHaveCount(0);
@@ -502,15 +536,19 @@ test.describe('blog article: the end of the article', () => {
     await expect(page.getByRole('link', { name: 'All articles' })).toHaveCount(0);
     await expect(page.locator('main a[href^="/blog/"]')).toHaveCount(0);
 
-    // Nothing of the page's own comes after the article's footer.
+    // Nothing of the page's own comes after the article's footer: the card is
+    // the last thing in the article (its header above it since 2026-12-06), the
+    // footer the last thing in the card, and nothing follows the article.
     const after = await page.evaluate(() => {
       const article = document.querySelector('article[data-print="article"]')!;
+      const card = document.querySelector('[data-article-card]')!;
       return {
-        lastInArticle: article.lastElementChild?.tagName,
+        cardLast: article.lastElementChild?.contains(card) ?? false,
+        lastInCard: card.lastElementChild?.tagName,
         nextSibling: article.nextElementSibling?.tagName ?? null,
       };
     });
-    expect(after).toEqual({ lastInArticle: 'FOOTER', nextSibling: null });
+    expect(after).toEqual({ cardLast: true, lastInCard: 'FOOTER', nextSibling: null });
   });
 });
 
@@ -616,14 +654,13 @@ test.describe('blog article: print', () => {
           page: getComputedStyle(document.body).getPropertyValue('page'),
           title: shown('article > header'),
           siteHeader: shown('body header'),
-          end: shown('article > footer'),
+          end: shown('[data-article-card] > footer'),
           ink: paragraph ? getComputedStyle(paragraph).color : null,
+          titleInk: getComputedStyle(document.querySelector('article h1')!).color,
           // On paper there is no card and no glow: no border, padding, ground,
           // shadow or blur.
           card: (() => {
-            const style = getComputedStyle(
-              document.querySelector('article[data-print="article"]')!,
-            );
+            const style = getComputedStyle(document.querySelector('[data-article-card]')!);
             return [
               style.borderTopWidth,
               style.paddingLeft,
@@ -652,9 +689,11 @@ test.describe('blog article: print', () => {
         glow: false,
       });
     }
-    // Dark mode prints in the same ink as light mode, not in its pale grey.
+    // Dark mode prints in the same ink as light mode, not in its pale grey —
+    // the title too (it takes the title ink).
     expect(dark.ink).not.toBeNull();
     expect(dark.ink).toBe(light.ink);
+    expect(dark.titleInk).toBe(light.titleInk);
   });
 
   test('a printed article keeps each outside link’s address', async ({ page }, testInfo) => {

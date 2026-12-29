@@ -2,12 +2,12 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { unstable_rethrow } from 'next/navigation';
-import { AlertCircle, ArrowRight, CalendarDays, SearchX } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowRight, CalendarDays, SearchX } from 'lucide-react';
 
 import { Button, EmptyState } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
-import { HeroStat, HeroStatSkeleton, InteriorHero } from '@/components/sections/interior-hero';
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
 import { EventListingCard } from '@/components/events/event-listing-card';
 import { EventToolbar } from '@/components/events/event-toolbar';
 import { EventsCta } from '@/components/events/events-cta';
@@ -21,13 +21,14 @@ import {
   type EventsView,
 } from '@/components/events/events-query';
 import { UpcomingEventsSkeleton } from '@/components/events/events-skeletons';
-import { EVENTS_LEAD, EVENTS_TITLE } from '@/components/events/events-copy';
+import { EVENTS_EYEBROW, EVENTS_LEAD, EVENTS_TITLE_LINES } from '@/components/events/events-copy';
 import { NextEventFeature } from '@/components/events/next-event-feature';
 import { PastEventCard } from '@/components/events/past-event-card';
 import { ViewMoreEvents } from '@/components/events/view-more-events';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getEvents } from '@/lib/content';
+import { getBannerPhotos, getEvents } from '@/lib/content';
 import type { SailentEvent } from '@/lib/mock/types';
+import { SectionTitle } from '@/components/sections/section-title';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -88,37 +89,48 @@ export async function generateMetadata({
  * until the new ones replace them.
  */
 export default async function EventsPage({ searchParams }: { searchParams: SearchParams }) {
-  const query = parseEventsQuery(await searchParams);
+  const [query, bannerPhotos] = await Promise.all([
+    searchParams.then(parseEventsQuery),
+    getBannerPhotos('events'),
+  ]);
 
   return (
     <div className="pb-14 md:pb-20">
-      <InteriorHero
-        variant="compact"
+      {/* The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59). */}
+      <PageBanner
         id="events-title"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Events', path: '/events' },
         ]}
-        eyebrow="Events"
+        eyebrow={EVENTS_EYEBROW}
         eyebrowIcon={CalendarDays}
-        title={EVENTS_TITLE}
+        title={EVENTS_TITLE_LINES}
         lead={EVENTS_LEAD}
-        aside={
-          <Suspense fallback={<HeroStatSkeleton />}>
-            <UpcomingCount />
-          </Suspense>
+        actions={
+          <>
+            <Button asChild size="lg" className={BANNER_BUTTON}>
+              <a href="#upcoming">
+                Upcoming events
+                <ArrowDown aria-hidden="true" className="size-4" />
+              </a>
+            </Button>
+            <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+              <Link href="/contact">Get in touch</Link>
+            </Button>
+          </>
         }
+        photos={bannerPhotos}
       />
 
-      <section aria-labelledby="upcoming-events-title" className="pt-10 md:pt-12 lg:pt-14">
+      <section
+        id="upcoming"
+        aria-labelledby="upcoming-events-title"
+        className="scroll-mt-24 pt-10 md:pt-12 lg:pt-14"
+      >
         <PageShell>
-          <h2
-            id="upcoming-events-title"
-            className="font-display text-foreground text-section font-semibold"
-          >
-            Upcoming events
-          </h2>
-          <p className="text-muted-foreground text-body mt-2">
+          <SectionTitle id="upcoming-events-title">Upcoming events</SectionTitle>
+          <p className="text-body-sm lg:text-body text-muted-foreground mt-2">
             Explore our upcoming events and find the ones that interest you.
           </p>
 
@@ -152,19 +164,6 @@ function failSoft<T>(fallback: T) {
     console.error('[events] listing failed to load:', error);
     return fallback;
   };
-}
-
-/** The header's count of upcoming events; nothing when there are none or the API is down. */
-async function UpcomingCount() {
-  const upcoming = await getEvents('upcoming').catch(failSoft<SailentEvent[] | null>(null));
-  if (!upcoming || upcoming.length === 0) return null;
-  return (
-    <HeroStat
-      value={upcoming.length}
-      label={upcoming.length === 1 ? 'upcoming event' : 'upcoming events'}
-      icon={CalendarDays}
-    />
-  );
 }
 
 async function UpcomingEvents({ query }: { query: EventsQuery }) {
@@ -337,13 +336,8 @@ async function PastEvents({ query }: { query: EventsQuery }) {
       <PageShell>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
-            <h2
-              id="past-events-title"
-              className="font-display text-foreground text-section font-semibold"
-            >
-              Past events
-            </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <SectionTitle id="past-events-title">Past events</SectionTitle>
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-1">
               Take a look at some of our recent events.
             </p>
           </div>

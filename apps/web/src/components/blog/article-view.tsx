@@ -1,12 +1,14 @@
 import * as React from 'react';
 import { Fragment } from 'react';
 import Link from 'next/link';
-import { formatDate } from '@sailent/ui';
+import { CalendarDays } from 'lucide-react';
+import { cn, formatDate } from '@sailent/ui';
 
 import { ShareArticle } from '@/components/blog/share-article';
 import { PageShell } from '@/components/layout/page-shell';
-import { MediaFrame } from '@/components/media/media-frame';
+import { DetailPhoto } from '@/components/sections/detail-header';
 import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
+import { SectionTitle } from '@/components/sections/section-title';
 import { ARTICLE_PROSE } from '@/lib/blog/article-prose';
 import {
   parseMarkdownBlocks,
@@ -14,7 +16,6 @@ import {
   renderInline,
   renderMarkdownBlock,
 } from '@/lib/blog/markdown';
-import { countWords, readingStats } from '@/lib/blog/reading-time';
 import { canonicalUrl } from '@/lib/seo/metadata';
 import type { BlogPostDetail } from '@/lib/content';
 
@@ -25,18 +26,45 @@ import type { BlogPostDetail } from '@/lib/content';
  * same day's "the content should be in card design"; AGENTS.md §11 item 32).
  *
  * ══════════════════════════════════════════════════════════════════════════
+ * SINCE 2026-12-08 THE PHOTOGRAPH COMES FIRST AND THE TITLE IS CENTRED UNDER
+ * IT, as on the story and event pages (owner: "do it with blog detail page
+ * now"): the photograph across the page, 24px under the site header (32px
+ * from 1024px); then the title, centred — the section title (`SectionTitle`:
+ * Poppins 600, the title ink, the marigold stroke under the last word) at
+ * `text-h2`, 24px on a phone to 30px, at most 48rem wide — still the page's
+ * h1; then the card. No hairline between them (the story and event pages
+ * draw one before their content): here the card's own edge is the line. The
+ * date stays in the card, as a capsule (owner, 2026-12-07). A post without a
+ * photograph opens with its title. The fourth exception to `AGENTS.md` §11
+ * item 63; only the campaign page keeps its title above the photograph. What
+ * follows describes the header before that day where it puts the title first.
+ *
+ * SINCE 2026-12-06 THE HEADER IS THE CAMPAIGN PAGE'S, ABOVE THE CARD (owner:
+ * "just like campaign details page design … same should be in every detail
+ * page"; AGENTS.md §11 item 63): the title, the photograph across the page
+ * (no caption since 2026-12-07), and nothing under it — no author or reading
+ * time since 2026-12-07 (owner: "dont want this Development Admin Written by
+ * and 1 min read Reading time in blog details page"), and the date moved into
+ * the card that day as a capsule at its top (owner: "add these info … in this
+ * card with capsule design"). What follows describes the card, which now holds
+ * the date, the summary, the body and the
+ * end; where it speaks of the header, the title or the photograph inside the
+ * card, that is the layout before that day.
+ *
  * THE ARTICLE IS THE CARD: frosted glass with 24px corners, a light edge and a
- * soft neutral shadow (`article-glass`), over a green and blue glow — the
- * logo's two colours — at the top of the page (`article-glow`); both live in
- * `styles/globals.css`. THIS PAGE'S OWN EXCEPTION to DESIGN.md's "no colour
- * wash" and "Only-What-Floats": do not copy it to another page without the
- * owner. Inside the card, one column and one left edge — 680px of text from
+ * soft neutral shadow (`article-glass`, in `styles/globals.css`), on the page's
+ * own ground — the green and blue glow behind it was removed on 2026-12-07
+ * (owner: "it should be this color #F9F9FC on the blog detail page
+ * background"). THIS PAGE'S OWN EXCEPTION to DESIGN.md's "Only-What-Floats" (a
+ * shadow on a card at rest): do not copy it to another page without the
+ * owner. Inside the card, one column and one left edge — 832px of text (680px
+ * until the card was made 20% wider on 2026-12-07) from
  * 1024px, the card's padding around it.
  *   - The header: the category when a post has one, the title at the Headline
  *     token, the summary, and ONE line of record — the author, the date and
  *     "N min read". No initials disc.
- *   - The photograph is the width of the text, 16:9, with 12px corners and the
- *     library's caption under it when it has one.
+ *   - The photograph is the width of the text, 16:9, with 12px corners, and no
+ *     caption under it (owner, 2026-12-07: no image caption on the public site).
  *   - The body is styled by `ARTICLE_PROSE` alone — the same string the admin
  *     editor uses — so the writer sees what readers see. The one addition
  *     here: a quote followed by "— Name" is one figure, the name under the
@@ -58,11 +86,6 @@ import type { BlogPostDetail } from '@/lib/content';
  * what ships.
  */
 export function ArticleView({ post }: { post: BlogPostDetail }) {
-  const { minutes } = readingStats(countWords(post.content));
-  // On every post, a short one too (since 2026-11-29).
-  const readTime = `${Math.max(1, minutes)} min read`;
-  const caption = post.featuredImageCaption?.trim() || null;
-
   return (
     /*
       FOCUS NEVER HIDDEN UNDER THE STICKY HEADER (WCAG 2.4.11): every link and
@@ -72,9 +95,13 @@ export function ArticleView({ post }: { post: BlogPostDetail }) {
       tried and reverted (tokens.css): it moved other pages' anchors and made
       the page jump when focus entered the header itself.
     */
-    <div className="relative isolate pb-16 pt-8 md:pb-24 md:pt-12 print:p-0 [&_:is(a,button)]:scroll-mt-[calc(var(--header-offset)_+_1rem)]">
-      {/* The glow behind the card: decoration only, at the top of the page. */}
-      <div aria-hidden="true" data-article-glow="" className="article-glow" />
+    <div className="relative isolate pb-16 pt-6 md:pb-24 lg:pt-8 print:p-0 [&_:is(a,button)]:scroll-mt-[calc(var(--header-offset)_+_1rem)]">
+      {/*
+        No glow (owner, 2026-12-07: "it should be this color #F9F9FC on the blog
+        detail page background"): the page's own ground, as every other page —
+        `--background`, #FAF9FC, one step from the colour asked for. The green
+        and blue wash at the top of the page, item 32's exception, is gone.
+      */}
       <PageShell className="print:px-0">
         {/* No visible trail (owner, 2026-11-29: "i dont want this navigation in
             public website"); its structured data, Home › Blog, stays. */}
@@ -86,128 +113,152 @@ export function ArticleView({ post }: { post: BlogPostDetail }) {
         />
 
         {/*
-          THE CARD. 47.625rem = 680px of text + 40px of padding each side + the
-          two 1px borders, so from 1024px the lines break exactly where the
-          admin editor's do (its form is sized the same way). Below that the
-          card takes the page's width and the padding steps down.
+          THE STORY PAGE'S HEADER (owner, 2026-12-08: "do it with blog detail
+          page now"): the photograph first, across the page (inside the margins
+          on a phone, wider from 1024px), then the title centred under it — no
+          category above it (2026-12-06) — and nothing else: no facts row since
+          2026-12-07. Before 2026-12-08 the title came first, as the campaign
+          page's (owner, 2026-12-06).
+          The card that held them now holds the date (as a capsule, since
+          2026-12-07), the summary, the article and its end — 832px of text since 2026-12-07 (680px before).
         */}
-        <div className="mx-auto max-w-[47.625rem] print:max-w-none">
-          <article
-            data-print="article"
-            className="article-glass rounded-[1.25rem] p-5 sm:rounded-3xl sm:p-8 md:p-10 print:rounded-none print:p-0"
-          >
-            <header>
-              {post.categoryName ? (
-                <p className="text-body-sm text-primary mb-3 font-semibold">{post.categoryName}</p>
-              ) : null}
-              {/* Exactly as the admin wrote it, at the Headline token. */}
-              <h1 className="text-h1 text-foreground wrap-break-word text-balance">{post.title}</h1>
-
-              {post.excerpt ? (
-                <p className="text-body-lg text-muted-foreground mt-4 text-pretty">
-                  {post.excerpt}
-                </p>
-              ) : null}
-
-              {post.authorName || post.publishedAt ? (
-                <p className="text-body-sm text-muted-foreground mt-5 tabular-nums">
-                  {/*
-                    ONE LINE OF RECORD: the name, the date, the reading time.
-                    On a phone the name takes its own line and its separator is
-                    hidden, so no "·" is ever stranded at a line's edge.
-
-                    Only the DOT is hidden from screen readers; the spaces stay
-                    outside it, or "26 January 2026" and "3 min read" would be
-                    read as one run ("…20263 min read").
-                  */}
-                  {post.authorName ? (
-                    <span className="text-foreground block font-medium md:inline">
-                      {post.authorName}
-                    </span>
-                  ) : null}
-                  {post.authorName && post.publishedAt ? (
-                    <>
-                      {' '}
-                      <span aria-hidden="true" className="hidden md:inline">
-                        ·
-                      </span>{' '}
-                    </>
-                  ) : null}
-                  {post.publishedAt ? (
-                    <span className="whitespace-nowrap">
-                      <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>{' '}
-                      <span aria-hidden="true">·</span> {readTime}
-                    </span>
-                  ) : null}
-                </p>
-              ) : null}
-            </header>
-
+        <article data-print="article" className="@container">
+          <header>
             {post.featuredImageUrl ? (
-              <figure className="mt-8 md:mt-10 print:break-inside-avoid">
-                <MediaFrame
+              <figure className="print:break-inside-avoid">
+                <DetailPhoto
                   media={{
                     seed: `blog-${post.slug}`,
                     url: post.featuredImageUrl,
                     alt: post.featuredImageAlt ?? '',
                   }}
-                  aspect="video"
-                  // The page's largest paint: fetched first, at the column's real width.
-                  priority
-                  // Inside the card: its padding, border and the page's gutter come off.
-                  sizes="(min-width: 1024px) 680px, (min-width: 768px) calc(100vw - 8.125rem), (min-width: 640px) calc(100vw - 6.125rem), calc(100vw - 4.625rem)"
+                  wide
+                  // The page's largest paint: fetched first, at its real width.
+                  sizes="(max-width: 1440px) 100vw, 1360px"
+                  // Nothing above it: the page's own top padding is the gap.
+                  className="mt-0"
                 />
-                {caption ? (
-                  <figcaption className="text-body-sm text-muted-foreground mt-3">
-                    {caption}
-                  </figcaption>
-                ) : null}
+                {/*
+                  No caption under the photograph (owner, 2026-12-07: "it should
+                  be not show in public website of the image caption"). The
+                  media library keeps the caption; the site shows none.
+                */}
               </figure>
             ) : null}
 
             {/*
-              The body. Every element comes from the blog renderer
-              (`renderMarkdownBlock`, `renderInline`), never from HTML, so nothing
-              an author typed can become markup (`lib/blog/markdown.tsx`).
+              The title, exactly as the admin wrote it, centred under the
+              photograph (owner, 2026-12-08: "do it with blog detail page now",
+              after the story and event pages).
             */}
-            <div data-article-body="" className={`${ARTICLE_PROSE} mt-8 md:mt-10`}>
-              <ArticleBody source={post.content} />
-            </div>
+            <SectionTitle
+              as="h1"
+              className={cn(
+                'text-h2 wrap-break-word mx-auto max-w-[48rem] text-center',
+                post.featuredImageUrl && 'mt-8 lg:mt-10',
+              )}
+            >
+              {post.title}
+            </SectionTitle>
+            {/*
+              No facts row: no "Written by" and no "Reading time" (owner,
+              2026-12-07: "dont want this Development Admin Written by and 1 min
+              read Reading time in blog details page"), and the date is a
+              capsule in the card.
+            */}
+          </header>
 
-            <footer className="mt-10 md:mt-12">
-              {post.tags.length > 0 ? (
-                <p className="text-body-sm text-muted-foreground mb-5">
-                  Filed under{' '}
-                  {post.tags.map((tag, index) => (
-                    <Fragment key={tag.slug}>
-                      {index > 0 ? ', ' : null}
-                      <Link
-                        href={`/blog?tag=${tag.slug}`}
-                        className="text-primary underline decoration-1 underline-offset-[0.18em] hover:decoration-2"
-                      >
-                        {tag.name}
-                      </Link>
-                    </Fragment>
-                  ))}
+          {/*
+            THE CARD, 20% WIDER SINCE 2026-12-07 (owner, with a screenshot of
+            it: "make the blog content card 20 percent increases width"): 914px
+            where it was 762px. 57.125rem = 832px of text + 40px of padding each
+            side + the two 1px borders, so from 1024px the lines break exactly
+            where the admin editor's do (its form is sized the same way). Below
+            that the card takes the page's width and the padding steps down.
+          */}
+          <div className="mx-auto mt-8 max-w-[57.125rem] md:mt-10 print:max-w-none">
+            <div
+              data-article-card=""
+              className="article-glass rounded-[1.25rem] p-5 sm:rounded-3xl sm:p-8 md:p-10 print:rounded-none print:p-0"
+            >
+              {/*
+                THE DATE, AS A CAPSULE AT THE TOP OF THE CARD (owner,
+                2026-12-07, with a screenshot of the card: "add these info -
+                29 November 2026 Published in this card with capsule design").
+                The share bar's hairline and sunken ground, a violet calendar
+                disc, "Published", a hairline divider, the date in ink. One
+                line always: a little smaller under 360px, so it fits a 320px
+                phone's card.
+              */}
+              {post.publishedAt ? (
+                <p
+                  data-article-date=""
+                  className="border-border bg-surface-sunken/70 text-caption text-muted-foreground max-[22.5rem]:gap-1.5 max-[22.5rem]:pr-3 max-[22.5rem]:text-[0.75rem] mb-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-1 pr-3.5 md:mb-8"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="bg-primary/10 text-primary grid size-7 shrink-0 place-items-center rounded-full"
+                  >
+                    <CalendarDays className="size-3.5" />
+                  </span>
+                  <span>Published</span>
+                  <span aria-hidden="true" className="bg-border h-3.5 w-px" />
+                  <time dateTime={post.publishedAt} className="text-foreground font-semibold">
+                    {formatDate(post.publishedAt)}
+                  </time>
+                </p>
+              ) : null}
+
+              {post.excerpt ? (
+                <p className="text-body-lg text-muted-foreground mb-8 text-pretty md:mb-10">
+                  {post.excerpt}
                 </p>
               ) : null}
 
               {/*
+              The body. Every element comes from the blog renderer
+              (`renderMarkdownBlock`, `renderInline`), never from HTML, so nothing
+              an author typed can become markup (`lib/blog/markdown.tsx`).
+            */}
+              <div data-article-body="" className={ARTICLE_PROSE}>
+                <ArticleBody source={post.content} />
+              </div>
+
+              <footer className="mt-10 md:mt-12">
+                {post.tags.length > 0 ? (
+                  <p className="text-body-sm text-muted-foreground mb-5">
+                    Filed under{' '}
+                    {post.tags.map((tag, index) => (
+                      <Fragment key={tag.slug}>
+                        {index > 0 ? ', ' : null}
+                        <Link
+                          href={`/blog?tag=${tag.slug}`}
+                          className="text-primary underline decoration-1 underline-offset-[0.18em] hover:decoration-2"
+                        >
+                          {tag.name}
+                        </Link>
+                      </Fragment>
+                    ))}
+                  </p>
+                ) : null}
+
+                {/*
                 THE END: the share bar alone (owner, 2026-11-29, from a reference
                 image: a rounded panel with round network buttons). No "See open
                 campaigns" link under it (owner, the same day: "remove … the See
                 open campaigns"), and no Donate box or orange here.
               */}
-              <ShareArticle
-                title={post.title}
-                path={`/blog/${post.slug}`}
-                url={canonicalUrl(`/blog/${post.slug}`)}
-              />
-            </footer>
-          </article>
-          {/* The page ends with the card: no "Latest articles" under it
-              (owner, 2026-11-29: "remove this section"). */}
-        </div>
+                <ShareArticle
+                  title={post.title}
+                  path={`/blog/${post.slug}`}
+                  url={canonicalUrl(`/blog/${post.slug}`)}
+                />
+              </footer>
+            </div>
+            {/* The page ends with the card: no "Latest articles" under it
+                (owner, 2026-11-29: "remove this section"). */}
+          </div>
+        </article>
       </PageShell>
     </div>
   );

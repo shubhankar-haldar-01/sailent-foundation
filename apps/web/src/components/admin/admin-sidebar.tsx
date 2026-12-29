@@ -15,6 +15,7 @@ import {
   HelpCircle,
   History,
   Image,
+  Images,
   Layers,
   LayoutDashboard,
   ListOrdered,
@@ -124,6 +125,14 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { label: 'Blog', href: '/admin/blog', icon: BookOpen, permission: 'blog.read' },
       { label: 'Media library', href: '/admin/media', icon: Image, permission: 'media.read' },
+      // The photo banners of the interior pages (owner, 2026-12-05). `page.read`,
+      // as the API's list; saving needs `page.update`.
+      {
+        label: 'Page banners',
+        href: '/admin/page-banners',
+        icon: Images,
+        permission: 'page.read',
+      },
       { label: 'FAQs', href: '/admin/faqs', icon: HelpCircle, permission: 'faq.read' },
       // "Reports & documents" (the document library) was removed by the owner on
       // 2026-11-28. Reports stay, under Finance.

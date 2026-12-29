@@ -59,7 +59,8 @@ describe('Success stories (integration)', () => {
       .set(auth(staff))
       .send({
         title: `Story ${STAMP} ${randomUUID().slice(0, 6)}`,
-        excerpt: 'A summary.',
+        // The story itself: since 2026-12-06 a summary is not enough to publish.
+        challenge: 'What the family was up against.',
         ...overrides,
       });
 
@@ -290,11 +291,65 @@ describe('Success stories (integration)', () => {
     });
 
     it('refuses to publish a story with nothing to read', async () => {
-      const story = await draft({ excerpt: null });
+      const story = await draft({ challenge: null });
       const id = (story.body as Envelope<{ id: string }>).data!.id;
 
       const response = await setStatus(id, 'published');
       expect(response.status).toBe(422);
+    });
+
+    // Owner, 2026-12-06: "do this for stories now" — no page shows a summary,
+    // so a summary alone is nothing to read, and a story needs none.
+    it('refuses to publish a story that has only a summary', async () => {
+      const story = await draft({ challenge: null, excerpt: 'A summary, and nothing else.' });
+      const id = (story.body as Envelope<{ id: string }>).data!.id;
+
+      const response = await setStatus(id, 'published');
+      expect(response.status).toBe(422);
+      expect(
+        (response.body as { error: { details: { field: string }[] } }).error.details.map(
+          (detail) => detail.field,
+        ),
+      ).toContain('challenge');
+    });
+
+    it('publishes a story with no summary when it has its story', async () => {
+      const story = await draft({ outcome: 'Sita now runs her own tailoring unit.' });
+      const id = (story.body as Envelope<{ id: string }>).data!.id;
+
+      const response = await setStatus(id, 'published');
+      expect(response.status).toBe(200);
+    });
+
+    // Owner, 2026-12-07: the story page's "What it means" quote card is gone,
+    // and the admin box with it — so "What it means" alone is nothing to read.
+    it('refuses to publish a story that has only "What it means"', async () => {
+      const story = await draft({ challenge: null, impact: 'What it means, and nothing else.' });
+      const id = (story.body as Envelope<{ id: string }>).data!.id;
+
+      const response = await setStatus(id, 'published');
+      expect(response.status).toBe(422);
+      expect(
+        (response.body as { error: { details: { field: string }[] } }).error.details.map(
+          (detail) => detail.field,
+        ),
+      ).toContain('challenge');
+    });
+
+    it('keeps a stored "What it means" when a save does not send one', async () => {
+      const story = await draft({ impact: 'Written before the box was removed.' });
+      const id = (story.body as Envelope<{ id: string }>).data!.id;
+
+      const update = await request(server)
+        .patch(`${PREFIX}/admin/stories/${id}`)
+        .set(auth(staff))
+        .send({ outcome: 'An edit from the slimmer form.' });
+      expect(update.status).toBe(200);
+
+      const read = await request(server).get(`${PREFIX}/admin/stories/${id}`).set(auth(staff));
+      expect((read.body as Envelope<{ impact: string | null }>).data!.impact).toBe(
+        'Written before the box was removed.',
+      );
     });
   });
 

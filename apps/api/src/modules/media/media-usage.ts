@@ -25,6 +25,7 @@ import { namesImage } from './media-locks.js';
  *   team_members.photo_url                    a team member's photo
  *   impact_updates.cover_image                an impact update's cover
  *   impact_updates.images, .videos, .documents   its other media (as text)
+ *   page_banner_images.media_id               an interior page's banner (by id)
  *
  * Text and jsonb columns are matched with `namesImage` — the SAME rule the
  * saves use when they lock the images a value names (`media-locks.ts`), so the
@@ -66,11 +67,21 @@ export type UsageKind =
   | 'story gallery'
   | 'team photo'
   | 'impact cover'
-  | 'impact media';
+  | 'impact media'
+  | 'page banner';
 
 /** The record a use belongs to, named as the audit log names it. */
 export type UsageEntityType =
-  'campaign' | 'program' | 'product' | 'blog' | 'event' | 'story' | 'team_member' | 'impact_update';
+  | 'campaign'
+  | 'program'
+  | 'product'
+  | 'blog'
+  | 'event'
+  | 'story'
+  | 'team_member'
+  | 'impact_update'
+  /** `entityId` is the banner row's id; the title names the page ('About'). */
+  | 'page_banner';
 
 /** One use: one record, one place in it. */
 export interface MediaUsage {
@@ -124,6 +135,7 @@ const SENTENCES: Record<UsageKind, (title: string) => string> = {
   'team photo': (title) => `The photo of team member “${title}”`,
   'impact cover': (title) => `The cover of impact update “${title}”`,
   'impact media': (title) => `A photo, video or document of impact update “${title}”`,
+  'page banner': (title) => `A photo in the banner of the “${title}” page`,
 };
 
 function describeUsage(kind: UsageKind, title: string, shown: boolean): string {
@@ -220,6 +232,13 @@ export async function findMediaUsages(
          WHERE ${namesImage(sql`i.images::text`)}
             OR ${namesImage(sql`i.videos::text`)}
             OR ${namesImage(sql`i.documents::text`)}
+        UNION ALL
+        -- An interior page's banner (migration 0046): always on the site. The
+        -- row's id stands in for a record, the page's name for its title.
+        SELECT 15, 'page banner', 'page_banner', pb.id, initcap(pb.page)::text,
+               'published', true
+          FROM m
+          JOIN page_banner_images pb ON pb.media_id = m.id
       ) u
       -- The parent of an impact update, for its link; no match for any other use.
       LEFT JOIN impact_updates iu ON u.entity_type = 'impact_update' AND iu.id = u.entity_id

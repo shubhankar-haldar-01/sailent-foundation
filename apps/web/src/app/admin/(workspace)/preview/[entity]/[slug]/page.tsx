@@ -126,7 +126,7 @@ export default async function PreviewPage({
       {summary ? (
         <Card>
           <CardContent className="p-6">
-            <h2 className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
+            <h2 className="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wider">
               {entity === 'campaign' ? 'Summary lead (the story’s first lines)' : 'Summary lead'}
             </h2>
             <p className="text-foreground text-base leading-relaxed">{summary}</p>

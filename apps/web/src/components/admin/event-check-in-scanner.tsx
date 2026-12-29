@@ -393,7 +393,7 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
               </Badge>
             )}
           </div>
-          <h2 className="text-h3 text-foreground mt-1 font-bold tracking-tight">
+          <h2 className="text-h3 text-foreground mt-1 font-normal tracking-tight">
             Gate pass scanner & check-in
           </h2>
           <p className="text-body-sm text-muted-foreground">
@@ -832,7 +832,7 @@ export function EventCheckInScanner({ event }: EventCheckInScannerProps) {
                             </Badge>
                           )}
                         </div>
-                        <h3 className="text-h4 text-foreground mt-1 font-bold">
+                        <h3 className="text-h4 text-foreground mt-1 font-medium">
                           {verification.registration.matchedAttendee?.fullName ||
                             verification.registration.fullName}
                         </h3>

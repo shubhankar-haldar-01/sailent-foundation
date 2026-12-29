@@ -33,6 +33,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   impact: 'Impact records',
   stories: 'Success stories',
   pages: 'Pages',
+  'page-banners': 'Page banners',
   blog: 'Blog',
   media: 'Media library',
   faqs: 'FAQs',

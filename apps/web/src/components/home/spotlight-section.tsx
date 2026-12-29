@@ -5,6 +5,7 @@ import { Pause, Play } from 'lucide-react';
 import { cn } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
+import { SectionTitle } from '@/components/sections/section-title';
 
 export interface SpotlightItem {
   id: string;
@@ -223,18 +224,10 @@ export function SpotlightSection({
           </div>
 
           {/* Heading */}
-          <h2
-            id="spotlight-title"
-            className="font-display text-foreground text-section font-semibold"
-          >
-            <span>In the</span> <span>spotlight</span>
-          </h2>
-
-          {/* Centered horizontal accent bar under "Spotlight" */}
-          <div className="bg-primary mx-auto mt-1.5 h-1 w-10 rounded-full" aria-hidden="true" />
+          <SectionTitle id="spotlight-title">In the spotlight</SectionTitle>
 
           {/* Supporting text */}
-          <p className="text-muted-foreground text-body mx-auto mt-2 max-w-xl font-sans">
+          <p className="text-body-sm lg:text-body text-muted-foreground mx-auto mt-2 max-w-xl font-sans">
             Our work and impact across the media
           </p>
         </div>

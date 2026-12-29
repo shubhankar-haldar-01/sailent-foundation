@@ -92,8 +92,12 @@ test.describe('campaign page', () => {
     // No preset is that amount, so none is pressed; the card shows the ₹750.
     const presets = page.getByRole('group', { name: 'Add an amount' }).filter({ visible: true });
     await expect(presets.first().getByRole('button', { pressed: true })).toHaveCount(0);
+    // The card's own button (the phone's Donate bar has the same name since 2026-12-03).
     await expect(
-      page.getByRole('button', { name: 'Donate ₹750', exact: true }).filter({ visible: true }),
+      page
+        .locator('[data-donation-card]')
+        .filter({ visible: true })
+        .getByRole('button', { name: 'Donate ₹750', exact: true }),
     ).toBeEnabled();
 
     // And a product on top: one donation, both together.
@@ -135,9 +139,9 @@ test.describe('campaign page', () => {
     // The card itself: its title is for screen readers only since the "Clean and
     // focused" card (2026-12-02).
     const card = page.locator('[data-donation-card]').filter({ visible: true });
-    const donate = page
-      .getByRole('button', { name: /^Donate( ₹[\d,.]+)?$/ })
-      .filter({ visible: true });
+    // The card's own Donate: since 2026-12-03 the phone's Donate bar carries the
+    // same name ("Donate ₹500"), as it opens the same checkout.
+    const donate = card.getByRole('button', { name: /^Donate( ₹[\d,.]+)?$/ });
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeInViewport();
     await expect(donate).toBeVisible();
@@ -336,8 +340,12 @@ test.describe('campaign page', () => {
     await expect(page.locator('[data-donation-card]').filter({ visible: true })).toBeVisible();
     // Still named for screen readers.
     await expect(page.getByRole('heading', { name: 'Your donation' }).first()).toBeAttached();
+    // The card's own button (the phone's Donate bar has the same name since 2026-12-03).
     await expect(
-      page.getByRole('button', { name: 'Donate ₹500', exact: true }).filter({ visible: true }),
+      page
+        .locator('[data-donation-card]')
+        .filter({ visible: true })
+        .getByRole('button', { name: 'Donate ₹500', exact: true }),
     ).toBeEnabled();
     await expect(page.getByRole('heading', { name: 'Support This Campaign' })).toHaveCount(0);
   });
@@ -466,12 +474,16 @@ test.describe('campaign page', () => {
 
 /**
  * The phone's Donate bar (visual polish Phase 4, 2026-11-21): it shows while
- * the in-page donation card is off screen, steps aside whenever any of the
- * card is in view (so it never covers it), and its one action brings the card
- * back. Below `lg` only.
+ * the in-page donation card is off screen and steps aside whenever any of the
+ * card is in view (so it never covers it). Since 2026-12-03 (owner: "when we
+ * click it should open the form smoothly … like modal") its one action opens
+ * the checkout for the card's gift, as a bottom sheet; the form's "Change"
+ * brings the card back. Below `lg` only.
  */
 test.describe('phone Donate bar', () => {
-  test('shows only while the card is out of view, and brings the card back', async ({ page }) => {
+  test('shows only while the card is out of view, and opens the checkout for its gift', async ({
+    page,
+  }) => {
     test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'below lg only');
     await page.goto(CAMPAIGN);
 
@@ -480,20 +492,29 @@ test.describe('phone Donate bar', () => {
     // focused" card (2026-12-02).
     const card = page.locator('[data-donation-card]').filter({ visible: true });
 
-    // On arrival the card is further down the page: the bar offers the way to it.
+    // The card comes first on a phone (owner, 2026-12-04), so it may be on
+    // screen as the page opens. Further down, past it, the bar offers the gift.
+    const further = page.getByRole('heading', { name: 'FAQs', exact: true });
+    await further.scrollIntoViewIfNeeded();
+    await expect(card).not.toBeInViewport();
     await expect(bar).toBeVisible();
-    await expect(
-      bar.getByRole('button', { name: /^Go to the donation card: Donate/ }),
-    ).toBeVisible();
+    const donate = bar.getByRole('button', { name: /^Donate ₹/ });
+    await expect(donate).toBeVisible();
 
     // With the card on screen, the bar is gone — it never sits over the card.
     await card.scrollIntoViewIfNeeded();
     await expect(bar).toBeHidden();
 
-    // Back at the top, then the bar's button brings the card into view.
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // Further down again, the bar's button opens the checkout at once.
+    await further.scrollIntoViewIfNeeded();
     await expect(bar).toBeVisible();
-    await bar.getByRole('button', { name: /^Go to the donation card: Donate/ }).click();
+    await donate.click();
+    const sheet = page.getByRole('dialog', { name: 'Complete your donation' });
+    await expect(sheet).toBeVisible();
+
+    // "Change" closes it and brings the card back, to choose another amount.
+    await sheet.getByRole('button', { name: 'Change' }).click();
+    await expect(sheet).toBeHidden();
     await expect(card).toBeInViewport();
     await expect(bar).toBeHidden();
   });

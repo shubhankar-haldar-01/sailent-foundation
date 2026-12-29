@@ -154,7 +154,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
         {lineItems.length > 0 ? (
           <div className="mt-6">
-            <h2 className="text-body-sm font-sans font-semibold">Items</h2>
+            <h2 className="text-body-sm font-sans font-medium">Items</h2>
             <ul className="border-border divide-border mt-2 divide-y rounded-md border">
               {lineItems.map((item, index) => (
                 <li

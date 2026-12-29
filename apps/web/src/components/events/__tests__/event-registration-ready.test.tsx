@@ -12,7 +12,6 @@ vi.mock('@/lib/donor/actions', () => ({
   registerForEvent: vi.fn(),
   requestEventRegistrationOtp: vi.fn(),
   verifyEventRegistrationOtp: vi.fn(),
-  cancelEventRegistration: vi.fn(),
 }));
 vi.mock('@/lib/payments/razorpay-checkout', () => ({
   loadRazorpayScript: vi.fn(),
@@ -116,5 +115,27 @@ describe('EventRegistrationFlow: ready to confirm', () => {
     );
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }));
     expect(confirm()).toBeEnabled();
+  });
+});
+
+/*
+  The terms and the privacy policy open in the same window, without an
+  underline (owner, 2026-12-07: "make sure it should be same windo and also
+  remove the under line").
+*/
+describe('EventRegistrationFlow: the consent links', () => {
+  it('open the terms and the privacy policy in the same window, not underlined', () => {
+    render(
+      <EventRegistrationFlow {...base} isSignedIn initialProfile={{ email: 'asha@example.org' }} />,
+    );
+    for (const [name, href] of [
+      ['Terms of use', '/terms'],
+      ['Privacy policy', '/privacy-policy'],
+    ] as const) {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).not.toHaveAttribute('target');
+      expect(link).not.toHaveClass('underline');
+    }
   });
 });

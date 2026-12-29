@@ -61,9 +61,7 @@ export default async function SignInPage({
         next={next}
         header={
           <>
-            <h1 className="text-foreground text-h4 font-semibold leading-tight">
-              Login to continue
-            </h1>
+            <h1 className="text-foreground text-h4 font-medium leading-tight">Login to continue</h1>
             <p className="text-muted-foreground text-body-sm mt-1 leading-relaxed">
               Enter your email address and OTP to access your account.
             </p>

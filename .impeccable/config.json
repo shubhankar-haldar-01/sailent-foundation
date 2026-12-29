@@ -34,7 +34,43 @@
           "apps/web/src/components/home/__tests__/hero-section.test.tsx"
         ],
         "createdAt": "2026-12-02T18:18:25.338Z",
-        "reason": "Claude: the img is a vitest stub for next/image in a unit test; it never renders in the product"
+        "reason": "Test stub for next/image; src arrives via spread props, nothing ships"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/layout/__tests__/site-header-menu.test.tsx"
+        ],
+        "createdAt": "2026-12-03T11:51:46.108Z",
+        "reason": "Test stub for next/image; src arrives via spread props, nothing ships"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/donations/__tests__/campaign-product-card.test.tsx"
+        ],
+        "createdAt": "2026-12-04T12:32:26.482Z",
+        "reason": "Test stub for next/image; src arrives via spread props, nothing ships"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/layout/__tests__/mobile-footer.test.tsx"
+        ],
+        "createdAt": "2026-12-20T05:00:35.803Z",
+        "reason": "Claude: test stub standing in for next/image in a unit test; src is passed through props, never shipped"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/layout/__tests__/site-footer.test.tsx"
+        ],
+        "createdAt": "2026-12-20T05:47:25.794Z",
+        "reason": "Claude: test stub standing in for next/image in a unit test; src is passed through props, never shipped"
       }
     ]
   }

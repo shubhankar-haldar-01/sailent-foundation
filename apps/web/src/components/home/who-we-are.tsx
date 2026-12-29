@@ -5,6 +5,7 @@ import { cn } from '@sailent/ui';
 import { MediaFrame } from '@/components/media/media-frame';
 import { PageShell } from '@/components/layout/page-shell';
 import { localMedia } from '@/lib/media/public-asset';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * 6 Impact program focus areas matching the approved design specification.
@@ -80,15 +81,10 @@ export function WhoWeAre() {
               </div>
 
               {/* Heading */}
-              <h2
-                id="who-we-are-title"
-                className="font-display text-foreground text-section font-semibold"
-              >
-                Who we are
-              </h2>
+              <SectionTitle id="who-we-are-title">Who we are</SectionTitle>
 
               {/* Description */}
-              <p className="text-foreground text-body mt-4 font-normal leading-relaxed">
+              <p className="text-body-sm lg:text-body text-foreground mt-4 font-normal leading-relaxed">
                 Sailent Foundation is a non-profit organization working towards a kinder, fairer and
                 more inclusive society. We collaborate with communities and partners to create
                 sustainable change in education, healthcare, food, disaster relief, livelihoods and
@@ -145,12 +141,10 @@ export function WhoWeAre() {
               </div>
 
               {/* Heading */}
-              <h2 className="font-display text-foreground text-section font-semibold">
-                What we do
-              </h2>
+              <SectionTitle>What we do</SectionTitle>
 
               {/* Description */}
-              <p className="text-foreground text-body mt-4 font-normal leading-relaxed">
+              <p className="text-body-sm lg:text-body text-foreground mt-4 font-normal leading-relaxed">
                 We design and implement impactful programs that address real needs on the ground.
               </p>
 
@@ -170,7 +164,9 @@ export function WhoWeAre() {
                         aria-hidden="true"
                       />
                     </span>
-                    <span className="text-foreground text-body font-medium">{item.text}</span>
+                    <span className="text-foreground text-body-sm lg:text-body font-medium">
+                      {item.text}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -179,7 +175,7 @@ export function WhoWeAre() {
               <div className="mt-6">
                 <Link
                   href="/programs"
-                  className="text-primary hover:text-primary-hover text-body group inline-flex items-center gap-2 font-semibold transition-colors hover:underline"
+                  className="text-primary hover:text-primary-hover text-body-sm lg:text-body group inline-flex items-center gap-2 font-semibold transition-colors hover:underline"
                 >
                   <span>Explore our programs</span>
                   <ArrowRight

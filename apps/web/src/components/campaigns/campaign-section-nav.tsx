@@ -36,6 +36,13 @@ export interface CampaignSectionLink {
  * a last link cut off at the edge looked like the whole list. A fade appears
  * on whichever side has more links, and the current link is scrolled into the
  * row as the reader moves down the page.
+ *
+ * THE WHOLE WIDTH, BOLDER (owner, 2026-12-04, with a screenshot of the links
+ * bunched at the left: "kindly use the whole width for the pages make sure it
+ * should bolder and dark highlited"). The links share the row in equal parts,
+ * their labels centred, in ink at 600 (16px from `sm`); the current one violet
+ * with a 3px violet underline the width of its part, on a 3px grey track the
+ * width of the row — the reference's tab bar.
  * ══════════════════════════════════════════════════════════════════════════
  */
 export function CampaignSectionNav({
@@ -120,34 +127,30 @@ export function CampaignSectionNav({
         // main column, so any section is one press away however far down the
         // page somebody has read. A solid page-coloured backing keeps the text
         // beneath from showing through.
-        'border-border bg-background md:top-18 sticky top-16 z-30 border-b',
+        'border-border bg-background md:top-18 sticky top-16 z-30 border-b-[3px]',
         className,
       )}
     >
       {/* Scrolls sideways inside itself on a narrow phone rather than pushing
           the page wider than the screen. */}
-      <ul
-        ref={listRef}
-        onScroll={measure}
-        className="rail -mb-px flex gap-2 overflow-x-auto sm:gap-4"
-      >
+      <ul ref={listRef} onScroll={measure} className="rail -mb-[3px] flex overflow-x-auto">
         {sections.map((section) => {
           const isActive = section.id === active;
           return (
-            <li key={section.id} className="shrink-0">
+            <li key={section.id} className="min-w-max flex-1">
               <a
                 href={`#${section.id}`}
                 onClick={() => setActive(section.id)}
                 aria-current={isActive ? 'true' : undefined}
                 className={cn(
-                  'text-body-sm duration-(--duration-fast) relative flex min-h-11 items-center px-3 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
+                  'text-body-sm sm:text-body duration-(--duration-fast) relative flex min-h-12 items-center justify-center px-3 font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4',
                   // The underline is a pseudo-element, so it tracks the current
                   // link without a second element to keep in sync. Brand for
                   // the current section, neutral on hover (the kit's Tabs style).
-                  'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors',
+                  'after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:transition-colors',
                   isActive
-                    ? 'text-primary after:bg-primary font-semibold'
-                    : 'text-muted-foreground hover:text-foreground hover:after:bg-border-strong after:bg-transparent',
+                    ? 'text-primary after:bg-primary'
+                    : 'text-foreground hover:text-primary hover:after:bg-border-strong after:bg-transparent',
                 )}
               >
                 {section.label}

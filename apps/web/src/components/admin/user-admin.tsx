@@ -61,7 +61,7 @@ export function InviteUserForm() {
 
   return (
     <form action={action} className="border-border w-full max-w-lg space-y-4 rounded-lg border p-5">
-      <h2 className="text-h4 font-semibold">Invite a staff member</h2>
+      <h2 className="text-h4 font-medium">Invite a staff member</h2>
       <FormStatus state={state} success="Invitation sent" />
 
       {/*
@@ -198,7 +198,7 @@ export function UserStatusControls({ user }: { user: AdminUser }) {
       <input type="hidden" name="id" value={user.id} />
       <FormStatus state={state} success="Account updated" />
 
-      <h3 className="text-h4 font-semibold">
+      <h3 className="text-h4 font-medium">
         {suspended ? 'Reactivate' : 'Suspend'} {user.email}?
       </h3>
       <p className="text-body-sm text-muted-foreground">

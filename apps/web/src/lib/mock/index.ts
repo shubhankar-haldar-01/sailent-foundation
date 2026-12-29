@@ -74,12 +74,12 @@ export const searchIndex: SearchRecord[] = [
     excerpt: program.shortDescription,
     href: `/programs/${program.slug}`,
     type: 'program',
-    keywords: [program.tagline, ...program.locations.map((l) => `${l.district} ${l.state}`)],
+    keywords: program.locations.map((l) => `${l.district} ${l.state}`),
   })),
   ...stories.map<SearchRecord>((story) => ({
     id: `story-${story.slug}`,
     title: story.title,
-    excerpt: story.summary,
+    excerpt: '', // no summary shown for a story (owner, 2026-12-06)
     href: `/stories/${story.slug}`,
     type: 'story',
     keywords: [story.programName ?? '', story.location ?? ''],
@@ -87,7 +87,7 @@ export const searchIndex: SearchRecord[] = [
   ...events.map<SearchRecord>((event) => ({
     id: `event-${event.slug}`,
     title: event.title,
-    excerpt: event.summary,
+    excerpt: '', // nor for an event (owner, 2026-12-06)
     href: `/events/${event.slug}`,
     type: 'event',
     keywords: [event.city ?? '', 'in person'],

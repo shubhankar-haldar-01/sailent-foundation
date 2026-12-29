@@ -107,7 +107,7 @@ export default async function AdminPaymentExceptionsPage() {
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <Ticket className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Event payments to refund</CardTitle>
+            <CardTitle className="text-base font-medium">Event payments to refund</CardTitle>
           </div>
           <p className="text-caption text-muted-foreground mt-1">
             A guest paid for an event, but no place could be booked. Refund each by its payment ID
@@ -187,7 +187,7 @@ export default async function AdminPaymentExceptionsPage() {
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <Webhook className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Webhook exception log</CardTitle>
+            <CardTitle className="text-base font-medium">Webhook exception log</CardTitle>
           </div>
           <p className="text-caption text-muted-foreground mt-1">
             Incoming Razorpay event notifications that failed processing or flagged order
@@ -268,7 +268,7 @@ export default async function AdminPaymentExceptionsPage() {
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <Clock className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Stuck checkout sessions</CardTitle>
+            <CardTitle className="text-base font-medium">Stuck checkout sessions</CardTitle>
           </div>
           <p className="text-caption text-muted-foreground mt-1">
             Donations awaiting payment confirmation exceeding {thresholds.stuckDonationMinutes}{' '}

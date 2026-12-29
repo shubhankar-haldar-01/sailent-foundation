@@ -26,7 +26,7 @@ export default async function ProfilePage() {
         <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
           MY ACCOUNT
         </p>
-        <h1 className="font-display text-foreground mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-foreground mt-1 text-3xl font-normal tracking-tight sm:text-4xl">
           Your profile
         </h1>
         <p className="text-body text-muted-foreground mt-1">
@@ -44,7 +44,7 @@ export default async function ProfilePage() {
       <section aria-labelledby="record-heading" className="card-standard rounded-2xl p-6">
         <h2
           id="record-heading"
-          className="font-display text-foreground text-lg font-semibold sm:text-xl"
+          className="font-display text-foreground text-lg font-medium sm:text-xl"
         >
           Your record
         </h2>

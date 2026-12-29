@@ -36,7 +36,8 @@ export function ProgramCard({
   /** The first row on a phone is above the fold. */
   imagePriority?: boolean;
 }) {
-  const description = program.shortDescription || program.tagline;
+  // The short description only: no tagline (owner, 2026-12-06).
+  const description = program.shortDescription;
   const count = program.activeCampaignCount;
 
   return (
@@ -67,7 +68,7 @@ export function ProgramCard({
 
         <h3
           className={cn(
-            'font-display font-semibold',
+            'font-display font-medium',
             'text-foreground mt-2.5 text-lg leading-tight tracking-[-0.015em]',
           )}
         >

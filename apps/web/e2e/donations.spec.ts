@@ -283,7 +283,12 @@ test.describe('donation flow', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Complete your donation' });
     await expect(dialog).toBeVisible();
-    await expect(page.getByLabel(/Full name/i)).toBeFocused();
+    // With a mouse the cursor is in the first field; on a touch screen no field
+    // is focused, so the keyboard stays down until one is tapped (owner,
+    // 2026-12-04) — the dialog itself has focus.
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    if (touch) await expect(dialog).toBeFocused();
+    else await expect(page.getByLabel(/Full name/i)).toBeFocused();
     await page.getByLabel(/Full name/i).fill('Dialog Donor');
 
     // Escape asks first (owner, 2026-11-28), and staying is the default.

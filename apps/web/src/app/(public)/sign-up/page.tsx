@@ -45,7 +45,7 @@ export default async function SignUpPage() {
       <DonorSignUpForm
         header={
           <>
-            <h1 className="text-foreground text-h4 font-semibold leading-tight">
+            <h1 className="text-foreground text-h4 font-medium leading-tight">
               Create your account
             </h1>
             <p className="text-muted-foreground text-body-sm mt-1 leading-relaxed">

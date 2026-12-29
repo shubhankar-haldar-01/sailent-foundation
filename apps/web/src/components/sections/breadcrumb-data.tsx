@@ -8,7 +8,7 @@ import { breadcrumbSchema, jsonLd, type BreadcrumbEntry } from '@/lib/seo/struct
  * from the whole public website (2026-11-29: "i dont want this navigation in
  * public website"). The structured data stays, as it already did on the
  * campaigns and blog listing headers when their visible trails were taken out
- * (`CampaignsHero`, `BlogHero`), so search results can still show where a page
+ * (now the interior pages' `PageBanner`), so search results can still show where a page
  * sits. The entries are the page's real place in the site — nothing a visitor
  * would not find by following the header's own links.
  *

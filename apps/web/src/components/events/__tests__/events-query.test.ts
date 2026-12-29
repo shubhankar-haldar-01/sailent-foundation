@@ -146,10 +146,15 @@ describe('locationLabel', () => {
 describe('matchesSearch', () => {
   const camp = event({ title: 'Free Health Check-up Camp', city: 'Sāngli, Maharashtra' });
 
-  it('matches title, summary and place, ignoring case and accents', () => {
+  it('matches title and place, ignoring case and accents', () => {
     expect(matchesSearch(camp, 'HEALTH')).toBe(true);
-    expect(matchesSearch(camp, 'community')).toBe(true); // in the summary
     expect(matchesSearch(camp, 'sangli')).toBe(true);
+  });
+
+  // No page shows an event's summary any more (owner, 2026-12-06), so a word
+  // that is only in it ("A one-day community health camp.") finds nothing.
+  it('does not match on the summary', () => {
+    expect(matchesSearch(camp, 'one-day')).toBe(false);
   });
 
   it('needs every word typed, so a second word narrows rather than widens', () => {

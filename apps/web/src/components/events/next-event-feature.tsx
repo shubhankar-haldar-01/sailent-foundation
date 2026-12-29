@@ -59,7 +59,7 @@ export function NextEventFeature({ event }: { event: SailentEvent }) {
         </p>
         <h2
           id="next-event-title"
-          className="font-display text-h2 text-foreground mt-3 text-balance font-semibold leading-tight"
+          className="font-display text-h2 text-foreground mt-3 text-balance font-normal leading-tight"
         >
           {event.title}
         </h2>
@@ -84,11 +84,7 @@ export function NextEventFeature({ event }: { event: SailentEvent }) {
           </div>
         </dl>
 
-        {event.summary ? (
-          <p className="text-body-sm text-muted-foreground mt-4 line-clamp-3 leading-relaxed">
-            {event.summary}
-          </p>
-        ) : null}
+        {/* No summary line (owner, 2026-12-06: "remove the summary section from the events and also from the public website"; chose "Events only"). */}
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {action.kind === 'register' ? (

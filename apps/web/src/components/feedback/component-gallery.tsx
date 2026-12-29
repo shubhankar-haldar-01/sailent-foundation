@@ -64,7 +64,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
-      <h3 className="text-h4 font-semibold">{title}</h3>
+      <h3 className="text-h4 font-medium">{title}</h3>
       {children}
     </section>
   );
@@ -303,7 +303,7 @@ export function ComponentGallery() {
   return (
     <section id="gallery" aria-labelledby="gallery-title" className="space-y-4">
       <div>
-        <h2 id="gallery-title" className="text-h2 font-semibold">
+        <h2 id="gallery-title" className="text-h2 font-normal">
           Components (visual polish Phase 3)
         </h2>
         <p className="text-body-sm text-muted-foreground mt-1">

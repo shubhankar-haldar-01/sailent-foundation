@@ -23,6 +23,15 @@ describe('ARTICLE_PROSE', () => {
     expect(ARTICLE_PROSE).toContain('[&_img]:rounded-[0.75rem]');
   });
 
+  // Bold section headings (owner, 2026-12-07, with a reference article: "where should be
+  // bold where should be small"): the base layer's 500 left them barely above the text.
+  it('sets the author’s headings semibold, above the 18px text', () => {
+    const tokens = ARTICLE_PROSE.split(/\s+/);
+    expect(tokens).toContain('[&>:is(h2,h3,h4)]:font-semibold');
+    expect(tokens).toContain('[&>h2]:text-h3');
+    expect(tokens).toContain('[&>h3]:text-h4');
+  });
+
   it.each(['italic', 'border-l-4', 'border-primary', 'rounded-xl', 'leading-[1.75]'])(
     'no longer carries the old look: %s',
     (old) => {

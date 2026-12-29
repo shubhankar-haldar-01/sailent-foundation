@@ -128,7 +128,7 @@ export function CreateFaqForm() {
   }
   return (
     <form action={action} className="border-border max-w-2xl space-y-4 rounded-lg border p-5">
-      <h2 className="text-h4 font-semibold">New question</h2>
+      <h2 className="text-h4 font-medium">New question</h2>
       <FormStatus state={state} success="Question added" />
       <FaqFields prefix="new" state={state} />
       <div className="flex gap-2">

@@ -99,7 +99,7 @@ export function CampaignCard({
           out and leaves the right of the card empty), and anything past two
           lines ends in an ellipsis rather than pushing the figures down.
         */}
-        <h3 className="font-display text-body-lg text-wrap font-semibold leading-snug [&>a]:line-clamp-2">
+        <h3 className="font-display text-body-lg text-wrap font-medium leading-snug [&>a]:line-clamp-2">
           {/* The card-wide link: its overlay makes the whole card clickable. */}
           <Link
             href={detailHref}

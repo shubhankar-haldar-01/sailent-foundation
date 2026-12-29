@@ -9,7 +9,7 @@ import { Button, cn } from '@sailent/ui';
 import { primaryCta, primaryNav, siteConfig, type NavEntry } from '@/lib/site-config';
 import { BrandLockup } from './brand-mark';
 import { ThemeToggle } from './theme-toggle';
-import { SOCIAL_ICONS_SOLID } from './social-icons';
+import { SOCIAL_ICONS } from './social-icons';
 
 /**
  * Site header.
@@ -20,8 +20,9 @@ import { SOCIAL_ICONS_SOLID } from './social-icons';
  *     sign-up: a donor account is created by the first donation, so the
  *     button goes to /sign-in. A signed-in donor sees their initials instead
  *     (`accountSlot`). On a phone the bar shows only the brand, dark mode
- *     and the menu; inside the menu Donate stays the first full-width
- *     button, and "Login / Sign up" (or "My account") is a row below it.
+ *     and the menu; inside the menu Donate is pinned to the foot of the
+ *     screen, and "Login / Sign up" (or "My account") sits with Contact us
+ *     in a panel under the pages.
  *   • Dropdowns open on hover AND on click, and close on Escape with focus
  *     returned — a hover-only menu is unusable by keyboard and on touch.
  *   • The mobile drawer traps nothing it should not: it locks body scroll,
@@ -333,12 +334,28 @@ export function SiteHeader({
 
       {/*
         ══════════════════════════════════════════════════════════════════════
-        THE MOBILE MENU — full screen, as the approved mobile design has it.
+        THE MOBILE MENU — full screen (owner, 2026-12-03, with a screenshot of
+        the earlier one: "fix this design of the mobile view its not looking
+        good and modern and elegant"). It replaces the owner's menu design of
+        2026-10-07 (pills on 16px rows, a solid envelope, spread-out icons).
+
+        Three tiers, so the eye knows at once what matters:
+          • the pages — large, in the heading face, on hairline rows, each
+            with an arrow; the current page in violet;
+          • Login / Sign up (or My account) and Contact us — smaller, together
+            in one soft panel, each with its icon in a small white disc;
+          • the organisation's social links — the footer's round buttons, with
+            the same left-to-right fill (item 47).
+        Donate now is pinned to the foot of the screen, where a thumb rests,
+        and stays there while the rest scrolls on a short phone.
+        Opening, the rows rise in one after another (`rise-in`, 30ms apart);
+        nothing moves under reduced motion.
 
         A SIBLING of the header, not inside it: the header's backdrop blur
         makes it the containing block for anything `fixed` within it, which
         would shrink this to the header's 64px. Rendered but hidden while
-        closed, so the element stays stable for assistive technology.
+        closed, so the element stays stable for assistive technology; showing
+        it again restarts the rise.
 
         It is a modal dialog while open: focus moves to its close button,
         Tab stays inside it, Escape closes it (the listener above) and focus
@@ -355,7 +372,11 @@ export function SiteHeader({
         aria-label="Menu"
         onKeyDown={trapFocus}
         className={cn(
-          'bg-surface fixed inset-0 z-[60] flex-col overflow-y-auto lg:hidden',
+          // Anchored to all four edges, not `h-dvh`: Chrome on an iPhone measured
+          // the dynamic height before its toolbar collapsed, and the menu stopped
+          // short of the screen's foot (owner, 2026-12-04: "remove the buttom
+          // space").
+          'bg-surface fixed inset-0 z-[60] flex-col overflow-y-auto overscroll-contain lg:hidden',
           isOpen ? 'flex' : 'hidden',
         )}
       >
@@ -365,35 +386,42 @@ export function SiteHeader({
             ref={closeRef}
             type="button"
             onClick={closeDrawer}
-            className="hover:bg-muted focus-visible:outline-ring inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="bg-muted text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-ring grid size-11 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            <X className="size-9.5" strokeWidth={1.3} aria-hidden="true" />
+            <X className="size-5" strokeWidth={2} aria-hidden="true" />
             <span className="sr-only">Close menu</span>
           </button>
         </div>
 
-        <nav aria-label="Mobile" className="container-page flex flex-1 flex-col pb-8">
-          {/* Pulled out 6px so the pills sit wider than the button below them. */}
-          <ul className="-mx-1.5 flex flex-col">
-            {primaryNav.map((entry) => {
+        <nav aria-label="Mobile" className="container-page flex min-h-0 flex-1 flex-col pb-2 pt-1">
+          {/*
+            AS THE OWNER'S REFERENCE (2026-12-04: "here is the ref for what i
+            needed in our hmaburger content text design with layout foont weight
+            abnd all same"): each page a plain row — the word at 18px, 600, no
+            arrow — over a hairline that runs the screen's full width (the list
+            reaches past the page's side margin; the words stay in line with the
+            logo). Rows about 56px, shorter on a short screen so it all fits.
+          */}
+          <ul className="-mx-4 flex flex-1 flex-col md:-mx-6">
+            {primaryNav.map((entry, index) => {
               const children = entry.children ? mobileChildrenOf(entry) : null;
-              // One soft pill at a time, as the design draws it: the open
-              // group's, or — with every group closed — the current page's.
-              const highlighted = openGroup
-                ? entry.label === openGroup
-                : children
-                  ? isMobileGroupActive(entry)
-                  : isActive(entry.href);
+              // The current page — or, for a group, the one holding it.
+              const current = children ? isMobileGroupActive(entry) : isActive(entry.href);
               const row = cn(
-                // 44px to touch; the transparent border insets the pill to 38px.
-                'text-body px-4.5 flex h-11 w-full items-center justify-between gap-3 rounded-full border-y-[3px] border-transparent bg-clip-padding text-left font-medium transition-colors',
-                'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2',
-                highlighted ? 'bg-primary/7 text-primary' : 'text-foreground hover:bg-muted/60',
+                // Reaching 12px into the gutter on each side, so the focus ring
+                // clears the words while they stay in line with the logo.
+                'text-body-lg flex h-full min-h-11 w-full items-center justify-between gap-4 px-4 text-left font-semibold transition-colors md:px-6',
+                'focus-visible:outline-ring focus-visible:rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2',
+                current ? 'text-primary' : 'text-foreground hover:text-primary',
               );
 
               if (!children) {
                 return (
-                  <li key={entry.label}>
+                  <li
+                    key={entry.label}
+                    className="rise-in border-border/70 flex max-h-14 min-h-11 flex-1 border-b"
+                    style={riseStyle(index)}
+                  >
                     <Link
                       href={entry.href}
                       aria-current={isActive(entry.href) ? 'page' : undefined}
@@ -409,7 +437,7 @@ export function SiteHeader({
               const expanded = openGroup === entry.label;
               const groupId = `mobile-group-${entry.label.replace(/\s+/g, '-').toLowerCase()}`;
               return (
-                <li key={entry.label}>
+                <li key={entry.label} className="rise-in" style={riseStyle(index)}>
                   <button
                     type="button"
                     aria-expanded={expanded}
@@ -420,14 +448,15 @@ export function SiteHeader({
                     {entry.label}
                     <ChevronDown
                       aria-hidden="true"
-                      strokeWidth={1.9}
+                      strokeWidth={1.75}
                       className={cn(
-                        '-mr-1 size-7 shrink-0 transition-transform',
+                        'size-5 shrink-0 transition-transform motion-reduce:transition-none',
                         expanded && 'rotate-180',
+                        current ? 'text-primary' : 'text-muted-foreground',
                       )}
                     />
                   </button>
-                  <ul id={groupId} hidden={!expanded} className="mb-1 mt-1 flex flex-col">
+                  <ul id={groupId} hidden={!expanded} className="flex flex-col pb-3">
                     {children.map((child) => (
                       <li key={child.href}>
                         <Link
@@ -435,11 +464,11 @@ export function SiteHeader({
                           aria-current={isMobileChildActive(child.href) ? 'page' : undefined}
                           onClick={() => setIsOpen(false)}
                           className={cn(
-                            'text-body flex min-h-8 items-center rounded-full pl-10 pr-4 transition-colors',
+                            'text-body -mx-3 flex min-h-11 items-center rounded-lg px-3 transition-colors',
                             'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2',
                             isMobileChildActive(child.href)
                               ? 'text-primary font-medium'
-                              : 'text-foreground/80 hover:text-primary dark:text-foreground/75',
+                              : 'text-muted-foreground hover:text-primary',
                           )}
                         >
                           {child.label}
@@ -451,91 +480,86 @@ export function SiteHeader({
               );
             })}
           </ul>
+        </nav>
 
-          {/* Stretched by the column, 4px in from the gutter on each side. */}
-          <Button asChild size="lg" variant="action" className="mx-1 mt-4">
-            <Link href={primaryCta.href} onClick={() => setIsOpen(false)}>
-              {primaryCta.label}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </Button>
-
-          <ul
-            className={cn(
-              'border-border mx-1 mt-5 border-t pb-2 pt-2.5',
-              socialLinks.length > 0 && 'border-b',
-            )}
-          >
-            <li>
+        {/*
+          THE FOOT, pinned within a thumb's reach: Login / Sign up (or My
+          account) and the social links on one row, then Donate now. "Contact
+          us" is no longer in the menu (owner, 2026-12-04: "remove the contact
+          us button"); the footer and the contact page still have it.
+        */}
+        <div className="bg-surface border-border/70 sticky bottom-0 shrink-0 border-t">
+          <div className="container-page pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <div
+              className="rise-in mb-3 flex flex-wrap items-center justify-between gap-2"
+              style={riseStyle(primaryNav.length)}
+            >
               <Link
                 href={signedIn ? '/dashboard' : '/sign-in'}
                 aria-current={isActive(signedIn ? '/dashboard' : '/sign-in') ? 'page' : undefined}
                 onClick={() => setIsOpen(false)}
-                className={utilityRow(isActive(signedIn ? '/dashboard' : '/sign-in'))}
+                className={cn(
+                  'text-control inline-flex h-11 items-center gap-2.5 rounded-full pl-1.5 pr-4 font-medium transition-colors',
+                  'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
+                  isActive(signedIn ? '/dashboard' : '/sign-in')
+                    ? 'bg-primary/10 text-primary'
+                    : 'bg-muted/70 text-foreground hover:bg-muted',
+                )}
               >
-                <UserRound className="size-7 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                <span className="bg-surface text-primary shadow-xs grid size-8 shrink-0 place-items-center rounded-full">
+                  <UserRound className="size-4" aria-hidden="true" />
+                </span>
                 {signedIn ? 'My account' : 'Login / Sign up'}
               </Link>
-            </li>
-            <li>
-              <Link
-                href="/contact"
-                aria-current={isActive('/contact') ? 'page' : undefined}
-                onClick={() => setIsOpen(false)}
-                className={utilityRow(isActive('/contact'))}
-              >
-                <MailSolid className="size-7 shrink-0" />
-                Contact us
-              </Link>
-            </li>
-          </ul>
 
-          {socialLinks.length > 0 ? (
-            <ul className="mx-0.5 flex items-center justify-between gap-2 pt-3">
-              {socialLinks.map((link) => {
-                const Icon = SOCIAL_ICONS_SOLID[link.label];
-                return (
-                  <li key={link.label}>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${siteConfig.name} on ${link.label}`}
-                      className="text-(--neutral-700) hover:text-foreground dark:text-foreground/80 focus-visible:outline-ring grid size-11 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                    >
-                      {Icon ? (
-                        <Icon className="size-7" aria-hidden="true" />
-                      ) : (
-                        <span aria-hidden="true" className="text-body-sm font-semibold">
-                          {link.label.slice(0, 1)}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-        </nav>
+              {socialLinks.length > 0 ? (
+                <ul aria-label="Follow us" className="flex items-center gap-2">
+                  {socialLinks.map((link) => {
+                    const Icon = SOCIAL_ICONS[link.label];
+                    return (
+                      <li key={link.label}>
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${siteConfig.name} on ${link.label}`}
+                          className="border-border text-muted-foreground sweep-fill focus-visible:outline-ring touch-target relative grid size-10 place-items-center rounded-full border transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
+                        >
+                          {Icon ? (
+                            <Icon className="size-4" aria-hidden="true" />
+                          ) : (
+                            <span aria-hidden="true" className="text-caption font-semibold">
+                              {link.label.slice(0, 1)}
+                            </span>
+                          )}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+
+            <Button
+              asChild
+              size="lg"
+              variant="action"
+              className="rise-in w-full"
+              style={riseStyle(primaryNav.length + 1)}
+            >
+              <Link href={primaryCta.href} onClick={() => setIsOpen(false)}>
+                {primaryCta.label}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
-/** Login, Search, Contact us and Dark mode, under the menu's Donate button. */
-function utilityRow(current: boolean) {
-  return cn(
-    'text-body flex h-11 items-center gap-5 rounded-lg px-1.5 transition-colors',
-    'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2',
-    current ? 'text-primary font-medium' : 'text-foreground hover:text-primary',
-  );
-}
-
-/** A solid envelope, as the menu's design draws Contact us; the flap is cut out. */
-function MailSolid({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M4 4h16a2 2 0 0 1 2 2v.35l-10 6.3-10-6.3V6a2 2 0 0 1 2-2Zm18 4.7V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.7l9.47 5.97a1 1 0 0 0 1.06 0L22 8.7Z" />
-    </svg>
-  );
+/** The menu's rows rise in one after another as it opens: 30ms apart, from 40ms. */
+function riseStyle(step: number): React.CSSProperties {
+  return { '--rise-delay': `${40 + step * 30}ms` } as React.CSSProperties;
 }

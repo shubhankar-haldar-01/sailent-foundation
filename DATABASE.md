@@ -102,6 +102,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
   - `campaign_id` and `product_id`, both RESTRICT; unique per pair
   - `price > 0`, `target_quantity`, `provided_quantity`, `max_per_donation`, `status`, `is_active`
 - **campaign_gallery**: campaign CASCADE, media RESTRICT; unique per pair
+- **page_banner_images** (`0046`, 2026-12-05): the photos of each interior page's banner (`AGENTS.md` §11 item 59). `page` is one of `campaigns` · `programs` · `stories` · `events` · `about` · `team` · `blog` · `contact` (CHECK `page_banner_images_page_known`); `display_order` 0–3 (CHECK `page_banner_images_order_range`), unique per page, so the table allows four, but **the API accepts one** (the hero shows one photo since 2026-12-05); unique (`page`, `media_id`); `media_id` → media **RESTRICT** (indexed); `updated_by` → users SET NULL. RLS on, no policies
 - **categories**: `key` and `slug` unique; `kind` (`category_kind`). 12 rows are inserted by migration `0005`.
 - **slug_history**: unique (`entity_type`, `slug`); `entity_id` has no FK
 
@@ -157,6 +158,7 @@ Verified on 2026-10-06 (updated for Phase 13 and Phase 14 on 2026-10-07, and for
 - **event_payment_orders** (`0040`, RLS `0041`; 2026-11-27): one row per paid event order, with who the booking is for (email, name, phone, passes, activity) and, for a guest, `email_verified_at`. `provider_order_id` is unique, and `provider_payment_id` is unique where not null. `event_id` → events **ON DELETE RESTRICT** (a test or operator deleting an event deletes its orders first); `donor_id` → donors and `registration_id` → event_registrations both SET NULL. `attendee_count` is 1–4 and `amount` > 0 (paise). `status` is one of `created` · `registered` · `needs_review` · `abandoned`, with `review_reason`; index (`status`, `created_at`) for reconciliation. Personal data: the same the booking holds, for the same purpose (`AGENTS.md` §11 item 35).
 - **faqs**: polymorphic `context_type`/`context_id`; CHECK `faqs_context_consistent`. `context_type = 'general'` rows were the public `/faq` page, removed on 2026-12-01 (`AGENTS.md` §11 item 42): they are kept and still managed in Admin → FAQs, but no public page reads them (Phase 13, `category` = one of `FAQ_CATEGORIES`); campaign rows appear on their campaign
 - **campaign_gallery**: `display_order` is the public order; since Phase 13 items are added from the media library by `mediaId` (a public item needs a public image) and the whole order is set with `PUT …/gallery/order`
+- **page_banner_images**: written only by `PUT /admin/page-banners/:page` (`page.update`), which replaces a page's whole list (at most one photo) in one transaction after locking the images FOR SHARE (public images only); read publicly through `GET /page-banners` (url and size of public images). `findMediaUsages` counts a banner as a use ("page banner"), so the image can be neither deleted nor made private while a banner shows it
 - **campaigns.cover_image** / **programs.cover_image** (text): since Phase 13 the API accepts only the URL of a PUBLIC media-library image (or null)
 - **team_members**: `slug` unique
 
@@ -225,7 +227,7 @@ donations 1 ── 1 receipts
 
 ## 5. Migration history
 
-The journal (`meta/_journal.json`) lists 46 entries (`0000`–`0045`, as of 2026-12-03). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
+The journal (`meta/_journal.json`) lists 47 entries (`0000`–`0046`, as of 2026-12-05). Dates come from the journal's `when` field; for `0017`–`0022` those values were hand-assigned.
 
 | # | Date (IST) | Change | Risk |
 |---|---|---|---|
@@ -265,6 +267,7 @@ The journal (`meta/_journal.json`) lists 46 entries (`0000`–`0045`, as of 2026
 | 0043 | 2026-12-03 | One `settings` row, `homepage_hero` = `{"showCampaign": false}`, category `homepage`, `is_public` true; `ON CONFLICT (key) DO NOTHING` | The owner's switch in Admin → Settings → Homepage for a campaign spotlight in the home page hero (`AGENTS.md` §11 item 55). Data only, no structural change (the TS schema is unchanged). `when` = 1790102398000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**. Superseded the same day: `0044` deletes the row; apply the two together (`DEPLOYMENT.md` §6b) |
 | 0044 | 2026-12-03 | `campaigns.is_hero boolean NOT NULL DEFAULT false`; partial unique index `campaigns_single_hero_idx` on `is_hero` WHERE `is_hero` AND `deleted_at IS NULL` (at most one live hero); `DELETE FROM settings WHERE key = 'homepage_hero'` | The hero is chosen on the campaign itself (owner, 2026-12-03, `AGENTS.md` §11 item 55): the API clears the flag from any other campaign in the same save; the index refuses a racing second. The Settings row 0043 inserted is removed, since nothing reads it. `when` = 1790102408000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply with `0043` and `0045`, before the code (`DEPLOYMENT.md` §6b) |
 | 0045 | 2026-12-03 | `DROP INDEX campaigns_single_hero_idx`; `campaigns.hero_order integer`; partial index `campaigns_hero_idx` on `hero_order` WHERE `is_hero` AND `deleted_at IS NULL` | The hero as slides (owner, 2026-12-03, `AGENTS.md` §11 item 55): any number of campaigns ticked, ordered by `hero_order`. `when` = 1790102418000. Applied to local `sailent_dev` on 2026-12-03 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply `0043`, `0044` and `0045` together, before the code |
+| 0046 | 2026-12-05 | `CREATE TABLE page_banner_images` (`page`, `media_id`, `display_order`, `updated_by`, timestamps); CHECKs `page_banner_images_page_known` and `page_banner_images_order_range`; FKs `media_id` → media RESTRICT, `updated_by` → users SET NULL; unique (`page`, `display_order`) and (`page`, `media_id`); index on `media_id`; RLS enabled | The interior pages' photo banners (owner, 2026-12-05, `AGENTS.md` §11 item 59): library photos per page, chosen in Admin → Page banners (the CHECK allows four; the API accepts one since the same day). `when` = 1790102428000. Applied to local `sailent_dev` on 2026-12-05 (and to `sailent_e2e` by `db:prepare-e2e`); **not applied to production**: apply with `0042`–`0045`, before the code (`DEPLOYMENT.md` §6b) |
 
 \* Hand-assigned timestamps.
 

@@ -1,68 +1,50 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import { ArrowDown, Newspaper } from 'lucide-react';
 
-import { breadcrumbSchema, jsonLd } from '@/lib/seo/structured-data';
+import { Button } from '@sailent/ui';
+
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
+import type { BannerPhoto } from '@/lib/page-banners';
 
 /**
- * Editorial Hero for the Sailent Foundation Blog.
- * 100% exact match to the owner-approved banner artwork:
- * - Full-width high-resolution artwork (2103x748)
- * - Watercolor background wash blending seamlessly with the page surface
- * - Complete torn-paper collage with smiling student, village backdrop, orange radiant marks, and olive botanical sprig
- * - Semantic and accessible hierarchy with Breadcrumb, H1 headline, and lead text
- * - No visible breadcrumb: "Home > Blog" was erased from the artwork at the owner's
- *   request (2026-10-15); the screen-reader breadcrumb and its structured data remain
+ * The /blog hero (owner, 2026-12-05; AGENTS.md §11 item 59): the interior
+ * pages' hero, as the owner's reference, with the blog's own words. It
+ * replaced the approved artwork that had the headline painted into the
+ * picture.
  */
-export function BlogHero() {
+export function BlogHero({
+  photos,
+  photosLoading = false,
+}: {
+  photos: readonly BannerPhoto[];
+  photosLoading?: boolean;
+}) {
   return (
-    <section
-      aria-label="Blog introduction"
-      className="bg-info-subtle relative w-full overflow-hidden"
-    >
-      {/* Structured data for search engines */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLd(
-          breadcrumbSchema([
-            { name: 'Home', path: '/' },
-            { name: 'Blog', path: '/blog' },
-          ]),
-        )}
-      />
-
-      {/* Semantic Screen-Reader Content */}
-      <div className="sr-only">
-        <nav aria-label="Breadcrumb">
-          <ol>
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            <li>
-              <span aria-current="page">Blog</span>
-            </li>
-          </ol>
-        </nav>
-        <p>Our blog</p>
-        <h1>Ideas, insights and stories that matter</h1>
-        <p>
-          Explore our latest articles, updates and perspectives on education, healthcare, community
-          development and the people we work with.
-        </p>
-      </div>
-
-      {/* Visual Presentation: 100% Exact Matching Banner Artwork */}
-      <div className="relative mx-auto w-full max-w-[2103px]">
-        <div className="relative aspect-[2103/748] w-full">
-          <Image
-            src="/images/blog-hero-banner-v2.webp"
-            alt="Ideas, insights and stories that matter — Sailent Foundation Blog"
-            fill
-            priority
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, (max-width: 1440px) 1440px, 2103px"
-            className="object-contain object-center"
-          />
-        </div>
-      </div>
-    </section>
+    <PageBanner
+      id="blog-title"
+      breadcrumbs={[
+        { name: 'Home', path: '/' },
+        { name: 'Blog', path: '/blog' },
+      ]}
+      eyebrow="From our blog"
+      eyebrowIcon={Newspaper}
+      title={['Ideas, insights and', 'stories that matter']}
+      lead="News, updates and perspectives from our work in the field."
+      actions={
+        <>
+          <Button asChild size="lg" className={BANNER_BUTTON}>
+            <a href="#articles">
+              Read the latest
+              <ArrowDown aria-hidden="true" className="size-4" />
+            </a>
+          </Button>
+          <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+            <Link href="/stories">Stories of change</Link>
+          </Button>
+        </>
+      }
+      photos={photos}
+      photosLoading={photosLoading}
+    />
   );
 }

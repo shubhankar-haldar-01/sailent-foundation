@@ -104,7 +104,7 @@ export function CampaignImpact({ campaign }: { campaign: Campaign }) {
 
       {examples.length > 0 ? (
         <div className="border-border/70 bg-surface mt-4 rounded-xl border p-4">
-          <h3 className="text-body font-semibold">What one gift does</h3>
+          <h3 className="text-body font-medium">What one gift does</h3>
           <ul className="mt-2 space-y-1.5">
             {examples.map((product) => (
               <li key={product.id} className="text-body-sm text-foreground flex gap-2">

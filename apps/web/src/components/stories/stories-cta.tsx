@@ -22,7 +22,7 @@ export function StoriesCta() {
             </p>
             <h2
               id="stories-cta-heading"
-              className="font-display mt-2 text-[clamp(1.6rem,1.2rem+1.4vw,2.0625rem)] font-semibold leading-tight tracking-[-0.01em]"
+              className="font-display mt-2 text-[clamp(1.6rem,1.2rem+1.4vw,2.0625rem)] font-medium leading-tight tracking-[-0.01em]"
             >
               Support more stories like these
             </h2>

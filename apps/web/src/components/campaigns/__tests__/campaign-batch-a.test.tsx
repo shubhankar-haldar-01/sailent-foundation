@@ -68,7 +68,7 @@ describe('the phone Donate bar', () => {
   let callback: IntersectionObserverCallback = () => {};
   afterEach(() => vi.unstubAllGlobals());
 
-  function setup(total = 50000) {
+  function setup(total = 50000, onDonate?: () => void) {
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -94,7 +94,7 @@ describe('the phone Donate bar', () => {
       return (
         <>
           <div ref={card} tabIndex={-1} data-testid="card" />
-          <MobileDonateBar target={card} total={total} />
+          <MobileDonateBar target={card} total={total} onDonate={onDonate} />
         </>
       );
     }
@@ -116,7 +116,20 @@ describe('the phone Donate bar', () => {
     expect(bar).not.toBeVisible();
   });
 
-  it('names the total in the action orange and brings the card back with focus', () => {
+  it('opens the checkout at once when the card would accept the gift (owner, 2026-12-03)', () => {
+    const onDonate = vi.fn();
+    setup(50000, onDonate);
+    visible(false);
+    // What it says is what it does: "Donate ₹500", no "Go to the donation card".
+    const button = screen.getByRole('button', { name: 'Donate ₹500' });
+    expect(button).toHaveClass('bg-action');
+    fireEvent.click(button);
+    expect(onDonate).toHaveBeenCalledTimes(1);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(screen.getByTestId('card')).not.toHaveFocus();
+  });
+
+  it('without a gift the card would accept, names the total in the action orange and brings the card back with focus', () => {
     setup(50000);
     visible(false);
     const button = screen.getByRole('button', { name: 'Go to the donation card: Donate ₹500' });

@@ -5,6 +5,7 @@ import { Button } from '@sailent/ui';
 import { NewsletterForm } from '@/components/layout/newsletter-form';
 import { PageShell } from '@/components/layout/page-shell';
 import { ScriptAccent } from '@/components/sections/script-accent';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * The closing bands of the homepage: newsletter, mission, partners.
@@ -20,8 +21,8 @@ export function NewsletterBand() {
       <PageShell>
         <div className="border-border bg-accent/40 relative overflow-hidden rounded-xl border p-8 lg:p-10">
           <div className="max-w-xl">
-            <h2 className="font-display text-section text-balance font-semibold">Stay Updated</h2>
-            <p className="text-body text-muted-foreground mt-2 leading-relaxed">
+            <SectionTitle>Stay Updated</SectionTitle>
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-2 leading-relaxed">
               Get the latest stories, updates and opportunities delivered to your inbox.
             </p>
             <div className="mt-6">
@@ -51,10 +52,8 @@ export function MissionBand() {
           <p className="text-overline tracking-(--text-overline--letter-spacing) uppercase opacity-80">
             Together, we can do more
           </p>
-          <h2 className="font-display text-section mt-2 max-w-xl text-balance font-semibold">
-            Support Our Mission
-          </h2>
-          <p className="text-body mt-4 max-w-xl leading-relaxed opacity-90">
+          <SectionTitle className="mt-2 max-w-xl">Support Our Mission</SectionTitle>
+          <p className="text-body-sm lg:text-body mt-4 max-w-xl leading-relaxed opacity-90">
             Your contribution helps us create lasting change in the lives of those who need it most.
           </p>
 
@@ -112,8 +111,8 @@ export function PartnersBand({
         <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
           In collaboration
         </p>
-        <h2 className="font-display text-section mt-2 font-semibold">Our Partners</h2>
-        <p className="text-body text-muted-foreground mt-2">
+        <SectionTitle className="mt-2">Our Partners</SectionTitle>
+        <p className="text-body-sm lg:text-body text-muted-foreground mt-2">
           Working together for a greater impact.
         </p>
 

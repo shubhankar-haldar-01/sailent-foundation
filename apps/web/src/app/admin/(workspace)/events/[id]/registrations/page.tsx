@@ -196,7 +196,7 @@ export default async function EventRegistrationsPage({
               {past && can(actor, 'event.attendance') ? (
                 <div className="space-y-4">
                   <div className="border-border/60 bg-muted/30 rounded-lg border p-4">
-                    <h3 className="text-body-sm font-semibold">Mark attendance</h3>
+                    <h3 className="text-body-sm font-medium">Mark attendance</h3>
                     <p className="text-caption text-muted-foreground mt-0.5">
                       Leave a row on “Leave” and its record is not touched. Somebody who cancelled
                       and came anyway must register again first.

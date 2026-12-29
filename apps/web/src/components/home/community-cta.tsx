@@ -7,6 +7,7 @@ import { MediaFrame } from '@/components/media/media-frame';
 import { PageShell } from '@/components/layout/page-shell';
 import { FlagSolid, PartnerSolid } from '@/components/home/focus-icons';
 import { localMedia } from '@/lib/media/public-asset';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /** Solid marks, matching the focus strip rather than the outline set. */
 const ACTIONS = [
@@ -101,13 +102,10 @@ export function CommunityCta() {
           <div className="hidden lg:block" />
 
           <div className="text-center">
-            <h2
-              id="community-title"
-              className="font-display text-section text-balance font-semibold text-white"
-            >
+            <SectionTitle id="community-title" className="text-white">
               Join our community
-            </h2>
-            <p className="text-body-sm mt-2 leading-relaxed text-white/85">
+            </SectionTitle>
+            <p className="text-body-sm lg:text-body mt-2 leading-relaxed text-white/85">
               Your support can create real, lasting impact.
             </p>
 

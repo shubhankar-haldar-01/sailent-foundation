@@ -184,7 +184,7 @@ export function LegalCardsPage({
           </p>
           <h1
             id="legal-title"
-            className="font-display text-h1 text-foreground mt-5 text-balance font-semibold"
+            className="font-display text-h1 text-foreground mt-5 text-balance font-normal"
           >
             {heading}
           </h1>
@@ -199,7 +199,7 @@ export function LegalCardsPage({
           {sections.map((section) => (
             <Card key={section.heading} data-legal-section="" className="p-6 sm:p-8">
               <section aria-label={section.heading}>
-                <h2 className="text-h4 text-primary font-semibold">{section.heading}</h2>
+                <h2 className="text-h4 text-primary font-medium">{section.heading}</h2>
                 <SectionBody section={section} />
               </section>
             </Card>

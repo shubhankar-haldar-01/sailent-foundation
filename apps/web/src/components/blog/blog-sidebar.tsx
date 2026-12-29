@@ -63,7 +63,7 @@ export function BlogSidebar({ latestPosts, currentQuery = '', className }: BlogS
           <span aria-hidden="true" className="bg-primary inline-block h-4 w-1 rounded-full" />
           <h3
             id="latest-articles-title"
-            className="font-display text-foreground text-base font-semibold"
+            className="font-display text-foreground text-base font-medium"
           >
             Latest articles
           </h3>
@@ -92,7 +92,7 @@ export function BlogSidebar({ latestPosts, currentQuery = '', className }: BlogS
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="group-hover:text-primary text-foreground text-body-sm line-clamp-2 font-sans font-semibold leading-snug transition-colors">
+                    <h4 className="group-hover:text-primary text-foreground text-body-sm line-clamp-2 font-sans font-medium leading-snug transition-colors">
                       {post.title}
                     </h4>
                     {post.publishedAt ? (
@@ -165,7 +165,7 @@ function BlogNewsletterCard() {
           <Send className="text-primary size-4 stroke-[2.2]" aria-hidden="true" />
           <h3
             id="subscribe-panel-title"
-            className="font-display text-foreground text-base font-semibold"
+            className="font-display text-foreground text-base font-medium"
           >
             Subscribe to our blog
           </h3>

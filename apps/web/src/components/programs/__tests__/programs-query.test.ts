@@ -141,10 +141,14 @@ describe('matchesSearch', () => {
     shortDescription: 'Mobile clinics, medicines and maternal health support.',
   });
 
-  it('matches a word anywhere in the name, area, tagline or description, in any case', () => {
+  it('matches a word anywhere in the name, area or description, in any case', () => {
     expect(matchesSearch(healthcare, 'CLINIC')).toBe(true);
-    expect(matchesSearch(healthcare, 'close to home')).toBe(true);
     expect(matchesSearch(healthcare, 'health')).toBe(true);
+  });
+
+  // No page shows a tagline any more (owner, 2026-12-06), so words only in it find nothing.
+  it('does not match on the tagline', () => {
+    expect(matchesSearch(healthcare, 'close to home')).toBe(false);
   });
 
   it('needs every word, in any order', () => {

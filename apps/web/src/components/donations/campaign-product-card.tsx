@@ -4,6 +4,7 @@ import { Minus, Plus } from 'lucide-react';
 
 import { cn, formatCurrency, formatNumber } from '@sailent/ui';
 
+import { PANEL_CARD } from '@/components/campaigns/section-panel';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { CampaignProduct } from '@/lib/mock/types';
 
@@ -30,6 +31,16 @@ import type { CampaignProduct } from '@/lib/mock/types';
  * column beside it. The value between the stepper's buttons is a real `input`,
  * so somebody wanting twenty of something types 20 instead of pressing twenty
  * times.
+ *
+ * BOLDER THAN THE REST OF THE SITE (owner, 2026-12-04, with a reference card:
+ * "i want the same font and design like font size boldnes"), then a little
+ * lighter (the same day: "the boldness little high", choosing "A little
+ * lighter"): the name 600, the count 500 in grey, the percentage 600 in
+ * violet, "PRICE" 500 in grey capitals, the price 700 in the deep brand
+ * violet, the quantity 600. The price is the one line above the site's 600
+ * (AGENTS.md §11 item 54): it is set in "Poppins Card" (`font-product`), a
+ * family holding only the heavier weights, so the site's own Poppins never
+ * gains them.
  */
 export function CampaignProductCard({
   product,
@@ -61,12 +72,22 @@ export function CampaignProductCard({
   return (
     <article
       className={cn(
-        'border-border/70 from-surface to-surface-warm relative flex h-full gap-4 rounded-2xl border bg-gradient-to-r p-3 shadow-sm',
+        // The card of the campaign's panels (`PANEL_CARD`, as a supporter's and a
+        // question's, 2026-12-04).
+        PANEL_CARD,
+        '@container relative flex h-full gap-4 p-3',
         isOff && 'opacity-70',
       )}
     >
       {/* The picture, whole, in its own white box. */}
-      <div className="border-border/60 bg-surface relative w-[34%] max-w-[13rem] shrink-0 self-start rounded-xl border p-1.5 sm:w-[38%] sm:p-2">
+      {/*
+        SIZED BY THE CARD, NOT THE SCREEN (2026-12-04, with the cards inside
+        their parent panel): a card under 24rem (384px — a phone, two across
+        at 768px or 1280px) takes a slightly narrower picture and a slimmer
+        stepper, so the price and the stepper still share a line and "Most
+        needed" never breaks; a wider card is as before.
+      */}
+      <div className="border-border/60 bg-surface @max-[24rem]:w-[32%] @max-[24rem]:p-1.5 relative w-[38%] max-w-[13rem] shrink-0 self-start rounded-xl border p-2">
         <MediaFrame
           media={product.image}
           aspect="photo"
@@ -77,7 +98,7 @@ export function CampaignProductCard({
         />
 
         {featured && !isFulfilled ? (
-          <span className="bg-surface/95 text-foreground shadow-xs absolute left-1.5 top-1.5 inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium">
+          <span className="bg-surface/95 text-foreground shadow-xs @max-[24rem]:px-2 absolute left-1.5 top-1.5 inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium">
             Most needed
           </span>
         ) : null}
@@ -90,15 +111,16 @@ export function CampaignProductCard({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col py-1">
+        {/* `font-product` ("Poppins Card") only on the 700 and 800 lines: it holds no lighter weight. */}
         <h3 className="text-body-lg font-semibold leading-snug">{product.name}</h3>
 
         {target && target > 0 ? (
           <>
             <div className="mt-2 flex items-baseline justify-between gap-3">
-              <span data-numeric="" className="text-body-sm text-muted-foreground font-semibold">
+              <span data-numeric="" className="text-body-sm text-muted-foreground font-medium">
                 {formatNumber(provided)} / {formatNumber(target)} Donated
               </span>
-              <span data-numeric="" className="text-body-sm text-foreground font-semibold">
+              <span data-numeric="" className="text-body-sm text-primary font-semibold">
                 {percent}%
               </span>
             </div>
@@ -128,12 +150,15 @@ export function CampaignProductCard({
           </>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3">
+        <div className="@max-[24rem]:gap-x-2 mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3">
           <div>
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
+            <p className="text-overline text-muted-foreground font-medium uppercase tracking-[0.04em]">
               Price
             </p>
-            <p data-numeric="" className="text-h4 font-semibold tabular-nums leading-tight">
+            <p
+              data-numeric=""
+              className="font-product text-h4 text-brand-950 dark:text-foreground font-bold tabular-nums leading-tight"
+            >
               {formatCurrency(product.unitAmount)}
             </p>
           </div>
@@ -155,7 +180,7 @@ export function CampaignProductCard({
               aria-label={`Quantity of ${product.name}`}
               onChange={(event) => setQuantity(Number(event.target.value))}
               data-numeric=""
-              className="text-body h-10 w-10 border-0 bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus-visible:outline-none sm:w-12 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="text-body-lg @max-[24rem]:h-9 @max-[24rem]:w-9 h-10 w-12 border-0 bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus-visible:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
             <StepButton
               label={`Add one ${product.name}`}
@@ -188,9 +213,9 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="text-primary hover:bg-muted focus-visible:outline-ring touch-target relative grid h-10 w-9 place-items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:w-10"
+      className="text-primary hover:bg-muted focus-visible:outline-ring touch-target @max-[24rem]:h-9 @max-[24rem]:w-8 relative grid h-10 w-10 place-items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <Icon className="size-4" strokeWidth={2.5} aria-hidden="true" />
+      <Icon className="size-4" strokeWidth={3} aria-hidden="true" />
     </button>
   );
 }

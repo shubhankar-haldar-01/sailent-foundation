@@ -125,7 +125,7 @@ export default async function AdminReconciliationPage({
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <Clock className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Oldest unresolved checkouts</CardTitle>
+            <CardTitle className="text-base font-medium">Oldest unresolved checkouts</CardTitle>
           </div>
           <p className="text-caption text-muted-foreground mt-1">
             Checkouts within the selected range that have not settled or cancelled.

@@ -4,9 +4,11 @@ import { ArrowRight } from 'lucide-react';
 
 import { cn } from '@sailent/ui';
 
+import { SECTION_LEAD_SIZE, SectionTitle } from '@/components/sections/section-title';
+
 /**
- * A homepage band heading: the title, and an optional link to the full
- * listing on the far right. (The orange rule beside the title was retired
+ * A homepage band heading: the title (the site's `SectionTitle`, owner,
+ * 2026-12-06), and an optional link to the full listing on the far right. (The orange rule beside the title was retired
  * with the other heading flourishes, visual polish Phase 3, 2026-11-21.)
  *
  * The heading is a real `h2` so the document outline a screen-reader user
@@ -30,12 +32,7 @@ export function SectionHead({
 }) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-2', className)}>
-      <h2
-        id={id}
-        className="font-display text-section tracking-(--text-section--letter-spacing) font-semibold"
-      >
-        {title}
-      </h2>
+      <SectionTitle id={id}>{title}</SectionTitle>
 
       {viewAll || actions ? (
         <div className="flex items-center gap-3">
@@ -55,7 +52,9 @@ export function SectionHead({
         </div>
       ) : null}
 
-      {lead ? <p className="text-body-sm text-muted-foreground w-full max-w-xl">{lead}</p> : null}
+      {lead ? (
+        <p className={cn(SECTION_LEAD_SIZE, 'text-muted-foreground w-full max-w-xl')}>{lead}</p>
+      ) : null}
     </div>
   );
 }

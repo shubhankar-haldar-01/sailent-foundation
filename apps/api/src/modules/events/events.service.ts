@@ -632,7 +632,6 @@ export class EventsService {
    */
   private assertPublishable(event: {
     title: string;
-    summary: string | null;
     startDate: Date;
     isOnline: boolean;
     venueName: string | null;
@@ -642,13 +641,10 @@ export class EventsService {
   }) {
     const missing: { field: string; code: string; message: string }[] = [];
 
-    if (!event.summary?.trim()) {
-      missing.push({
-        field: 'summary',
-        code: 'required',
-        message: 'A summary is required — it is what appears on every card and in search results.',
-      });
-    }
+    // No summary is needed: the website no longer shows one and the admin no
+    // longer asks for it (owner, 2026-12-06: "remove the summary section from
+    // the events and also from the public website"). The column stays, and
+    // the API still accepts one, so stored summaries are kept.
 
     /**
      * SOMEWHERE TO GO.

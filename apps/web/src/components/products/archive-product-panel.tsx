@@ -50,7 +50,7 @@ export function ArchiveProductPanel({
   if (status === 'archived') {
     return (
       <div className="border-border rounded-lg border p-4">
-        <h3 className="text-body-sm font-semibold">Deleted</h3>
+        <h3 className="text-body-sm font-medium">Deleted</h3>
         <p className="text-body-sm text-muted-foreground mt-1">
           This product is retired. Nothing was deleted — donations that cite it still resolve, and
           campaigns that offered it keep their record. Restoring brings it back as inactive, so it
@@ -70,7 +70,7 @@ export function ArchiveProductPanel({
 
   return (
     <div className="border-border rounded-lg border p-4">
-      <h3 className="text-body-sm font-semibold">Delete this product</h3>
+      <h3 className="text-body-sm font-medium">Delete this product</h3>
       <p className="text-body-sm text-muted-foreground mt-1">
         Retires it everywhere. It disappears from the pickers and can no longer be added to a
         campaign. Nothing is deleted: every donation that names it keeps resolving, and every

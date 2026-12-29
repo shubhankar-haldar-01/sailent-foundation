@@ -28,7 +28,7 @@ export function RecentPayments({ donations }: { donations: DonorDonation[] }) {
           <div>
             <h2
               id="payments-heading"
-              className="font-display text-foreground text-lg font-semibold sm:text-xl"
+              className="font-display text-foreground text-lg font-medium sm:text-xl"
             >
               Recent successful payments
             </h2>

@@ -121,7 +121,10 @@ test.describe('admin success stories', () => {
     await page.goto('/admin/stories/new');
 
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill(titleFor('publishable'));
-    await page.getByLabel('Summary').fill('A short summary for the listing.');
+    // No Summary box since 2026-12-06 (owner: "do this for stories now"); the story
+    // itself is what makes a draft publishable.
+    await expect(page.getByLabel('Summary')).toHaveCount(0);
+    await page.getByLabel('The challenge').fill('What the family was up against.');
     await createDraftAndOpen(page, titleFor('publishable'));
     await expect(page.getByText('/stories/e2e-publishable')).toBeVisible();
 
@@ -161,6 +164,9 @@ test.describe('admin success stories', () => {
     */
     await page.reload();
     await expect(page.getByLabel('The outcome')).toHaveValue('She finished school.');
+    // No "What it means" box (owner, 2026-12-07): the page's quote card that
+    // showed it was removed, and the box with it.
+    await expect(page.getByLabel('What it means')).toHaveCount(0);
 
     /*
       Publishing is available — it names nobody, so no consent is required —
@@ -186,7 +192,7 @@ test.describe('admin success stories', () => {
     await page.goto('/admin/stories/new');
 
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill(titleFor('needs-consent'));
-    await page.getByLabel('Summary').fill('A summary.');
+    await page.getByLabel('The challenge').fill('What the family was up against.');
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(SUBJECT);
     await createDraftAndOpen(page, titleFor('needs-consent'));
 
@@ -202,7 +208,7 @@ test.describe('admin success stories', () => {
     await page.goto('/admin/stories/new');
 
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill(titleFor('anonymised'));
-    await page.getByLabel('Summary').fill('A summary.');
+    await page.getByLabel('The challenge').fill('What the family was up against.');
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(SUBJECT);
     await createDraftAndOpen(page, titleFor('anonymised'));
 
@@ -257,7 +263,7 @@ test.describe('the public site', () => {
     */
     await page.goto('/admin/stories/new');
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill(titleFor('hidden-draft'));
-    await page.getByLabel('Summary').fill('A draft that must never be public.');
+    await page.getByLabel('The challenge').fill('A draft that must never be public.');
     await createDraftAndOpen(page, titleFor('hidden-draft'));
 
     const client = new pg.Client({ connectionString: e2eStack.databaseUrl });

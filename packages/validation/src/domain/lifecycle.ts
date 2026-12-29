@@ -168,7 +168,15 @@ export type DonationAvailability =
   | { state: 'ended'; reason: string }
   /** Active, set to stop at its goal, and the goal is reached. */
   | { state: 'goal-met'; reason: string }
+  /**
+   * Active and otherwise open, but offering no items: since donations are
+   * items only (owner, 2026-12-20), there is nothing to give.
+   */
+  | { state: 'no-items'; reason: string }
   | { state: 'unavailable'; reason: string };
+
+/** The page's and the checkout's words for a campaign that offers no items. */
+export const NO_ITEMS_REASON = 'This campaign is not taking donations yet.';
 
 /** A campaign's "stop at goal" setting and the two figures it compares. */
 export interface GoalStop {
@@ -207,6 +215,13 @@ export function donationAvailability(
    * refused).
    */
   goal?: GoalStop | null,
+  /**
+   * Whether the campaign offers at least one item (an active product on an
+   * active offering — the page's `hasProducts`). Donations are items only
+   * since 2026-12-20, so an active campaign offering none takes no donations
+   * (`no-items`). Left out, it is not considered.
+   */
+  options?: { offersItems?: boolean },
 ): DonationAvailability {
   if (status === 'active' && hasEnded(endDate, now)) {
     return {
@@ -218,6 +233,11 @@ export function donationAvailability(
   // After the end date, as the checkout checks them.
   if (status === 'active' && goalStopReached(goal)) {
     return { state: 'goal-met', reason: GOAL_MET_REASON };
+  }
+
+  // Last of the active campaign's reasons: ended or met says more.
+  if (status === 'active' && options?.offersItems === false) {
+    return { state: 'no-items', reason: NO_ITEMS_REASON };
   }
 
   switch (status) {

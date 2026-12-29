@@ -21,15 +21,11 @@ import { Button, cn } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { IndiaPresenceMap } from '@/components/about/india-presence-map';
-import { InteriorHero } from '@/components/sections/interior-hero';
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getImpact, getTeam } from '@/lib/content';
-import {
-  formatRegisteredOn,
-  getOrganisation,
-  getOrganisationRecords,
-  type Organisation,
-} from '@/lib/content/organisation';
+import { getBannerPhotos, getImpact, getTeam } from '@/lib/content';
+import { formatRegisteredOn, getOrganisation, type Organisation } from '@/lib/content/organisation';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * The statutory identifiers, verifiable against the public registers.
@@ -161,27 +157,14 @@ const approach: ApproachItem[] = [
 ];
 
 export default async function AboutPage() {
-  const [team, impact, organisation, records] = await Promise.all([
+  const [team, impact, organisation, bannerPhotos] = await Promise.all([
     getTeam(),
     getImpact(),
     getOrganisation(),
-    getOrganisationRecords(),
+    getBannerPhotos('about'),
   ]);
-  const registration = registrationFields(organisation);
 
-  /*
-    The hero's facts: RECORDS ONLY (`getOrganisationRecords`, never the demo
-    fallback the identifiers list below may show in development). Each appears
-    when Admin → Settings holds it, in the home page trust section's words;
-    with none entered the row is simply absent.
-  */
-  const heroFacts = [
-    records.registration.section12A ? '12A registration' : null,
-    records.registration.section80G ? '80G registration' : null,
-    records.registration.registeredOn
-      ? `Registered ${formatRegisteredOn(records.registration.registeredOn)}`
-      : null,
-  ].filter((fact): fact is string => Boolean(fact));
+  const registration = registrationFields(organisation);
 
   // Every leader, however many there are — the grid wraps.
   const leadership = team.filter((member) => member.department === 'Leadership');
@@ -189,33 +172,31 @@ export default async function AboutPage() {
 
   return (
     <>
-      {/* Hero (owner, 2026-11-22: the split hero — words beside the photograph,
-          no title baked into the image; AGENTS.md §11 item 25) ---------------- */}
-      <InteriorHero
-        variant="split"
+      {/* The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59). */}
+      <PageBanner
         id="about-title"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'About us', path: '/about' },
         ]}
-        eyebrow="About us"
-        eyebrowIcon={Info}
-        title="Real people. Lasting change."
-        lead="We work with communities to remove real and practical obstacles in education, health, livelihoods, and social welfare. We focus on what is possible, work with existing systems, and stay accountable for what we create."
-        image={{
-          src: '/images/about-hero-photo.webp',
-          alt: 'A Sailent Foundation coordinator greeting an elderly woman, with villagers and school children around them under a banyan tree',
-          position: '62% 35%',
-        }}
+        eyebrow="Who we are"
+        eyebrowIcon={UsersRound}
+        title={['Real people.', 'Lasting change.']}
+        lead="We help communities remove the practical obstacles to school, health and work."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/programs">
-              See our programs
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </Button>
+          <>
+            <Button asChild size="lg" className={BANNER_BUTTON}>
+              <Link href="/programs">
+                See our programs
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+              <Link href="/team">Meet our team</Link>
+            </Button>
+          </>
         }
-        facts={heroFacts}
+        photos={bannerPhotos}
       />
 
       {/* Where We Focus -------------------------------------------------------- */}
@@ -231,14 +212,11 @@ export default async function AboutPage() {
               </span>
             </div>
 
-            <h2
-              id="focus-areas-heading"
-              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
-            >
+            <SectionTitle id="focus-areas-heading" className="mt-2.5">
               Creating change, together
-            </h2>
+            </SectionTitle>
 
-            <p className="text-muted-foreground mt-2 text-balance text-sm sm:text-base">
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-2 text-balance">
               Practical support that helps communities build brighter futures.
             </p>
           </div>
@@ -259,7 +237,7 @@ export default async function AboutPage() {
                   <area.icon className={cn('size-5', area.iconColor)} strokeWidth={1.8} />
                 </div>
 
-                <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
+                <h3 className="font-display text-foreground text-base font-medium sm:text-lg">
                   {area.title}
                 </h3>
 
@@ -319,14 +297,11 @@ export default async function AboutPage() {
               </span>
             </div>
 
-            <h2
-              id="story-heading"
-              className="font-display text-foreground text-section mt-3 text-balance font-semibold"
-            >
-              How this <span className="text-primary">started</span>
-            </h2>
+            <SectionTitle id="story-heading" className="mt-3">
+              How this started
+            </SectionTitle>
 
-            <div className="text-muted-foreground text-body mt-5 space-y-4 leading-relaxed">
+            <div className="text-muted-foreground text-body-sm lg:text-body mt-5 space-y-4 leading-relaxed">
               <p>
                 The organization began with a simple question — why do children in these communities
                 leave school, even when a school is nearby?
@@ -392,14 +367,11 @@ export default async function AboutPage() {
               </span>
             </div>
 
-            <h2
-              id="approach-heading"
-              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
-            >
-              How we <span className="text-primary">work</span>
-            </h2>
+            <SectionTitle id="approach-heading" className="mt-2.5">
+              How we work
+            </SectionTitle>
 
-            <p className="text-muted-foreground mt-2.5 text-balance text-sm sm:text-base">
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-2.5 text-balance">
               We focus on practical solutions, working with existing institutions and the people who
               know their communities best.
             </p>
@@ -421,7 +393,7 @@ export default async function AboutPage() {
                   <item.icon className={cn('size-5', item.iconColor)} strokeWidth={1.8} />
                 </div>
 
-                <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
+                <h3 className="font-display text-foreground text-base font-medium sm:text-lg">
                   {item.title}
                 </h3>
 
@@ -448,14 +420,11 @@ export default async function AboutPage() {
               </span>
             </div>
 
-            <h2
-              id="presence-heading"
-              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
-            >
-              Our <span className="text-primary">presence</span>
-            </h2>
+            <SectionTitle id="presence-heading" className="mt-2.5">
+              Our presence
+            </SectionTitle>
 
-            <p className="text-muted-foreground mt-2.5 max-w-xl text-balance text-sm sm:text-base">
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-2.5 max-w-xl text-balance">
               We currently work across multiple districts in different states. We add a district
               only when an existing program is running well enough that the field team can take on
               more.
@@ -508,14 +477,11 @@ export default async function AboutPage() {
                   </span>
                 </div>
 
-                <h2
-                  id="team-heading"
-                  className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
-                >
-                  Who runs <span className="text-primary">it</span>
-                </h2>
+                <SectionTitle id="team-heading" className="mt-2.5">
+                  Who runs it
+                </SectionTitle>
 
-                <p className="text-muted-foreground mt-2 text-balance text-sm sm:text-base">
+                <p className="text-body-sm lg:text-body text-muted-foreground mt-2 text-balance">
                   A small and committed team working closely with communities, partners and support
                   institutions.
                 </p>
@@ -559,7 +525,7 @@ export default async function AboutPage() {
                   </div>
 
                   <div className="sm:p-4.5 flex flex-1 flex-col p-4">
-                    <h3 className="font-display text-foreground text-base font-semibold sm:text-lg">
+                    <h3 className="font-display text-foreground text-base font-medium sm:text-lg">
                       {member.name}
                     </h3>
 
@@ -598,14 +564,11 @@ export default async function AboutPage() {
               </span>
             </div>
 
-            <h2
-              id="verify-heading"
-              className="font-display text-foreground text-section mt-2.5 text-balance font-semibold"
-            >
-              Check us before you <span className="text-primary">give</span>
-            </h2>
+            <SectionTitle id="verify-heading" className="mt-2.5">
+              Check us before you give
+            </SectionTitle>
 
-            <p className="text-muted-foreground mt-2.5 max-w-md text-balance text-sm sm:text-base">
+            <p className="text-body-sm lg:text-body text-muted-foreground mt-2.5 max-w-md text-balance">
               These identifiers let you verify us independently against the public registers.
             </p>
 
@@ -704,7 +667,7 @@ function Statement({ icon, tone, title, body }: Item) {
     <div className="border-border/70 bg-surface rounded-2xl border p-6 shadow-sm max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:items-center max-sm:gap-x-4 max-sm:gap-y-3 sm:flex sm:items-start sm:gap-6 md:p-8">
       <IconDisc icon={icon} tone={tone} size="lg" />
       <div className="max-sm:contents">
-        <h3 className="font-display text-h3 max-sm:text-h4 font-semibold">{title}</h3>
+        <h3 className="font-display text-h3 max-sm:text-h4 font-medium">{title}</h3>
         <p className="text-body-sm text-muted-foreground max-sm:text-body mt-2 leading-relaxed max-sm:col-span-2 max-sm:mt-0">
           {body}
         </p>

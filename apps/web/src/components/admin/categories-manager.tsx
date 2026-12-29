@@ -250,7 +250,7 @@ export function CategoriesManager({ categories, canManage }: CategoriesManagerPr
             <div className="bg-muted text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-full">
               <Tag className="size-6" />
             </div>
-            <h3 className="text-foreground mt-3 text-base font-semibold">No categories found</h3>
+            <h3 className="text-foreground mt-3 text-base font-medium">No categories found</h3>
             <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-sm">
               {searchQuery || filterScope !== 'all' || filterStatus !== 'all'
                 ? 'Try adjusting your search terms or filter selections.'

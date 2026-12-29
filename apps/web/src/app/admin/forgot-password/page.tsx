@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
           <div className="bg-primary/10 text-primary mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl">
             <KeyRound className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-foreground text-2xl font-bold tracking-tight">
+          <h1 className="font-display text-foreground text-2xl font-normal tracking-tight">
             Reset password
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">

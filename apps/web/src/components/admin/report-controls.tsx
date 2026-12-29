@@ -65,7 +65,7 @@ export function ExportLinks({
       distinguish "the export called Donations" from "the Donations screen".
     */
     <section aria-labelledby="export-heading" className="border-border rounded-lg border p-5">
-      <h2 id="export-heading" className="text-h4 font-semibold">
+      <h2 id="export-heading" className="text-h4 font-medium">
         Export
       </h2>
       <p className="text-body-sm text-muted-foreground mt-1">

@@ -6,6 +6,7 @@ import { getAccessToken } from '@/lib/auth/session';
 import { requestForwardingHeaders } from '@/lib/api/forwarding';
 
 import type { SettingKey } from './edit-fingerprint';
+import type { BannerPage } from '@/lib/page-banners';
 
 /**
  * Server-side admin API client.
@@ -506,6 +507,23 @@ export function getSettings() {
 }
 
 // ---------------------------------------------------------------------------
+// Page banners (2026-12-05)
+// ---------------------------------------------------------------------------
+
+export interface AdminBannerPhoto {
+  mediaId: string;
+  url: string;
+  width: number | null;
+  height: number | null;
+  altText: string;
+}
+
+/** Every banner page with its photos in order; `page.read`. */
+export function getPageBanners() {
+  return adminFetch<Record<BannerPage, AdminBannerPhoto[]>>('admin/page-banners');
+}
+
+// ---------------------------------------------------------------------------
 // Success stories
 // ---------------------------------------------------------------------------
 
@@ -707,7 +725,16 @@ export interface AdminMedia {
 
 /** The record a use of an image belongs to, as the API names it (`media-usage.ts`). */
 export type AdminMediaUsageEntity =
-  'campaign' | 'program' | 'product' | 'blog' | 'event' | 'story' | 'team_member' | 'impact_update';
+  | 'campaign'
+  | 'program'
+  | 'product'
+  | 'blog'
+  | 'event'
+  | 'story'
+  | 'team_member'
+  | 'impact_update'
+  /** An interior page's photo banner (2026-12-05); `entityId` is the banner row. */
+  | 'page_banner';
 
 /**
  * One use of a library image: one record, one place in it (2026-11-28). Drafts

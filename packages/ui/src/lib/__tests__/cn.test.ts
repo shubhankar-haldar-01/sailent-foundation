@@ -41,3 +41,19 @@ describe('cn: the custom font sizes', () => {
     expect(cn('text-body', 'text-section')).toBe('text-section');
   });
 });
+
+/**
+ * The project's font families (`--font-display`, `--font-product`, …) are
+ * families, never weights: `cn()` keeps a weight beside them, and a later
+ * family replaces an earlier one. Before they were declared, tailwind-merge
+ * could not tell `font-product` from a weight (2026-12-04, Poppins on the
+ * product cards).
+ */
+describe('cn: the custom font families', () => {
+  it('keeps a weight beside a family, and the later of two families', () => {
+    expect(cn('font-product font-bold')).toBe('font-product font-bold');
+    expect(cn('font-display font-semibold')).toBe('font-display font-semibold');
+    expect(cn('font-display font-product')).toBe('font-product');
+    expect(cn('font-bold font-extrabold')).toBe('font-extrabold');
+  });
+});

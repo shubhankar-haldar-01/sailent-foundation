@@ -6,7 +6,6 @@ import {
   BookOpen,
   CalendarDays,
   CheckCircle2,
-  Clock,
   Droplets,
   GraduationCap,
   HeartPulse,
@@ -24,15 +23,17 @@ import { Button, cn, formatCurrency, formatNumber } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { MediaFigure, MediaFrame } from '@/components/media/media-frame';
-import { BlueLeaves } from '@/components/programs/decor';
 import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
+import { SectionHeading } from '@/components/sections/section-heading';
+import { SectionTitle } from '@/components/sections/section-title';
 import { storyDateLong } from '@/components/stories/featured-story';
 import { StoryCard } from '@/components/stories/story-card';
 import { getCampaign, getStories, getStory } from '@/lib/content';
 import type { Campaign, Story } from '@/lib/mock/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { blogPostingSchema, jsonLd } from '@/lib/seo/structured-data';
-import { siteConfig } from '@/lib/site-config';
+import { campaignStorySummary } from '@sailent/validation';
+import { DetailFact, DetailFacts, DetailPhoto } from '@/components/sections/detail-header';
 
 export async function generateMetadata({
   params,
@@ -43,7 +44,7 @@ export async function generateMetadata({
   if (!story) return buildMetadata({ title: 'Story not found', path: '/stories', noIndex: true });
   return buildMetadata({
     title: story.title,
-    description: story.summary,
+    description: storyDescriptionLine(story),
     path: `/stories/${story.slug}`,
     type: 'article',
     publishedAt: story.publishedAt,
@@ -110,21 +111,20 @@ function getChapterConfig(category?: string | null): {
   ];
 }
 
-/** Estimate reading minutes: matches the design's reading time. */
-function readingMinutes(story: Story): number {
-  const words = [
-    story.summary,
-    story.challenge,
-    story.intervention,
-    story.journey,
-    story.outcome,
-    story.impact,
-  ]
-    .join(' ')
-    .split(/\s+/)
-    .filter(Boolean).length;
-  if (words === 0) return 0;
-  return Math.max(5, Math.round(words / 50));
+/**
+ * The one line that describes a story to search engines and link previews: the
+ * first lines of the story itself, as a campaign's are of its story — a story
+ * has no summary any more (owner, 2026-12-06: "do this for stories now", after events lost theirs) — or, without any, a plain line.
+ */
+function storyDescriptionLine(story: Story): string {
+  return (
+    campaignStorySummary(
+      // The sections the page shows; "What it means" is not one since 2026-12-07.
+      [story.challenge, story.intervention, story.journey, story.outcome]
+        .filter(Boolean)
+        .join('\n\n'),
+    ) ?? `Read “${story.title}”, a story from Sailent Foundation.`
+  );
 }
 
 export default async function StoryDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -134,18 +134,22 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
   const relatedCampaign = story.campaignSlug ? await getCampaign(story.campaignSlug) : null;
   const moreStories = (await getStories()).filter((item) => item.slug !== story.slug).slice(0, 3);
 
-  const eyebrow = story.category ?? story.programName;
-  const chapters = getChapterConfig(eyebrow).filter(
+  // The chapter icons still follow the story's area (no longer shown as a tag).
+  const chapters = getChapterConfig(story.category ?? story.programName).filter(
     (chapter) => story[chapter.key]?.trim().length > 0,
   );
-  const minutes = readingMinutes(story);
+  // "Ranchi, Jharkhand" as the campaign header sets a place: the place, the state under it.
+  const [place, ...region] = (story.location ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
 
   const schema = blogPostingSchema({
     type: 'Article',
     pathPrefix: '/stories',
     title: story.title,
     slug: story.slug,
-    description: story.summary || null,
+    description: storyDescriptionLine(story),
     imageUrl: story.cover.url ?? null,
     authorName: null,
     publishedAt: story.publishedAt,
@@ -159,114 +163,84 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
       ) : null}
 
       <article>
-        {/* Soft background shape behind header */}
-        <div className="relative overflow-x-clip">
-          <span
-            aria-hidden="true"
-            className="bg-muted/40 pointer-events-none absolute -right-24 top-10 size-80 rounded-full blur-3xl lg:-right-16 lg:top-12 lg:size-[26rem]"
+        {/*
+          THE PHOTOGRAPH FIRST, THE TITLE CENTRED UNDER IT (owner, 2026-12-08:
+          "same header pacement i want in stories detail page", after the
+          programme page's of 2026-12-07; chose "Under photo, no card"). The
+          photograph across the page (inside the margins on a phone too, wider
+          from 1024px as the page has no side column), starting where the
+          title did; then the title, centred, in the programme name's look —
+          the section title (`SectionTitle`: Poppins 600, title ink, the
+          marigold stroke under the last word) at `text-h2`, 24px on a phone to
+          30px — still the page's h1; then the place and the "Published"
+          date, centred under it at every width — no reading time (owner,
+          2026-12-08: "remove this 5 min read Reading time"); then a hairline
+          across the page, and the story under it.
+          THE STORY PAGE IS THE SECOND EXCEPTION to `AGENTS.md` §11 item 63
+          (every detail page opening with its title above the photograph,
+          owner, 2026-12-06), after the programme page: the campaign, event and
+          blog pages keep theirs. No category tag above the title (2026-12-06).
+        */}
+        <PageShell className="@container pt-6 lg:pt-8">
+          {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
+          <BreadcrumbData
+            entries={[
+              { name: 'Home', path: '/' },
+              { name: 'Stories', path: '/stories' },
+              { name: story.title, path: `/stories/${story.slug}` },
+            ]}
           />
 
-          <PageShell className="relative pt-6">
-            {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
-            <BreadcrumbData
-              entries={[
-                { name: 'Home', path: '/' },
-                { name: 'Stories', path: '/stories' },
-                { name: story.title, path: `/stories/${story.slug}` },
-              ]}
+          <header>
+            <DetailPhoto
+              media={story.cover}
+              wide
+              focus="center 25%"
+              sizes="(max-width: 1440px) 100vw, 1360px"
+              // Nothing above it: the page's own top padding is the gap.
+              className="mt-0"
             />
-
-            <header className="mt-6 lg:mt-7">
-              {eyebrow ? (
-                story.programSlug ? (
-                  <Link
-                    href={`/programs/${story.programSlug}`}
-                    className="text-overline tracking-(--text-overline--letter-spacing) text-primary border-border bg-muted hover:border-primary/40 inline-flex items-center rounded-md border px-2.5 py-1 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                  >
-                    {eyebrow}
-                  </Link>
-                ) : (
-                  <span className="text-overline tracking-(--text-overline--letter-spacing) text-primary border-border bg-muted inline-flex items-center rounded-md border px-2.5 py-1 uppercase">
-                    {eyebrow}
-                  </span>
-                )
-              ) : null}
-
-              <h1
-                className={cn(
-                  'font-display font-semibold',
-                  'text-foreground text-display mt-3.5 max-w-[42rem]',
-                )}
-              >
-                {story.title}
-              </h1>
-
-              {story.summary ? (
-                <p className="dark:text-muted-foreground text-muted-foreground mt-3.5 max-w-[38rem] text-lg leading-relaxed sm:text-xl">
-                  {story.summary}
-                </p>
-              ) : null}
-
-              <p className="dark:text-muted-foreground text-muted-foreground mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
-                {story.location ? (
-                  <>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin
-                        className="text-muted-foreground size-4 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                      {story.location}
-                    </span>
-                    <span aria-hidden="true" className="dark:text-border text-muted-foreground">
-                      ·
-                    </span>
-                  </>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays
-                    className="text-muted-foreground size-4 shrink-0"
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                  <time dateTime={story.publishedAt}>{storyDateLong(story.publishedAt)}</time>
-                </span>
-                {minutes > 0 ? (
-                  <>
-                    <span aria-hidden="true" className="dark:text-border text-muted-foreground">
-                      ·
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock
-                        className="text-muted-foreground size-4 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                      {minutes} min read
-                    </span>
-                  </>
-                ) : null}
-              </p>
-            </header>
-
-            {/* Hero photograph */}
-            <div className="relative mt-7 lg:mt-8">
-              <div className="relative aspect-[16/8] w-full overflow-hidden rounded-2xl sm:aspect-[2.15/1] lg:aspect-[2.2/1]">
-                <MediaFrame
-                  media={story.cover}
-                  priority
-                  rounded={false}
-                  focus="center 25%"
-                  className="absolute inset-0 aspect-auto size-full object-cover"
-                  sizes="(max-width: 1440px) 100vw, 1360px"
+            <SectionTitle
+              as="h1"
+              className="text-h2 wrap-break-word mx-auto mt-8 max-w-[48rem] text-center lg:mt-10"
+            >
+              {story.title}
+            </SectionTitle>
+            <DetailFacts
+              data-story-facts=""
+              // Centred under the title at every width, on a phone too (not the
+              // campaign page's corners), 20px apart there (32px from 640px), so
+              // "Bastar, Chhattisgarh" and its date share one row at 320px. The
+              // last fact drops the padding before a rule that is not there.
+              className="gap-x-5 max-md:justify-center md:justify-center xl:[&>li:last-child]:pr-0"
+            >
+              {place ? (
+                <DetailFact
+                  icon={MapPin}
+                  value={region.length > 0 ? `${place},` : place}
+                  label={region.length > 0 ? region.join(', ') : 'Location'}
                 />
-              </div>
-            </div>
-          </PageShell>
-        </div>
+              ) : null}
+              <DetailFact
+                icon={CalendarDays}
+                value={<time dateTime={story.publishedAt}>{storyDateLong(story.publishedAt)}</time>}
+                label="Published"
+              />
+              {/* No reading time (owner, 2026-12-08: "remove this 5 min read
+                  Reading time"). */}
+            </DetailFacts>
+          </header>
+
+          <div
+            aria-hidden="true"
+            data-story-rule=""
+            className="border-border mt-8 border-t lg:mt-10"
+          />
+        </PageShell>
 
         {/* Two-column layout: Timeline chapters + Sidebar */}
-        <PageShell className="pb-16 pt-12 lg:pb-20 lg:pt-14">
+        {/* The story, under the hairline. */}
+        <PageShell className="pb-16 pt-10 lg:pb-20 lg:pt-12">
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:gap-x-16">
             <div className="min-w-0">
               {chapters.length > 0 ? (
@@ -296,6 +270,10 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                           <Icon className="size-6 sm:size-7" strokeWidth={1.8} />
                         </span>
                         <div className="min-w-0 pt-1 sm:pt-2">
+                          {/* Semibold, as the programme page's "The challenge" and
+                              "Our approach" (owner, 2026-12-08: "should be little
+                              bolder these text like pregramm detal page headers
+                              text"); the size is unchanged, 20px, 24px from 640px. */}
                           <h2 className="font-display text-foreground text-xl font-semibold leading-tight sm:text-2xl">
                             {chapter.heading}
                           </h2>
@@ -329,7 +307,7 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                 >
                   <h2
                     id="support-program"
-                    className="font-display dark:text-foreground text-foreground text-2xl font-semibold"
+                    className="font-display dark:text-foreground text-foreground text-2xl font-normal"
                   >
                     Support this program
                   </h2>
@@ -352,28 +330,11 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
                 </section>
               )}
 
-              {/* What it means: Highlighted organisation quote card */}
-              {story.impact.trim() ? (
-                <figure className="card-standard relative overflow-hidden rounded-2xl p-6 sm:p-7">
-                  <div className="flex items-start gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="text-info shrink-0 select-none font-serif text-3xl font-semibold leading-none sm:text-4xl"
-                    >
-                      “
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <blockquote className="dark:text-foreground text-foreground text-body font-medium italic leading-relaxed">
-                        “{story.impact}”
-                      </blockquote>
-                      <figcaption className="dark:text-muted-foreground text-muted-foreground mt-3 text-xs font-medium">
-                        — {siteConfig.name}
-                      </figcaption>
-                    </div>
-                  </div>
-                  <BlueLeaves className="pointer-events-none absolute -bottom-2 -right-2 h-20 w-auto opacity-75" />
-                </figure>
-              ) : null}
+              {/*
+                No "What it means" quote card (owner, 2026-12-07, with a
+                screenshot of it: "remove this"; chose to remove the admin
+                box too). The story's `impact` stays in the database, unused.
+              */}
             </aside>
           </div>
         </PageShell>
@@ -383,27 +344,20 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
       {moreStories.length > 0 ? (
         <section aria-labelledby="more-stories" className="bg-muted py-14 lg:py-16">
           <PageShell>
-            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-              <div>
-                <h2
-                  id="more-stories"
-                  className="font-display dark:text-foreground text-foreground text-2xl font-semibold tracking-tight sm:text-3xl"
-                >
-                  More stories
-                </h2>
-                <p className="dark:text-muted-foreground text-muted-foreground mt-1 text-sm sm:text-base">
-                  Discover more stories of change, resilience and hope from the communities we work
-                  with.
-                </p>
-              </div>
-              <Link
-                href="/stories"
-                className="text-primary mt-2 inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mt-3"
-              >
-                View all stories
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </div>
+            {/*
+              The site's section heading (owner, 2026-12-08: "for this header
+              More stories in stories detail page use that header design"):
+              the section title — Poppins 600, the title ink, the marigold
+              stroke under the last word (`SectionHeading`, `AGENTS.md` §11
+              item 60) — its line under it at the section-lead size, and "View
+              all stories" at the right, as "Campaigns supporting this program".
+            */}
+            <SectionHeading
+              id="more-stories"
+              title="More stories"
+              lead="Discover more stories of change, resilience and hope from the communities we work with."
+              viewAll={{ href: '/stories', label: 'View all stories' }}
+            />
 
             <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
               {moreStories.map((item) => (
@@ -452,7 +406,7 @@ function RelatedCampaign({ campaign }: { campaign: Campaign }) {
       </p>
       <h2
         id="related-campaign"
-        className="font-display dark:text-foreground text-foreground mt-2 text-xl font-semibold leading-snug tracking-tight"
+        className="font-display dark:text-foreground text-foreground mt-2 text-xl font-medium leading-snug tracking-tight"
       >
         <Link
           href={href}

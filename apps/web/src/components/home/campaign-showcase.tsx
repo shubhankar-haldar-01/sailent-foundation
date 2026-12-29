@@ -10,9 +10,13 @@ import { ViewMoreLink } from '@/components/campaigns/view-more-link';
 import { categorySlug } from '@/lib/categories';
 import type { DonorViewer } from '@/lib/donor/viewer';
 import type { Campaign } from '@/lib/mock/types';
+import { SectionTitle } from '@/components/sections/section-title';
+import { MOBILE_PAGE_SIZE } from '@/components/campaigns/listing-query';
 
 /** Two rows of four at desktop, as the campaigns page opens with. */
 const VISIBLE_CARDS = 8;
+/** Six on a phone, as the campaigns page (owner, 2026-12-06). */
+const MOBILE_VISIBLE_CARDS = MOBILE_PAGE_SIZE;
 
 /**
  * The campaigns page's own grid, on the homepage, just before "Who we are".
@@ -91,12 +95,9 @@ export function CampaignShowcase({
               </p>
             </div>
 
-            <h2
-              id="campaign-showcase-title"
-              className="font-display text-section mt-1 font-semibold"
-            >
+            <SectionTitle id="campaign-showcase-title" className="mt-1">
               Discover causes that inspire you
-            </h2>
+            </SectionTitle>
           </div>
 
           <CauseFilters
@@ -107,9 +108,13 @@ export function CampaignShowcase({
 
           {/* Always in the DOM, so a tile press is announced rather than silent. */}
           <p aria-live="polite" className="sr-only">
-            {activeCategory
-              ? `Showing ${matching.length} ${activeCategory} ${matching.length === 1 ? 'campaign' : 'campaigns'}.`
-              : `Showing ${visible.length} of ${matching.length} campaigns.`}
+            {/* Six on a phone (the cards after the sixth are hidden there), eight from 768px. */}
+            <span className="md:hidden">
+              {`Showing ${Math.min(visible.length, MOBILE_VISIBLE_CARDS)} of ${matching.length}${activeCategory ? ` ${activeCategory}` : ''} campaigns.`}
+            </span>
+            <span className="max-md:hidden">
+              {`Showing ${visible.length} of ${matching.length}${activeCategory ? ` ${activeCategory}` : ''} campaigns.`}
+            </span>
           </p>
 
           {/*
@@ -124,7 +129,7 @@ export function CampaignShowcase({
             {visible.map((campaign, index) => (
               <li
                 key={campaign.slug}
-                className={cn('rise-in flex', index >= 6 && 'hidden md:flex')}
+                className={cn('rise-in flex', index >= MOBILE_VISIBLE_CARDS && 'hidden md:flex')}
                 style={{ '--rise-delay': `${index * 70}ms` } as React.CSSProperties}
               >
                 <CampaignCard

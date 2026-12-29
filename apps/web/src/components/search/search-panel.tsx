@@ -111,7 +111,7 @@ export function SearchPanel({
                     className="focus-visible:outline-ring group block py-5 focus-visible:outline-2 focus-visible:-outline-offset-2"
                   >
                     <Badge variant="neutral">{TYPE_LABELS[result.type]}</Badge>
-                    <h2 className="text-h4 group-hover:text-primary mt-2 font-semibold">
+                    <h2 className="text-h4 group-hover:text-primary mt-2 font-medium">
                       {result.title}
                     </h2>
                     {result.excerpt ? (

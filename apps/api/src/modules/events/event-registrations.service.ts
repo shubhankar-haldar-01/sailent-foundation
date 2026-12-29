@@ -1312,135 +1312,11 @@ export class EventRegistrationsService implements OnModuleInit, CapturedOrderHan
     return paginate(items, query.page, query.limit, count?.value ?? 0);
   }
 
-  /**
-   * Cancel the signed-in donor's own registration.
-   *
-   * The freed seat is returned under the same lock registration takes, so a
-   * cancellation and a registration racing for the last place cannot both
-   * succeed against a stale count.
-   */
-  async cancelMine(
-    eventId: string,
-    donorId: string,
-    reason: string | undefined,
-    context: AuditContext,
-  ) {
-    const outcome = await this.database.db.transaction(async (tx) => {
-      const [event] = await tx
-        .select({
-          id: events.id,
-          title: events.title,
-          capacity: events.capacity,
-          lifecycle: events.registrationStatus,
-          deletedAt: events.deletedAt,
-        })
-        .from(events)
-        .where(eq(events.id, eventId))
-        .for('update')
-        .limit(1);
-
-      if (!event || event.deletedAt) throw new NotFoundException('Event');
-
-      /*
-        THE BOOKING IS LOCKED TOO (2026-11-27), not only the event.
-
-        The gate's `checkInPass` locks the booking row, not the event. Without
-        this lock a cancel read "registered", the gate admitted the person and
-        committed, and the cancel's update then overwrote "attended" with
-        "cancelled" and freed a seat somebody was standing in. Locked here, the
-        cancel waits for the gate, re-reads "attended", and is refused below.
-        The order is the one `register` uses — event, then booking.
-      */
-      const [registration] = await tx
-        .select({
-          id: eventRegistrations.id,
-          status: eventRegistrations.status,
-          attendeeCount: eventRegistrations.attendeeCount,
-        })
-        .from(eventRegistrations)
-        .where(
-          and(
-            eq(eventRegistrations.eventId, eventId),
-            // OWNERSHIP IN THE QUERY. There is no id in the request that could
-            // address somebody else's row.
-            eq(eventRegistrations.donorId, donorId),
-          ),
-        )
-        .for('update')
-        .limit(1);
-
-      if (!registration) throw new NotFoundException('Registration');
-
-      if (registration.status === 'cancelled') {
-        throw new ConflictException('That registration is already cancelled.');
-      }
-
-      /**
-       * Attendance, once recorded, is a fact about what happened.
-       *
-       * Letting someone cancel over it would replace "this person came" with
-       * "this person withdrew", and those are different claims — one of which
-       * the attendance register says is false.
-       */
-      if (registration.status === 'attended' || registration.status === 'no_show') {
-        throw new ConflictException(
-          'Attendance has already been recorded for this event, so the registration can no longer be cancelled.',
-        );
-      }
-
-      await tx
-        .update(eventRegistrations)
-        .set({
-          status: 'cancelled',
-          cancellationReason: reason?.trim() || null,
-          updatedAt: new Date(),
-        })
-        .where(eq(eventRegistrations.id, registration.id));
-
-      const [held] = await tx
-        .select({
-          seats: sql<number>`coalesce(sum(${eventRegistrations.attendeeCount}), 0)::int`,
-        })
-        .from(eventRegistrations)
-        .where(
-          and(
-            eq(eventRegistrations.eventId, eventId),
-            inArray(eventRegistrations.status, SEAT_HOLDING_STATUSES),
-          ),
-        );
-
-      const seatsAfter = held?.seats ?? 0;
-      const wasFull = event.lifecycle === 'full';
-      const hasRoom = event.capacity === null || seatsAfter < event.capacity;
-
-      await tx
-        .update(events)
-        .set({
-          registeredCount: seatsAfter,
-          // ONLY `full` reopens. An event an operator set to `closed`, or that
-          // is `cancelled` or `completed`, stays where they put it — a freed
-          // seat is not a reason to overrule a human decision.
-          ...(wasFull && hasRoom ? { registrationStatus: 'open' as const } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(events.id, eventId));
-
-      return { registrationId: registration.id, seatsAfter };
-    });
-
-    await this.audit.record({
-      actorType: 'donor',
-      action: 'event.registration.cancel',
-      entityType: 'event_registration',
-      entityId: outcome.registrationId,
-      userId: donorId,
-      newValues: { eventId, seatsAfter: outcome.seatsAfter },
-      reason,
-      ...context,
-    });
-
-    return { cancelled: true, eventId, registrationId: outcome.registrationId };
-  }
+  /*
+    NO CANCELLING ONE'S OWN REGISTRATION (owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website"). A registration is ended
+    only by staff — cancelling the event — never by the person from the
+    website; the route, this method and its form are gone.
+  */
 
   // -------------------------------------------------------------------------
   // Staff: attendee list and attendance
@@ -1987,8 +1863,7 @@ export class EventRegistrationsService implements OnModuleInit, CapturedOrderHan
    * second reads the first one's stamp and answers "already admitted".
    *
    * A group booking must name the pass: admitting pass 1 says nothing about
-   * pass 2. The booking becomes `attended` at its first arrival, which is what
-   * stops it being cancelled afterwards (`cancelMine`).
+   * pass 2. The booking becomes `attended` at its first arrival.
    */
   async checkInPass(
     eventId: string,

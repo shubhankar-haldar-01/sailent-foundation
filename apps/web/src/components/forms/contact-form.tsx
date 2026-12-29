@@ -113,7 +113,7 @@ export function ContactForm() {
         <div ref={resultRef} role="status" className="rise-in flex items-start gap-3">
           <Check className="text-success mt-1 size-5 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="text-h4 font-semibold">Message sent</h2>
+            <h2 className="text-h4 font-medium">Message sent</h2>
             <p className="text-body-sm mt-1.5 max-w-prose">
               Thank you — we aim to reply within three working days, to the email address you gave.
             </p>
@@ -126,7 +126,7 @@ export function ContactForm() {
   return (
     <Card variant="elevated" className="@container flex flex-col p-5 sm:p-6">
       <HeroEyebrow label="Send a message" icon={MessageSquare} />
-      <h2 className="text-h3 text-foreground mt-3 text-balance font-semibold">
+      <h2 className="text-h3 text-foreground mt-3 text-balance font-normal">
         Tell us how we can help
       </h2>
       <p className="text-body-sm text-muted-foreground mt-1.5">

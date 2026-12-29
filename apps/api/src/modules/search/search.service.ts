@@ -105,29 +105,30 @@ export class SearchService {
         )
         .limit(PER_TYPE),
       db
-        .select({
-          title: successStories.title,
-          slug: successStories.slug,
-          summary: successStories.excerpt,
-        })
+        // No summary for a story or an event (owner, 2026-12-06): neither is
+        // shown on the website any more, so search neither shows one nor
+        // matches on one — a result found by words nobody can see looks wrong.
+        // A story is found by its title and place, an event by its title,
+        // venue and city.
+        .select({ title: successStories.title, slug: successStories.slug })
         .from(successStories)
         .where(
           and(
             eq(successStories.status, 'published'),
             isNull(successStories.deletedAt),
-            match(successStories.title, successStories.excerpt),
+            match(successStories.title, successStories.location),
           ),
         )
         .orderBy(desc(successStories.publishedAt))
         .limit(PER_TYPE),
       db
-        .select({ title: events.title, slug: events.slug, summary: events.summary })
+        .select({ title: events.title, slug: events.slug })
         .from(events)
         .where(
           and(
             eq(events.status, 'published'),
             isNull(events.deletedAt),
-            match(events.title, events.summary),
+            match(events.title, events.venueName, events.city),
           ),
         )
         .orderBy(desc(events.startDate))
@@ -162,13 +163,13 @@ export class SearchService {
       ...storyRows.map((row) => ({
         type: 'story' as const,
         title: row.title,
-        excerpt: excerpt(row.summary),
+        excerpt: null,
         href: `/stories/${row.slug}`,
       })),
       ...eventRows.map((row) => ({
         type: 'event' as const,
         title: row.title,
-        excerpt: excerpt(row.summary),
+        excerpt: null,
         href: `/events/${row.slug}`,
       })),
       ...blogRows.map((row) => ({

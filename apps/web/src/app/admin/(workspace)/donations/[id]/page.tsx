@@ -128,7 +128,7 @@ export default async function AdminDonationPage({ params }: { params: Promise<{ 
             <CardHeader className="border-border border-b pb-4">
               <div className="flex items-center gap-2">
                 <HeartHandshake className="text-primary size-5" aria-hidden="true" />
-                <CardTitle id="what-was-funded" className="text-base font-semibold">
+                <CardTitle id="what-was-funded" className="text-base font-medium">
                   What was funded
                 </CardTitle>
               </div>
@@ -201,7 +201,7 @@ export default async function AdminDonationPage({ params }: { params: Promise<{ 
             <CardHeader className="border-border border-b pb-4">
               <div className="flex items-center gap-2">
                 <User className="text-primary size-5" aria-hidden="true" />
-                <CardTitle className="text-base font-semibold">Donor details</CardTitle>
+                <CardTitle className="text-base font-medium">Donor details</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-0">
@@ -234,7 +234,7 @@ export default async function AdminDonationPage({ params }: { params: Promise<{ 
               <CardHeader className="border-border border-b pb-4">
                 <div className="flex items-center gap-2">
                   <CreditCard className="text-primary size-5" aria-hidden="true" />
-                  <CardTitle className="text-base font-semibold">
+                  <CardTitle className="text-base font-medium">
                     Payment gateway transaction
                   </CardTitle>
                 </div>
@@ -278,7 +278,7 @@ export default async function AdminDonationPage({ params }: { params: Promise<{ 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <FileCheck2 className="text-primary size-5" aria-hidden="true" />
-                  <CardTitle className="text-base font-semibold">Payment receipt</CardTitle>
+                  <CardTitle className="text-base font-medium">Payment receipt</CardTitle>
                 </div>
                 {donation.receiptNumber ? (
                   <Badge variant="success" className="font-mono text-xs">

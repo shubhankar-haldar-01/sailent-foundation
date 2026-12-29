@@ -21,6 +21,8 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
+      // Font families from the `--font-*` namespace in tokens.css.
+      'font-family': [{ font: ['display', 'product', 'script'] }],
       // Font sizes from the `--text-*` namespace in tokens.css.
       'font-size': [
         {

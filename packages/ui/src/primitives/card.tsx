@@ -44,7 +44,7 @@ export function CardTitle({
   as: Comp = 'h3',
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement> & { as?: 'h2' | 'h3' | 'h4' }) {
-  return <Comp className={cn('text-h4 font-semibold leading-tight', className)} {...props} />;
+  return <Comp className={cn('text-h4 font-medium leading-tight', className)} {...props} />;
 }
 
 export function CardDescription({

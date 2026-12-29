@@ -151,6 +151,11 @@ describe('Database (integration)', () => {
           the payment for a staff refund — when the guest's browser does not.
         */
         'event_payment_orders',
+        /*
+          Migration 0046 (2026-12-05): the photos of each interior page's
+          banner, up to four per page, referencing the media library.
+        */
+        'page_banner_images',
       ];
 
       for (const table of expected) {

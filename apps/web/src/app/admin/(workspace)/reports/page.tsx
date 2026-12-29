@@ -142,7 +142,7 @@ export default async function AdminReportsPage({
         <section aria-labelledby="donations-report" className="space-y-4">
           <div className="flex items-center gap-2">
             <HeartHandshake className="text-primary h-5 w-5" />
-            <h2 id="donations-report" className="text-foreground text-lg font-bold">
+            <h2 id="donations-report" className="text-foreground text-lg font-medium">
               Donation summary
             </h2>
           </div>
@@ -163,7 +163,7 @@ export default async function AdminReportsPage({
 
           <Card className="overflow-hidden">
             <CardHeader className="border-border bg-muted/20 border-b px-5 py-3">
-              <CardTitle className="text-muted-foreground text-xs font-semibold uppercase tracking-wider">
+              <CardTitle className="text-muted-foreground text-xs font-medium uppercase tracking-wider">
                 Payment state breakdown
               </CardTitle>
             </CardHeader>
@@ -215,7 +215,7 @@ export default async function AdminReportsPage({
         <section aria-labelledby="campaigns-report" className="space-y-4">
           <div className="flex items-center gap-2">
             <Flag className="text-primary h-5 w-5" />
-            <h2 id="campaigns-report" className="text-foreground text-lg font-bold">
+            <h2 id="campaigns-report" className="text-foreground text-lg font-medium">
               Campaign performance
             </h2>
           </div>

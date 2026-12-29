@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ITEMS_ONLY_MESSAGE,
   PRODUCT_TRANSITIONS,
   canTransitionProduct,
   donationType,
@@ -112,23 +113,52 @@ describe('summariseDonation', () => {
 });
 
 describe('validateDonationComposition', () => {
-  const rules = { minimumAmount: 1_000, allowCustomAmount: true };
+  const rules = { minimumAmount: 1_000 };
 
   it('accepts an ordinary product donation', () => {
     expect(validateDonationComposition([line({ quantity: 2 })], 0, rules)).toEqual([]);
   });
 
-  it('accepts a hybrid donation', () => {
-    expect(validateDonationComposition([line()], 50_000, rules)).toEqual([]);
+  /*
+    ITEMS ONLY (owner, 2026-12-20: "in our campaign donation there will no
+    custom donation thing so you have remove these from everywhere"). An amount
+    of the donor's own choosing is refused on every campaign — on top of items
+    (what was a hybrid donation) or on its own — by name, so a request still
+    carrying one is never silently turned into a cheaper order.
+  */
+  it('refuses an amount on top of items, naming the field', () => {
+    expect(validateDonationComposition([line()], 50_000, rules)).toEqual([
+      { field: 'customAmount', code: 'not_allowed', message: ITEMS_ONLY_MESSAGE },
+    ]);
   });
 
-  it('refuses an empty donation', () => {
-    const issues = validateDonationComposition([], 0, rules);
-    expect(issues.map((issue) => issue.code)).toContain('empty');
+  it('refuses an amount on its own, which counts towards nothing', () => {
+    const codes = validateDonationComposition([], 50_000, rules).map((issue) => issue.code);
+    // Refused as an amount, AND empty: with no items there is nothing to give.
+    expect(codes).toEqual(['not_allowed', 'empty']);
   });
 
-  it('refuses a total below the campaign minimum', () => {
-    const issues = validateDonationComposition([], 500, {
+  it.each([
+    ['negative', -500],
+    ['fractional', 500.5],
+    ['not a number', Number.NaN],
+  ])('refuses a %s amount too', (_label, amount) => {
+    const issues = validateDonationComposition([line()], amount, rules);
+    expect(issues).toContainEqual(
+      expect.objectContaining({ field: 'customAmount', code: 'not_allowed' }),
+    );
+  });
+
+  it('refuses an empty donation, asking for an item', () => {
+    expect(validateDonationComposition([], 0, rules)).toContainEqual({
+      field: 'total',
+      code: 'empty',
+      message: 'Choose an item before continuing.',
+    });
+  });
+
+  it('refuses items totalling less than the campaign minimum', () => {
+    const issues = validateDonationComposition([line({ unitPrice: 500 })], 0, {
       ...rules,
       minimumAmount: 10_000,
     });
@@ -175,19 +205,6 @@ describe('validateDonationComposition', () => {
     expect(issues).toContainEqual(
       expect.objectContaining({ field: 'items.1.campaignProductId', code: 'duplicate' }),
     );
-  });
-
-  it('refuses a custom amount on a campaign that does not accept one', () => {
-    const issues = validateDonationComposition([line()], 50_000, {
-      ...rules,
-      allowCustomAmount: false,
-    });
-    expect(issues.map((issue) => issue.code)).toContain('not_allowed');
-  });
-
-  it('refuses a fractional custom amount', () => {
-    const issues = validateDonationComposition([], 500.5, rules);
-    expect(issues.map((issue) => issue.code)).toContain('invalid');
   });
 });
 

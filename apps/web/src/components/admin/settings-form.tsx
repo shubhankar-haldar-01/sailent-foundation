@@ -64,7 +64,7 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
       <FormStatus state={state} success="Settings saved" />
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Organisation</h2>
+        <h2 className="text-h3 font-normal">Organisation</h2>
         <Field
           label="Organisation name"
           name="organization_name"
@@ -82,7 +82,7 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Public contact details</h2>
+        <h2 className="text-h3 font-normal">Public contact details</h2>
         <p className="text-body-sm text-muted-foreground">
           Shown in the footer of every page and on the contact page. Leave a field blank to leave it
           off the site. Contact-form messages are emailed to the contact email.
@@ -150,7 +150,7 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Social media</h2>
+        <h2 className="text-h3 font-normal">Social media</h2>
         <p className="text-body-sm text-muted-foreground">
           Full https:// addresses. A blank field is left off the footer and the contact page.
         </p>
@@ -168,7 +168,7 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Statutory registration</h2>
+        <h2 className="text-h3 font-normal">Statutory registration</h2>
         {/*
           Not cosmetic. The 80G number is what a donor claims tax relief
           against, and a receipt carrying a wrong one is a problem for them
@@ -295,7 +295,7 @@ export function SettingsForm({ settings }: { settings: AdminSettings }) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Donations</h2>
+        <h2 className="text-h3 font-normal">Donations</h2>
         <Field
           label="Minimum donation (paise)"
           name="donation_minimum_paise"

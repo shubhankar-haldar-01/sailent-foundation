@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -22,7 +22,6 @@ import {
   RegisterForEventDto,
   RequestEventOtpDto,
   VerifyEventOtpDto,
-  cancelRegistrationSchema,
   createEventOrderSchema,
   eventIdParam,
   registerForEventSchema,
@@ -228,21 +227,6 @@ export class EventRegistrationsController {
     return this.registrations.myRegistration(params.id, actor.id);
   }
 
-  @Delete(':id/registration')
-  @RequireAudience('donor')
-  @ApiOperation({
-    summary: 'Cancel your registration',
-    description:
-      'Frees the seat under the same lock registration takes. Refused once attendance has been recorded — that is a record of what happened, not a booking.',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 409, description: 'Already cancelled, or attendance has been recorded' })
-  cancel(
-    @Param(new ZodValidationPipe(eventIdParam)) params: { id: string },
-    @Body(new ZodValidationPipe(cancelRegistrationSchema)) body: { reason?: string },
-    @CurrentActor() actor: AuthenticatedActor,
-    @Req() request: Request,
-  ) {
-    return this.registrations.cancelMine(params.id, actor.id, body?.reason, this.context(request));
-  }
+  // No `DELETE :id/registration`: a person cannot cancel their own
+  // registration (owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website").
 }

@@ -24,8 +24,8 @@ export const BRAND_COLOURS = {
   brandTintStrong: '#E0D2FF',
   /** The Donate orange (`--action`): Donate and the one conversion step only. */
   action: '#EB6A1F',
-  /** `--foreground`. */
-  text: '#181527',
+  /** `--foreground`: #303030 since 2026-12-06 (owner; was #181527). */
+  text: '#303030',
   /** `--muted-foreground`. */
   textMuted: '#525263',
   /** `--neutral-500`: captions and icons. */

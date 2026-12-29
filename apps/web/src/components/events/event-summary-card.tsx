@@ -16,10 +16,11 @@ import {
 } from 'lucide-react';
 import { Card, cn } from '@sailent/ui';
 
+import { FacebookGlyph, WhatsAppLogo } from '@/components/layout/social-icons';
 import { MediaFrame } from '@/components/media/media-frame';
 import type { SailentEvent } from '@/lib/mock/types';
 
-import type { CardAction } from './events-query';
+import { eventWhen, type CardAction } from './events-query';
 
 interface EventSummaryCardProps {
   event: SailentEvent;
@@ -35,6 +36,14 @@ interface EventSummaryCardProps {
   availability: CardAction['kind'];
   /** The event page's canonical address, so the share links render the same on server and client. */
   shareUrl: string;
+  /**
+   * The event page: its header already shows the photo, the title, the date,
+   * the time and the place (the campaign page's header, 2026-12-06), so the
+   * card leaves them out and keeps what is its own — the fee, the activities,
+   * whether one can register, help and sharing. The registration page, which
+   * has no such header, shows the whole card.
+   */
+  compact?: boolean;
 }
 
 export function EventSummaryCard({
@@ -46,30 +55,12 @@ export function EventSummaryCard({
   seatsLeft,
   availability,
   shareUrl,
+  compact = false,
 }: EventSummaryCardProps) {
   const [copied, setCopied] = React.useState(false);
 
-  const startDate = new Date(event.startsAt);
-  const dateFormatted = new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata',
-  }).format(startDate);
-  const dayName = new Intl.DateTimeFormat('en-IN', {
-    weekday: 'long',
-    timeZone: 'Asia/Kolkata',
-  }).format(startDate);
-
-  const timeFormatter = new Intl.DateTimeFormat('en-IN', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'Asia/Kolkata',
-  });
-  const startTime = timeFormatter.format(startDate);
-  const endTime = event.endsAt ? timeFormatter.format(new Date(event.endsAt)) : null;
-  const timeStr = endTime ? `${startTime} – ${endTime}` : startTime;
+  // One reading of when, shared with the page's header: a two-day event says so.
+  const when = eventWhen(event);
 
   const venue = event.venueName || event.address || 'Venue to be confirmed';
   const locationSub = event.city || 'India';
@@ -115,7 +106,7 @@ export function EventSummaryCard({
     },
     full: {
       label: 'Event full',
-      text: 'Every place has been taken. Places may open if someone cancels.',
+      text: 'Every place has been taken.',
       containerClass: 'border-warning/80 bg-warning-subtle/80',
       dotClass: 'bg-warning',
       labelClass: 'text-warning-foreground',
@@ -151,83 +142,89 @@ export function EventSummaryCard({
 
   return (
     <Card className="border-border/80 bg-surface overflow-hidden rounded-3xl border p-6 shadow-sm transition-shadow hover:shadow-md sm:p-7">
-      {/* Event Thumbnail with Category Badge in Bottom Right */}
-      <div className="border-border bg-background relative overflow-hidden rounded-2xl border">
-        <MediaFrame
-          media={event.cover}
-          aspect="video"
-          priority={false}
-          className="aspect-[16/10] w-full object-cover"
-        />
-        {categoryName ? (
-          <div className="absolute bottom-3 right-3">
-            <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-md">
-              <Users className="size-3.5 text-white" aria-hidden="true" />
-              {categoryName}
-            </span>
+      {compact ? null : (
+        <>
+          {/* Event Thumbnail with Category Badge in Bottom Right */}
+          <div className="border-border bg-background relative overflow-hidden rounded-2xl border">
+            <MediaFrame
+              media={event.cover}
+              aspect="video"
+              priority={false}
+              className="aspect-[16/10] w-full object-cover"
+            />
+            {categoryName ? (
+              <div className="absolute bottom-3 right-3">
+                <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-md">
+                  <Users className="size-3.5 text-white" aria-hidden="true" />
+                  {categoryName}
+                </span>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
 
-      {/* Title and Short Description */}
-      <div className="mt-5">
-        <h3 className="font-display text-foreground text-xl font-semibold leading-snug sm:text-2xl">
-          {event.title}
-        </h3>
-        {event.summary ? (
-          <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{event.summary}</p>
-        ) : null}
-      </div>
+          {/* The title; no summary under it (owner, 2026-12-06: "remove the summary section from the events and also from the public website"; chose "Events only"). */}
+          <div className="mt-5">
+            <h3 className="font-display text-foreground text-xl font-medium leading-snug sm:text-2xl">
+              {event.title}
+            </h3>
+          </div>
+        </>
+      )}
 
       {/* Details list with peach/orange rounded icon boxes */}
-      <div className="border-border mt-6 space-y-4 border-t pt-5 text-sm">
-        {/* Date */}
-        <div className="flex items-start gap-3.5">
-          <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
-            <Calendar className="size-4.5 stroke-[2]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
-              DATE
-            </p>
-            <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
-              {dateFormatted} <span className="text-muted-foreground font-normal">({dayName})</span>
-            </p>
-          </div>
-        </div>
+      <div className={cn('space-y-4 text-sm', !compact && 'border-border mt-6 border-t pt-5')}>
+        {compact ? null : (
+          <>
+            {/* Date */}
+            <div className="flex items-start gap-3.5">
+              <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
+                <Calendar className="size-4.5 stroke-[2]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
+                  DATE
+                </p>
+                <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
+                  {when.date}{' '}
+                  <span className="text-muted-foreground font-normal">({when.day})</span>
+                </p>
+              </div>
+            </div>
 
-        {/* Time */}
-        <div className="flex items-start gap-3.5">
-          <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
-            <Clock className="size-4.5 stroke-[2]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
-              TIME
-            </p>
-            <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
-              {timeStr}
-            </p>
-          </div>
-        </div>
+            {/* Time */}
+            <div className="flex items-start gap-3.5">
+              <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
+                <Clock className="size-4.5 stroke-[2]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
+                  TIME
+                </p>
+                <p className="text-foreground mt-0.5 text-sm font-semibold" data-numeric="">
+                  {when.time}
+                </p>
+              </div>
+            </div>
 
-        {/* Location */}
-        <div className="flex items-start gap-3.5">
-          <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
-            <MapPin className="size-4.5 stroke-[2]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
-              LOCATION
-            </p>
-            <p className="text-foreground mt-0.5 text-sm font-semibold">
-              {venue}{' '}
-              {locationSub ? (
-                <span className="text-muted-foreground font-normal">({locationSub})</span>
-              ) : null}
-            </p>
-          </div>
-        </div>
+            {/* Location */}
+            <div className="flex items-start gap-3.5">
+              <div className="border-primary/70 bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-xl border">
+                <MapPin className="size-4.5 stroke-[2]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-overline tracking-(--text-overline--letter-spacing) text-muted-foreground uppercase">
+                  LOCATION
+                </p>
+                <p className="text-foreground mt-0.5 text-sm font-semibold">
+                  {venue}{' '}
+                  {locationSub ? (
+                    <span className="text-muted-foreground font-normal">({locationSub})</span>
+                  ) : null}
+                </p>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Fee / Pricing */}
         <div className="flex items-start gap-3.5">
@@ -293,42 +290,61 @@ export function EventSummaryCard({
         ) : null}
       </div>
 
-      {/* Registration Status section */}
-      <div
-        className={cn(
-          'sm:p-4.5 mt-6 rounded-2xl border p-4 transition-colors',
-          status.containerClass,
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <span
-            className={cn('size-2.5 shrink-0 rounded-full', status.dotClass)}
-            aria-hidden="true"
-          />
-          <span className={cn('text-sm font-semibold', status.labelClass)}>{status.label}</span>
+      {/*
+        Registration Status section. On the event page (`compact`) only while
+        registration is open — "N places left" beside the form; closed, full or
+        past, the registration column already says so in its own card, and the
+        page said it twice (2026-12-06).
+      */}
+      {compact && availability !== 'register' ? null : (
+        <div
+          className={cn(
+            'sm:p-4.5 mt-6 rounded-2xl border p-4 transition-colors',
+            status.containerClass,
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={cn('size-2.5 shrink-0 rounded-full', status.dotClass)}
+              aria-hidden="true"
+            />
+            <span className={cn('text-sm font-semibold', status.labelClass)}>{status.label}</span>
+          </div>
+          <p className={cn('mt-1 text-xs sm:text-sm', status.textClass)}>{status.text}</p>
         </div>
-        <p className={cn('mt-1 text-xs sm:text-sm', status.textClass)}>{status.text}</p>
-      </div>
+      )}
 
-      {/* Need help? & Share section */}
+      {/*
+        Need help? & Share section. From `sm` two columns. ON A PHONE, IN THE
+        SAME ROW (owner, 2026-12-07, with a screenshot of the two stacked:
+        "in mobile view this should be in same row"): the two headings side by
+        side, the email under them across the card, then the phone number with
+        the share buttons at the right. The email (about 185px) and the three
+        buttons (112px) do not fit one row of a 360–390px phone, so the buttons
+        pair with the short phone number instead and the email is never cut
+        off. The wrappers are `contents` on a phone, so the reading and focus
+        order stay: help, email, phone, share heading, the buttons.
+      */}
       <div
         className={cn(
           'border-border mt-6 grid gap-4 border-t pt-5',
-          hasHelp ? 'grid-cols-1 sm:grid-cols-[1.1fr_0.9fr]' : 'grid-cols-1',
+          hasHelp
+            ? 'grid-cols-1 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-4 max-sm:gap-y-1.5 sm:grid-cols-[1.1fr_0.9fr]'
+            : 'grid-cols-1',
         )}
       >
         {/* Need Help */}
         {hasHelp ? (
-          <div className="space-y-1.5">
-            <div className="text-overline tracking-(--text-overline--letter-spacing) text-foreground flex items-center gap-1.5 uppercase">
+          <div className="space-y-1.5 max-sm:contents max-sm:space-y-0">
+            <div className="text-overline tracking-(--text-overline--letter-spacing) text-foreground flex items-center gap-1.5 uppercase max-sm:col-start-1 max-sm:row-start-1">
               <Headphones className="text-muted-foreground size-3.5" aria-hidden="true" />
               <span>Need help?</span>
             </div>
-            <div className="text-muted-foreground text-caption mt-1.5 space-y-1.5">
+            <div className="text-muted-foreground text-caption mt-1.5 space-y-1.5 max-sm:contents max-sm:space-y-0">
               {supportEmail ? (
                 <a
                   href={`mailto:${supportEmail}`}
-                  className="hover:text-primary flex items-center gap-1.5 transition-colors"
+                  className="hover:text-primary flex items-center gap-1.5 transition-colors max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-2 max-sm:mt-1"
                 >
                   <Mail className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{supportEmail}</span>
@@ -337,7 +353,7 @@ export function EventSummaryCard({
               {supportPhone && supportPhoneHref ? (
                 <a
                   href={supportPhoneHref}
-                  className="hover:text-primary flex items-center gap-1.5 transition-colors"
+                  className="hover:text-primary flex items-center gap-1.5 transition-colors max-sm:col-start-1 max-sm:row-start-3"
                 >
                   <Phone className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
                   <span>{supportPhone}</span>
@@ -348,35 +364,49 @@ export function EventSummaryCard({
         ) : null}
 
         {/* Share this event */}
-        <div className={cn(hasHelp && 'sm:border-border sm:border-l sm:pl-4')}>
-          <h4 className="text-overline tracking-(--text-overline--letter-spacing) text-foreground uppercase">
+        <div className={cn(hasHelp && 'sm:border-border max-sm:contents sm:border-l sm:pl-4')}>
+          <h4
+            className={cn(
+              'text-overline tracking-(--text-overline--letter-spacing) text-foreground uppercase',
+              hasHelp && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:text-right',
+            )}
+          >
             Share this event
           </h4>
-          <div className="mt-2 flex items-center gap-2">
-            {/* Facebook */}
+          <div
+            className={cn(
+              'mt-2 flex items-center gap-2',
+              hasHelp && 'max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:justify-end',
+            )}
+          >
+            {/*
+              The networks' real marks, white on their own colours (owner,
+              2026-12-07, with a screenshot of the two: "fix these icons from
+              event detail page its not looking real one"). They were a
+              circled "f" inside the blue circle and WhatsApp's handset
+              without its speech bubble, both small; now the site's own
+              drawings of the logos (`social-icons.tsx`), as on the campaign
+              card and the blog's share bar. Facebook's blue is its current
+              #0866FF.
+            */}
             <a
               href={getShareUrl('facebook')}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Share on Facebook"
-              className="shadow-xs flex size-8 items-center justify-center rounded-full bg-[#1877F2] text-white transition-transform hover:scale-105 hover:bg-[#166FE5]"
+              className="shadow-xs flex size-8 items-center justify-center rounded-full bg-[#0866FF] text-white transition-transform hover:scale-105 hover:bg-[#0759DB]"
             >
-              <svg className="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
-              </svg>
+              <FacebookGlyph className="size-4" />
             </a>
 
-            {/* WhatsApp */}
             <a
               href={getShareUrl('whatsapp')}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Share on WhatsApp"
-              className="shadow-xs flex size-8 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-105 hover:bg-[#20ba5a]"
+              className="shadow-xs flex size-8 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-105 hover:bg-[#1EBE5B]"
             >
-              <svg className="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.772.84 2.791.84 3.18 0 5.767-2.586 5.768-5.766.001-3.18-2.585-5.826-5.768-5.826zm3.377 8.21c-.14.394-.712.75-1.021.799-.28.045-.646.064-1.844-.431-1.428-.59-2.355-2.029-2.426-2.124-.07-.095-.572-.76-.572-1.45 0-.69.362-1.03.49-1.171.129-.141.282-.176.376-.176.094 0 .188.002.27.006.088.005.206-.033.322.247.12.289.41 1.002.446 1.074.035.072.059.156.012.25-.047.094-.07.153-.141.236-.07.082-.149.184-.212.247-.07.07-.143.146-.061.287.082.141.365.602.784.975.54.481.996.63 1.137.7.141.07.223.059.306-.035.082-.094.353-.411.447-.552.094-.141.188-.118.317-.07.129.047.822.388.963.458.141.07.235.106.27.165.035.059.035.342-.106.736z" />
-              </svg>
+              <WhatsAppLogo className="size-[1.125rem]" />
             </a>
 
             {/* Copy link */}
@@ -394,7 +424,14 @@ export function EventSummaryCard({
             </button>
           </div>
           {copied ? (
-            <p className="text-success mt-1 text-xs font-semibold">Copied to clipboard!</p>
+            <p
+              className={cn(
+                'text-success mt-1 text-xs font-semibold',
+                hasHelp && 'max-sm:col-start-2 max-sm:row-start-4 max-sm:mt-0 max-sm:text-right',
+              )}
+            >
+              Copied to clipboard!
+            </p>
           ) : null}
         </div>
       </div>

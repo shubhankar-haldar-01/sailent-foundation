@@ -7,44 +7,22 @@ import { TeamDirectory } from '../team-directory';
 import { teamMembers } from '@/lib/mock/team';
 
 describe('Team Components', () => {
-  it('opens with the editorial hero: a visible h1, no banner (owner, 2026-11-22) and no breadcrumb trail (2026-11-29)', () => {
+  // The page's photo banner holds the h1 since 2026-12-05 (`team/page.tsx`,
+  // tested in `app/(public)/team/__tests__/page.test.tsx`); the directory is
+  // the people only.
+  it('is the people only: no heading of the page, and the grid "Meet our team" lands on', () => {
     render(<TeamDirectory initialMembers={teamMembers} />);
 
-    const heading = screen.getByRole('heading', {
-      level: 1,
-      name: 'The people behind every possibility.',
-    });
-    expect(heading.closest('.sr-only')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.queryByRole('navigation', { name: /Breadcrumb/i })).toBeNull();
-    // The banner photograph is gone; the only pictures are the team's own.
-    expect(
-      screen.queryByRole('img', { name: /Sailent Foundation coordinator with children/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('says what the page is in the brief’s words, and "Meet our team" leads to the grid', () => {
-    const staff = teamMembers.filter((m) => m.department !== 'Leadership');
-    render(<TeamDirectory initialMembers={teamMembers} />);
-
-    expect(screen.getByText('Our people')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Meet the people who share a vision of creating meaningful change/),
-    ).toBeInTheDocument();
-    const cta = screen.getByRole('link', { name: /Meet our team/ });
-    expect(cta).toHaveAttribute('href', '#team-members');
     expect(document.getElementById('team-members')).not.toBeNull();
-    // The head count, from the records: said once, as a number and its noun.
-    expect(
-      screen.getByText(
-        (_, el) => el?.tagName === 'SPAN' && el.textContent === `${staff.length} team members`,
-      ),
-    ).toBeInTheDocument();
   });
 
-  it('shows no portraits in the hero until genuine team photographs exist', () => {
-    render(<TeamDirectory initialMembers={teamMembers} />);
-    const hero = screen.getByRole('region', { name: 'The people behind every possibility.' });
-    expect(hero.querySelectorAll('img')).toHaveLength(0);
+  it('renders nothing when nobody but Leadership is on the team', () => {
+    const { container } = render(
+      <TeamDirectory initialMembers={teamMembers.filter((m) => m.department === 'Leadership')} />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('renders LeadershipCard with image, name, and designation only', () => {

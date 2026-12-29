@@ -13,6 +13,7 @@ import { SettingsModule } from './modules/settings/settings.module.js';
 import { StoriesModule } from './modules/stories/stories.module.js';
 import { BlogModule } from './modules/blog/blog.module.js';
 import { PagesModule } from './modules/pages/pages.module.js';
+import { PageBannersModule } from './modules/page-banners/page-banners.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
@@ -195,6 +196,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
     StoriesModule,
     BlogModule,
     PagesModule,
+    PageBannersModule,
     StorageModule,
     MediaModule,
     DocumentsModule,

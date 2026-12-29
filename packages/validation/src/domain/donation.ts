@@ -127,19 +127,38 @@ export interface DonationCompositionIssue {
 export interface DonationCompositionRules {
   /** Paise. The campaign's own floor. */
   minimumAmount: number;
-  /** Whether this campaign accepts an amount on top of, or instead of, products. */
-  allowCustomAmount: boolean;
   /** Per-line ceilings, by `campaignProductId`. */
   maxPerDonation?: Record<string, number>;
 }
 
+/** The refusal of any amount of the donor's own choosing (since 2026-12-20). */
+export const ITEMS_ONLY_MESSAGE = 'Donations are for this campaign’s items only.';
+
+/**
+ * ══════════════════════════════════════════════════════════════════════════
+ * A DONATION IS ITEMS ONLY (owner, 2026-12-20: "in our campaign donation there
+ * will no custom donation thing so you have remove these from everywhere").
+ *
+ * A donor gives a campaign's listed items and nothing else: no amount of their
+ * own choosing, on its own or on top of items, on ANY campaign — the
+ * campaign's `allow_custom_amount` setting is no longer read. `customAmount`
+ * is still a parameter because a request may still carry one (an old tab, a
+ * forged body): anything but 0 is refused here, by name, so it is never
+ * silently dropped into a cheaper order. The empty and minimum checks count the
+ * items alone.
+ *
+ * Donations made before this keep their custom and hybrid types and their
+ * custom lines (`summariseDonation`, `donationType` and the receipts still read
+ * them); only new ones are items only.
+ * ══════════════════════════════════════════════════════════════════════════
+ */
 export function validateDonationComposition(
   productLines: DonationProductLine[],
   customAmount: number,
   rules: DonationCompositionRules,
 ): DonationCompositionIssue[] {
   const issues: DonationCompositionIssue[] = [];
-  const summary = summariseDonation(productLines, customAmount);
+  const summary = summariseDonation(productLines);
 
   productLines.forEach((line, index) => {
     if (!Number.isInteger(line.quantity)) {
@@ -182,19 +201,13 @@ export function validateDonationComposition(
     seen.add(line.campaignProductId);
   });
 
-  if (customAmount > 0 && !rules.allowCustomAmount) {
+  // Any amount at all — positive, negative, fractional or not a number — is
+  // refused: there is no amount of the donor's choosing to validate.
+  if (customAmount !== 0) {
     issues.push({
       field: 'customAmount',
       code: 'not_allowed',
-      message: 'This campaign accepts gifts of listed items only.',
-    });
-  }
-
-  if (!Number.isInteger(customAmount) || customAmount < 0) {
-    issues.push({
-      field: 'customAmount',
-      code: 'invalid',
-      message: 'Enter a whole amount in rupees.',
+      message: ITEMS_ONLY_MESSAGE,
     });
   }
 
@@ -202,7 +215,7 @@ export function validateDonationComposition(
     issues.push({
       field: 'total',
       code: 'empty',
-      message: 'Choose an item or enter an amount before continuing.',
+      message: 'Choose an item before continuing.',
     });
   } else if (summary.total < rules.minimumAmount) {
     issues.push({

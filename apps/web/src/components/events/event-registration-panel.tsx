@@ -3,7 +3,6 @@ import { CalendarX2, Check, Link2, Lock } from 'lucide-react';
 import { Button, Card, formatDate } from '@sailent/ui';
 
 import { EventRegistrationForm } from './event-registration-form';
-import { CancelRegistrationButton } from './cancel-registration-button';
 import { currentDonor } from '@/lib/auth/donor-session';
 import { donorFetch } from '@/lib/donor/api';
 import type { SailentEvent } from '@/lib/mock/types';
@@ -65,7 +64,7 @@ export async function EventRegistrationPanel({ event }: { event: SailentEvent })
   if (lifecycle === 'cancelled') {
     return (
       <Card className="border-destructive/30 bg-destructive-subtle p-5">
-        <h2 className="text-h4 flex items-center gap-2 font-semibold">
+        <h2 className="text-h4 flex items-center gap-2 font-medium">
           <CalendarX2 className="size-4 shrink-0" aria-hidden="true" />
           This event has been cancelled
         </h2>
@@ -119,7 +118,7 @@ export async function EventRegistrationPanel({ event }: { event: SailentEvent })
   if (holdsPlace) {
     return (
       <Card className="border-success/30 bg-success-subtle p-5">
-        <h2 className="text-h4 flex items-center gap-2 font-semibold">
+        <h2 className="text-h4 flex items-center gap-2 font-medium">
           <Check className="text-success size-4 shrink-0" aria-hidden="true" />
           You are registered
         </h2>
@@ -147,14 +146,7 @@ export async function EventRegistrationPanel({ event }: { event: SailentEvent })
           </p>
         ) : null}
 
-        <div className="border-border mt-4 border-t pt-4">
-          {/* `event.id` is non-null here by construction: a registration was
-              only looked up because there was an id to look it up by. */}
-          <CancelRegistrationButton eventId={event.id!} slug={event.slug} />
-          <p className="text-caption text-muted-foreground mt-2">
-            If you cannot come, cancelling frees your place for somebody else.
-          </p>
-        </div>
+        {/* No "Cancel my registration" (owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website"). */}
       </Card>
     );
   }
@@ -170,7 +162,7 @@ export async function EventRegistrationPanel({ event }: { event: SailentEvent })
   if (isFull || lifecycle === 'closed' || deadlinePassed) {
     return (
       <Card className="p-5">
-        <h2 className="text-h4 font-semibold">
+        <h2 className="text-h4 font-medium">
           {isFull ? 'This event is full' : 'Registration is closed'}
         </h2>
         <p className="text-body-sm text-muted-foreground mt-2">
@@ -198,7 +190,7 @@ export async function EventRegistrationPanel({ event }: { event: SailentEvent })
   if (!donor) {
     return (
       <Card className="p-5">
-        <h2 className="text-h4 font-semibold">Register to attend</h2>
+        <h2 className="text-h4 font-medium">Register to attend</h2>
         <p className="text-body-sm text-muted-foreground mt-2">
           Sign in with your email address and we will send you a six-digit code. There is no
           password to create.

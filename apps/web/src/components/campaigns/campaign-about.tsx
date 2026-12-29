@@ -131,7 +131,7 @@ export function CampaignAbout({ campaign }: { campaign: Campaign }) {
       */}
       {documents.length > 0 ? (
         <section aria-labelledby="campaign-documents" className="mt-6">
-          <h3 id="campaign-documents" className="text-h4 font-semibold">
+          <h3 id="campaign-documents" className="text-h4 font-medium">
             Documents
           </h3>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -209,7 +209,7 @@ function AboutCard({
 }) {
   return (
     <article aria-labelledby={id} className={cn('card-standard rounded-2xl p-5 sm:p-6', className)}>
-      <h3 id={id} className="text-h4 font-semibold leading-tight">
+      <h3 id={id} className="text-h4 font-medium leading-tight">
         {title}
       </h3>
       <div className="mt-3">{children}</div>
@@ -320,7 +320,7 @@ function ChapterCard({ id, chapter }: { id: string; chapter: StoryChapter }) {
           Kept clear of the corner's sparkle by its side padding. */}
       <h3
         id={id}
-        className="text-h4 sm:text-h3 text-foreground mx-auto max-w-[40rem] text-balance px-5 text-center font-semibold sm:px-6"
+        className="text-h4 sm:text-h3 text-foreground mx-auto max-w-[40rem] text-balance px-5 text-center font-medium sm:px-6"
       >
         {renderInline(chapter.heading, `${id}-h`)}
       </h3>

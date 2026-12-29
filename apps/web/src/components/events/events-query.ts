@@ -1,4 +1,4 @@
-import { registrationAvailability } from '@sailent/validation';
+import { campaignStorySummary, registrationAvailability } from '@sailent/validation';
 
 import type { SailentEvent } from '@/lib/mock/types';
 
@@ -224,13 +224,88 @@ function normalise(text: string): string {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
+const WHEN_TZ = 'Asia/Kolkata';
+const whenDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: WHEN_TZ });
+const whenWeekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: WHEN_TZ });
+const whenShortWeekday = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  timeZone: WHEN_TZ,
+});
+const whenDate = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: WHEN_TZ,
+});
+const whenClock = new Intl.DateTimeFormat('en-IN', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+  timeZone: WHEN_TZ,
+});
+
+/**
+ * When an event happens, as the event page's facts say it: the date with the
+ * day under it, and the time with its length under it.
+ *
+ * AN EVENT OVER TWO OR MORE DAYS SAYS SO (2026-12-06, "kindly fix the event
+ * details page"): its date is the range ("29–30 Nov 2026", "Sun – Mon" under
+ * it) and its time is labelled "Start – end", where a one-day reading had
+ * shown "10:00 am – 8:00 pm" over "34 hours".
+ */
+export function eventWhen(event: Pick<SailentEvent, 'startsAt' | 'endsAt'>): {
+  date: string;
+  day: string;
+  time: string;
+  timeNote: string;
+} {
+  const start = new Date(event.startsAt);
+  const end = event.endsAt ? new Date(event.endsAt) : null;
+  const ends = end && end.getTime() > start.getTime() ? end : null;
+  const time = ends
+    ? `${whenClock.format(start)} – ${whenClock.format(ends)}`
+    : whenClock.format(start);
+
+  if (ends && whenDayKey.format(start) !== whenDayKey.format(ends)) {
+    return {
+      date: whenDate.formatRange(start, ends),
+      day: `${whenShortWeekday.format(start)} – ${whenShortWeekday.format(ends)}`,
+      time,
+      timeNote: 'Start – end',
+    };
+  }
+
+  let timeNote = 'Time';
+  if (ends) {
+    const hours = (ends.getTime() - start.getTime()) / 3_600_000;
+    const shown = hours % 1 === 0 ? hours.toFixed(0) : hours.toFixed(1);
+    timeNote = `${shown} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  return { date: whenDate.format(start), day: whenWeekday.format(start), time, timeNote };
+}
+
+/**
+ * The one line that describes an event to search engines and link previews:
+ * the first lines of its description, as a campaign's are of its story — an
+ * event no longer has a summary of its own (owner, 2026-12-06: "remove the
+ * summary section from the events and also from the public website") — or,
+ * when it has no description, a plain line from its title.
+ */
+export function eventDescriptionLine(event: Pick<SailentEvent, 'title' | 'description'>): string {
+  return (
+    campaignStorySummary(event.description.join('\n\n')) ??
+    `Join ${event.title}, an event by Sailent Foundation.`
+  );
+}
+
 /**
  * Whether an event answers a search: every word typed must appear somewhere
- * in its title, summary, place or programme — so "pune health" finds the
- * health camp in Pune and not every event in Pune.
+ * in its title, place or programme — so "pune health" finds the health camp in
+ * Pune and not every event in Pune. Not in the summary: no page shows it
+ * (owner, 2026-12-06), and a match on words nobody can see looks wrong.
  */
 export function matchesSearch(
-  event: Pick<SailentEvent, 'title' | 'summary' | 'city' | 'venueName'>,
+  event: Pick<SailentEvent, 'title' | 'city' | 'venueName'>,
   q: string,
   programName?: string | null,
 ): boolean {
@@ -238,9 +313,7 @@ export function matchesSearch(
   if (terms.length === 0) return true;
 
   const haystack = normalise(
-    [event.title, event.summary, event.city, event.venueName, programName]
-      .filter(Boolean)
-      .join(' '),
+    [event.title, event.city, event.venueName, programName].filter(Boolean).join(' '),
   );
   return terms.every((term) => haystack.includes(term));
 }

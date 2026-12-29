@@ -104,7 +104,7 @@ function fields(program: Program): { text: string; weight: number }[] {
   return [
     { text: program.name, weight: 4 },
     { text: program.category ?? '', weight: 3 },
-    { text: program.tagline, weight: 2 },
+    // No tagline: no page shows one any more (owner, 2026-12-06).
     { text: program.shortDescription, weight: 1 },
   ].map((field) => ({ ...field, text: field.text.toLowerCase() }));
 }

@@ -5,7 +5,6 @@ import { CalendarDays, MapPin } from 'lucide-react';
 import { Badge, Button, Card, formatDate } from '@sailent/ui';
 
 import { EmptyState } from '@/components/dashboard/empty-state';
-import { CancelRegistrationButton } from '@/components/events/cancel-registration-button';
 import { donorFetch, type Paginated } from '@/lib/donor/api';
 import { buildMetadata } from '@/lib/seo/metadata';
 
@@ -91,7 +90,7 @@ export default async function MyEventsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-h1 font-semibold">Your events</h1>
+        <h1 className="text-h1 font-normal">Your events</h1>
         <p className="text-body text-muted-foreground mt-2">
           Everything you have registered for, and everything you have been to.
         </p>
@@ -107,12 +106,12 @@ export default async function MyEventsPage() {
 
       {upcoming.length > 0 ? (
         <section aria-labelledby="upcoming-events">
-          <h2 id="upcoming-events" className="text-h3 font-semibold">
+          <h2 id="upcoming-events" className="text-h3 font-normal">
             Coming up
           </h2>
           <ul className="mt-4 space-y-4">
             {upcoming.map((entry) => (
-              <EventRow key={entry.registrationId} entry={entry} cancellable />
+              <EventRow key={entry.registrationId} entry={entry} />
             ))}
           </ul>
         </section>
@@ -120,12 +119,12 @@ export default async function MyEventsPage() {
 
       {past.length > 0 ? (
         <section aria-labelledby="past-events">
-          <h2 id="past-events" className="text-h3 font-semibold">
+          <h2 id="past-events" className="text-h3 font-normal">
             Been to
           </h2>
           <ul className="mt-4 space-y-4">
             {past.map((entry) => (
-              <EventRow key={entry.registrationId} entry={entry} cancellable={false} />
+              <EventRow key={entry.registrationId} entry={entry} />
             ))}
           </ul>
         </section>
@@ -134,7 +133,7 @@ export default async function MyEventsPage() {
   );
 }
 
-function EventRow({ entry, cancellable }: { entry: MyEvent; cancellable: boolean }) {
+function EventRow({ entry }: { entry: MyEvent }) {
   const badge = label(entry);
   const holdsPlace = entry.status !== 'cancelled' && entry.lifecycle !== 'cancelled';
 
@@ -143,7 +142,7 @@ function EventRow({ entry, cancellable }: { entry: MyEvent; cancellable: boolean
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-h4 font-semibold leading-tight">
+            <h3 className="text-h4 font-medium leading-tight">
               <Link
                 href={`/events/${entry.slug}`}
                 className="focus-visible:outline-ring rounded-sm hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -169,18 +168,7 @@ function EventRow({ entry, cancellable }: { entry: MyEvent; cancellable: boolean
           <Badge variant={badge.variant}>{badge.text}</Badge>
         </div>
 
-        {/*
-          Cancelling is offered only for a place somebody still holds at an
-          event that is still happening. A past event's registration is a record
-          of what happened, and the API refuses to change it once attendance is
-          marked — offering a button that will be refused is worse than
-          offering none.
-        */}
-        {cancellable && holdsPlace ? (
-          <div className="border-border mt-4 border-t pt-4">
-            <CancelRegistrationButton eventId={entry.id} slug={entry.slug} />
-          </div>
-        ) : null}
+        {/* No "Cancel my registration" (owner, 2026-12-06: "user cannot cancel the registration so kinldy remove the button and the rights from the public website"). */}
 
         {entry.lifecycle === 'cancelled' ? (
           <p className="text-body-sm text-muted-foreground mt-3">

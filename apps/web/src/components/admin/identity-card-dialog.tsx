@@ -35,7 +35,8 @@ export interface IdentityCardData {
   Colours: the identity card is printed artwork in its own approved navy
   design, drawn on a canvas, so its hex values stay here rather than in the
   site tokens (visual polish Phase 2, 2026-11-21: no orange in it, nothing to
-  swap). Its text is set in Inter, the site's only typeface.
+  swap). Its text is set in Poppins, the site's typeface (2026-12-04; Inter
+  before), at 600 — the weight Inter drew it at, and the heaviest the site loads.
 */
 
 /**
@@ -303,7 +304,7 @@ export async function downloadIdentityCardPdf(card: IdentityCardData): Promise<v
 
   if (!logoDrawn) {
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px Inter, ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '600 12px Poppins, ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText('SAILENT', 24, 39);
@@ -360,12 +361,12 @@ export async function downloadIdentityCardPdf(card: IdentityCardData): Promise<v
 
   // 4. Name & Designation (vertically balanced)
   ctx.fillStyle = '#071630';
-  ctx.font = 'bold 24px Inter, ui-sans-serif, system-ui, sans-serif';
+  ctx.font = '600 24px Poppins, ui-sans-serif, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(card.name || 'Austin Ortiz', 180, 312);
 
-  ctx.font = '600 11px Inter, ui-sans-serif, system-ui, sans-serif';
+  ctx.font = '600 11px Poppins, ui-sans-serif, system-ui, sans-serif';
   if ('letterSpacing' in ctx) {
     (ctx as unknown as { letterSpacing: string }).letterSpacing = '2.4px';
   }
@@ -392,7 +393,7 @@ export async function downloadIdentityCardPdf(card: IdentityCardData): Promise<v
   rows.forEach((row, i) => {
     const y = tableStartY + i * rowSpacing;
     ctx.textAlign = 'left';
-    ctx.font = 'bold 13px Inter, ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '600 13px Poppins, ui-sans-serif, system-ui, sans-serif';
     ctx.fillStyle = '#071630';
     ctx.fillText(row.label, 42, y);
 
@@ -401,9 +402,9 @@ export async function downloadIdentityCardPdf(card: IdentityCardData): Promise<v
 
     ctx.textAlign = 'left';
     if (row.label === 'Email' && row.value.length > 24) {
-      ctx.font = '600 11.5px Inter, ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '600 11.5px Poppins, ui-sans-serif, system-ui, sans-serif';
     } else {
-      ctx.font = '600 13px Inter, ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '600 13px Poppins, ui-sans-serif, system-ui, sans-serif';
     }
     ctx.fillText(row.value, 122, y);
   });
@@ -479,7 +480,7 @@ export function IdentityCardPreview({
       className="identity-card-container relative mx-auto flex h-[571px] w-[360px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-slate-200/90 bg-white text-[#071630] shadow-2xl"
       style={{
         fontFamily:
-          'var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          'var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
     >
       {/* ──────────────────────────────────────────────────────────────────────── */}
@@ -569,7 +570,7 @@ export function IdentityCardPreview({
         </div>
 
         {/* Full name */}
-        <h2 className="mt-4 max-w-[320px] truncate text-center text-[26px] font-bold leading-[30px] tracking-tight text-[#071630]">
+        <h2 className="mt-4 max-w-[320px] truncate text-center text-[26px] font-medium leading-[30px] tracking-tight text-[#071630]">
           {name}
         </h2>
 
@@ -722,7 +723,7 @@ export function IssueIdentityCardDialog({
                 <IdCard className="size-5" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="text-foreground text-base font-bold tracking-tight">
+                <DialogTitle className="text-foreground text-base font-normal tracking-tight">
                   Official staff identity card
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground truncate text-xs sm:text-clip">
@@ -779,7 +780,7 @@ export function IssueIdentityCardDialog({
           {isEditing ? (
             <div className="bg-surface border-border shadow-xs w-full max-w-sm shrink-0 space-y-4 rounded-2xl border p-5">
               <div className="border-border flex items-center justify-between border-b pb-2">
-                <h3 className="text-foreground flex items-center gap-1.5 text-sm font-semibold">
+                <h3 className="text-foreground flex items-center gap-1.5 text-sm font-medium">
                   <Sparkles className="text-primary size-4" />
                   Customize card information
                 </h3>

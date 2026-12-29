@@ -262,7 +262,7 @@ export function TemplateEditor({ template }: { template: AdminTemplate }) {
 
       <div className="space-y-4">
         <section className="border-border rounded-lg border p-5">
-          <h2 className="text-h4 font-semibold">Variables the sender supplies</h2>
+          <h2 className="text-h4 font-medium">Variables the sender supplies</h2>
           <p className="text-body-sm text-muted-foreground mt-1">
             Anything else you write as <code>{'{{name}}'}</code> will render empty.
           </p>
@@ -278,7 +278,7 @@ export function TemplateEditor({ template }: { template: AdminTemplate }) {
 
         {preview ? (
           <section className="border-border rounded-lg border p-5">
-            <h2 className="text-h4 font-semibold">Preview</h2>
+            <h2 className="text-h4 font-medium">Preview</h2>
             {preview.error ? (
               <p role="alert" className="text-body-sm text-destructive mt-2">
                 {preview.error}
@@ -338,7 +338,7 @@ function TemplateRevisions({ template }: { template: AdminTemplate }) {
 
   return (
     <section className="border-border rounded-lg border p-5">
-      <h2 className="text-h4 font-semibold">History</h2>
+      <h2 className="text-h4 font-medium">History</h2>
       <p className="text-body-sm text-muted-foreground mt-1">
         Going back writes a new version, so nothing is lost by doing it.
       </p>

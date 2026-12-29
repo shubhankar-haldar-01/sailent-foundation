@@ -28,7 +28,7 @@ export function LeadershipCard({ member }: LeadershipCardProps) {
 
       {/* Details: Name and Designation Only */}
       <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
-        <h3 className="text-foreground text-body truncate font-semibold leading-tight">
+        <h3 className="text-foreground text-body truncate font-medium leading-tight">
           {member.name}
         </h3>
 

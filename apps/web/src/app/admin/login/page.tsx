@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
               className="h-12 w-auto object-contain sm:h-14"
             />
           </Link>
-          <h1 className="font-display text-foreground text-2xl font-bold tracking-tight">
+          <h1 className="font-display text-foreground text-2xl font-normal tracking-tight">
             Sailent Foundation
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Staff administration console</p>

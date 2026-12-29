@@ -20,12 +20,12 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
       aria-labelledby="more-events-heading"
       className="border-border/80 bg-background/50 w-full border-t py-12 sm:py-16"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container-page">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2
             id="more-events-heading"
-            className="font-display text-foreground text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="font-display text-foreground text-2xl font-normal tracking-tight sm:text-3xl"
           >
             More events you might like
           </h2>
@@ -101,7 +101,7 @@ export function MoreEventsStrip({ events, programsBySlug = {} }: MoreEventsStrip
                   </div>
 
                   {/* Title */}
-                  <h3 className="font-display text-foreground group-hover:text-primary mt-2.5 line-clamp-2 text-base font-semibold leading-snug transition-colors">
+                  <h3 className="font-display text-foreground group-hover:text-primary mt-2.5 line-clamp-2 text-base font-medium leading-snug transition-colors">
                     <Link href={`/events/${item.slug}`}>{item.title}</Link>
                   </h3>
 

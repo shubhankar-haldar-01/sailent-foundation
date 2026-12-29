@@ -123,12 +123,13 @@ export function BlogForm({
         ONE COLUMN, the width of the published article. With tags and the
         search fields gone the side column held only the featured image, about
         200px wide at 1024px — too narrow for the upload section — so the image
-        sits in the flow, between the summary and the article. 46.625rem is the
-        public page's 680px of text plus the editor's 2×32px padding and 2×1px
+        sits in the flow, between the summary and the article. 56.125rem is the
+        public page's 832px of text plus the editor's 2×32px padding and 2×1px
         border, so the editor breaks lines exactly where readers' lines break
-        (2026-11-27).
+        (2026-11-27; 680px of text until the article card was made 20% wider,
+        owner, 2026-12-07).
       */}
-      <div className="max-w-[46.625rem] space-y-6">
+      <div className="max-w-[56.125rem] space-y-6">
         <Field label="Title" name="title" required errors={state.fieldErrors}>
           <Input
             id="title"
@@ -156,7 +157,7 @@ export function BlogForm({
           <div className="border-border/60 border-b pb-3">
             <h4
               id="featured-image-heading"
-              className="text-foreground flex items-center gap-2 text-sm font-semibold"
+              className="text-foreground flex items-center gap-2 text-sm font-medium"
             >
               <ImageIcon className="text-primary size-4" aria-hidden="true" />
               Featured image
@@ -300,7 +301,7 @@ export function BlogStatusControls({ post }: { post: AdminBlogPost }) {
 
       <FormStatus state={state} success="Status updated" />
 
-      <h3 className="text-h4 font-semibold">
+      <h3 className="text-h4 font-medium">
         {target === 'published'
           ? 'Publish this post?'
           : target === 'archived'

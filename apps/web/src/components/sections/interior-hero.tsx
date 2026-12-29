@@ -119,7 +119,7 @@ function SplitHero({
             {eyebrow ? <Eyebrow label={eyebrow} icon={eyebrowIcon} /> : null}
             <h1
               id={id}
-              className="font-display text-display text-foreground mt-4 text-balance font-semibold"
+              className="font-display text-display text-foreground mt-4 text-balance font-normal"
             >
               {title}
             </h1>
@@ -197,7 +197,7 @@ function OverlayHero({
             {eyebrow ? <Eyebrow label={eyebrow} icon={eyebrowIcon} onPhoto /> : null}
             <h1
               id={id}
-              className="font-display text-display text-foreground mt-4 text-balance font-semibold lg:text-white"
+              className="font-display text-display text-foreground mt-4 text-balance font-normal lg:text-white"
             >
               {title}
             </h1>
@@ -244,7 +244,7 @@ function CompactHero({
               {eyebrow ? <Eyebrow label={eyebrow} icon={eyebrowIcon} /> : null}
               <h1
                 id={id}
-                className="font-display text-display text-foreground mt-3 text-balance font-semibold"
+                className="font-display text-display text-foreground mt-3 text-balance font-normal"
               >
                 {title}
               </h1>
@@ -322,7 +322,7 @@ const WORD_STAGGER = 55;
  * OPEN, RULED, TYPOGRAPHY-LED. No panel, no gradient, no photograph: a hairline
  * under the breadcrumb, an eyebrow led by a short rule, a large heading, the
  * lead at a reading measure, the actions, and an aside set off by a vertical
- * hairline from `lg`. The brand's green and Inter, like every other page.
+ * hairline from `lg`. The brand's colours and the site's one typeface, like every other page.
  *
  * THE ENTRANCE IS CSS, NOT A LIBRARY. The words rise in one after another, the
  * lead and the actions follow — the site's own `rise-in` (opacity and
@@ -364,7 +364,7 @@ function EditorialHero({
             ) : null}
             <h1
               id={id}
-              className="font-display text-foreground mt-5 text-balance text-[clamp(2.5rem,1.4rem+4.4vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
+              className="font-display text-foreground mt-5 text-balance text-[clamp(2.5rem,1.4rem+4.4vw,4.25rem)] font-medium leading-[1.04] tracking-[-0.035em]"
             >
               {words.map((word, index) => (
                 <span key={`${word}-${index}`}>

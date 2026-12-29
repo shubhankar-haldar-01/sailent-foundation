@@ -73,7 +73,7 @@ export function StoryCard({
             />
           </div>
           <div className="min-w-0 flex-1 py-0.5">
-            <h3 className="font-display dark:text-foreground text-foreground text-body line-clamp-2 font-semibold leading-snug tracking-[-0.01em]">
+            <h3 className="font-display dark:text-foreground text-foreground text-body line-clamp-2 font-medium leading-snug tracking-[-0.01em]">
               <Link
                 href={href}
                 className="group-hover:text-primary transition-colors after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
@@ -81,11 +81,7 @@ export function StoryCard({
                 {story.title}
               </Link>
             </h3>
-            {story.summary ? (
-              <p className="dark:text-muted-foreground text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed">
-                {story.summary}
-              </p>
-            ) : null}
+            {/* No summary line (owner, 2026-12-06: "do this for stories now", after events lost theirs). */}
           </div>
         </div>
 
@@ -144,7 +140,7 @@ export function StoryCard({
       </div>
 
       <div className="flex min-w-0 flex-col p-5 sm:p-6 xl:py-5">
-        <h3 className="font-display text-foreground text-body-lg sm:text-h4 line-clamp-2 font-semibold leading-tight tracking-[-0.01em]">
+        <h3 className="font-display text-foreground text-body-lg sm:text-h4 line-clamp-2 font-medium leading-tight tracking-[-0.01em]">
           <Link
             href={href}
             className="group-hover:text-primary transition-colors after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
@@ -153,11 +149,7 @@ export function StoryCard({
           </Link>
         </h3>
 
-        {story.summary ? (
-          <p className="text-muted-foreground text-body-sm sm:text-body mt-2.5 line-clamp-2 leading-normal">
-            {story.summary}
-          </p>
-        ) : null}
+        {/* No summary line (owner, 2026-12-06: "do this for stories now", after events lost theirs). */}
 
         <StoryMeta story={story} className="mt-4" />
 

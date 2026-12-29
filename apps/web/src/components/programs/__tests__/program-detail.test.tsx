@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { ProgramAboutSection } from '../program-about-section';
@@ -22,10 +22,9 @@ function program(overrides: Partial<Program>): Program {
 }
 
 describe('ProgramDetailHero', () => {
-  it('says what the record says, where it works, in sentence case, with one action', () => {
-    render(
+  it('is the photograph alone: no title above it, nothing under it', () => {
+    const { container } = render(
       <ProgramDetailHero
-        hasCampaigns
         program={program({
           slug: 'education',
           name: 'Education',
@@ -38,41 +37,110 @@ describe('ProgramDetailHero', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Education' })).toBeInTheDocument();
-    expect(screen.getByText('The tagline the admin wrote.')).toBeInTheDocument();
+    // No name above the photograph (owner, 2026-12-07: "remove the name from
+    // the top of the that image"): the h1 is at the top of the About card.
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(container).not.toHaveTextContent('Education');
+    // No line under the photo: neither the tagline nor the short description
+    // in its place (owner, 2026-12-06: "remove the tagline from the programm").
+    expect(screen.queryByText('The tagline the admin wrote.')).toBeNull();
+    expect(screen.queryByText(program({}).shortDescription)).toBeNull();
     // Not the sentence that used to be typed into the component for Education.
     expect(screen.queryByText(/build a brighter future/)).toBeNull();
 
-    const places = screen.getByRole('list', { name: 'Where it works' });
-    expect(
-      within(places)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Ranchi, Jharkhand', '·Gaya, Bihar']);
-    expect(screen.getByText('Program')).not.toHaveClass('uppercase');
-    expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /Explore campaigns/ })).toHaveAttribute(
-      'href',
-      '#campaigns',
-    );
+    // The places it works in stay in the record, off the page (owner,
+    // 2026-12-06: "i dont want mention these data here in program details page").
+    expect(screen.queryByRole('list', { name: 'Where it works' })).toBeNull();
+    expect(screen.queryByText(/Ranchi|Jharkhand|Gaya|Bihar/)).toBeNull();
+    // No "Program" badge (2026-12-06).
+    expect(screen.queryByText('Program')).toBeNull();
+    // No "Explore campaigns" button (owner, 2026-12-07: "remove this button
+    // from the programm detail page"): no link or button at all.
+    expect(screen.queryByRole('link', { name: /Explore campaigns/ })).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+
+    // The photograph is the only thing in the page shell, with no margin of
+    // its own above it: the shell's top padding is the gap to the site header.
+    const shell = container.querySelector('[data-program-photo] > div')!;
+    expect(shell).toHaveClass('@container', 'pt-6', 'lg:pt-8');
+    expect(shell.children).toHaveLength(1);
+    expect(shell.firstElementChild).toHaveClass('mt-0');
+    expect(shell.firstElementChild).not.toHaveClass('mt-5');
+    expect(shell.querySelector('img, [role="img"]')).not.toBeNull();
   });
 
-  it('leaves out what the record does not hold, and the way to campaigns when there are none', () => {
-    render(
-      <ProgramDetailHero
-        hasCampaigns={false}
-        program={program({ tagline: '', shortDescription: '', locations: [] })}
-      />,
+  it('leaves out what the record does not hold', () => {
+    const { container } = render(
+      <ProgramDetailHero program={program({ tagline: '', shortDescription: '', locations: [] })} />,
     );
 
     expect(screen.queryByRole('list', { name: 'Where it works' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Explore campaigns/ })).toBeNull();
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading.nextElementSibling).toBeNull();
+    // The photograph, and nothing before or after it.
+    const shell = container.querySelector('[data-program-photo] > div')!;
+    expect(shell.children).toHaveLength(1);
+    expect(container).toHaveTextContent(/^$/);
   });
 });
 
 describe('ProgramAboutSection', () => {
+  it('opens the card with the programme name, centred, above a hairline', () => {
+    const { container } = render(
+      <ProgramAboutSection
+        program={program({
+          name: 'Women Empowerment',
+          description: 'What the programme is.',
+          problem: 'What it is up against.',
+          approach: 'What it does about it.',
+        })}
+      />,
+    );
+
+    // Owner, 2026-12-07: "i want that program name in that card center top
+    // with proper good design". The card's first line, centred, in the
+    // section title's look with the marigold stroke under the last word.
+    const card = container.querySelector('section > div > div')!;
+    const name = card.firstElementChild!;
+    expect(name).toHaveTextContent('Women Empowerment');
+    expect(name).toHaveClass('text-center', 'text-h2', 'font-semibold', 'text-title-ink');
+    expect(name.querySelector('svg')).not.toBeNull();
+    // THE PAGE'S H1, since the title above the photograph was removed (owner,
+    // 2026-12-07: "remove the name from the top of the that image"), with the
+    // id the section falls back to; the card's own headings follow it.
+    expect(name.tagName).toBe('H1');
+    expect(name).toHaveAttribute('id', 'program-title');
+    expect(screen.getByRole('heading', { level: 1 })).toBe(name);
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Women Empowerment',
+      'About this program',
+      'The challenge',
+      'Our approach',
+    ]);
+    // The three titles a step bolder (owner, 2026-12-07: "the titles About
+    // this program, The challenge, Our approach should be little bolder").
+    expect(screen.getByRole('heading', { level: 2, name: 'About this program' })).toHaveClass(
+      'text-h3',
+      'font-medium',
+    );
+    for (const title of ['The challenge', 'Our approach']) {
+      expect(screen.getByRole('heading', { level: 3, name: title })).toHaveClass(
+        'text-h4',
+        'font-semibold',
+      );
+    }
+    // The section is still named by "About this program".
+    expect(container.querySelector('section')).toHaveAttribute(
+      'aria-labelledby',
+      'program-about-heading',
+    );
+    // Then a hairline across the card, and the parts under it.
+    expect(name.nextElementSibling).toHaveClass('border-t');
+    expect(name.nextElementSibling).toContainElement(
+      screen.getByRole('heading', { level: 2, name: 'About this program' }),
+    );
+  });
+
   it('shows the description, the challenge and the approach as written', () => {
     render(
       <ProgramAboutSection
@@ -108,11 +176,21 @@ describe('ProgramAboutSection', () => {
     expect(container).not.toHaveTextContent(/focuses on ensuring|sustainable solutions/);
   });
 
-  it('is left out altogether when the record has none of the three', () => {
+  it("keeps the name, the page's h1, when the record has none of the three", () => {
     const { container } = render(
-      <ProgramAboutSection program={program({ description: '', problem: '', approach: '' })} />,
+      <ProgramAboutSection
+        program={program({ name: 'Healthcare', description: '', problem: '', approach: '' })}
+      />,
     );
-    expect(container).toBeEmptyDOMElement();
+    // The card used to be left out here; now the name is the page's one h1,
+    // so the card stays with the name alone — no hairline, no empty parts,
+    // nothing invented (A14).
+    expect(screen.getByRole('heading', { level: 1, name: 'Healthcare' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    expect(container.querySelector('[data-program-about-body]')).toBeNull();
+    expect(container.querySelector('.border-t')).toBeNull();
+    expect(container.querySelector('section')).toHaveAttribute('aria-labelledby', 'program-title');
+    expect(container).toHaveTextContent(/^Healthcare$/);
   });
 });
 
@@ -130,6 +208,8 @@ describe('ProgramCampaignsSection', () => {
       expect(screen.queryByText(title)).toBeNull();
     }
     expect(screen.queryByText('397')).toBeNull();
+    // No line under the title (owner, 2026-12-06).
+    expect(screen.queryByText(/Support ongoing campaigns/)).toBeNull();
   });
 
   it('is left out when the programme has no campaigns, Education included', () => {

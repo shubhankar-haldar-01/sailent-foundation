@@ -8,7 +8,12 @@ import { BlogHero } from '@/components/blog/blog-hero';
 import { PostCard } from '@/components/blog/post-card';
 import { BlogSidebar } from '@/components/blog/blog-sidebar';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getBlogCategories, getBlogPage, type BlogPostSummary } from '@/lib/content';
+import {
+  getBannerPhotos,
+  getBlogCategories,
+  getBlogPage,
+  type BlogPostSummary,
+} from '@/lib/content';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Blog',
@@ -28,10 +33,11 @@ export default async function BlogPage({
 
   // Load the current page of published articles and latest articles for the sidebar
   const filtered = Boolean(query || params.category || params.tag);
-  const [result, latestResult, categories] = await Promise.all([
+  const [result, latestResult, categories, bannerPhotos] = await Promise.all([
     getBlogPage(page, { q: query, category: params.category, tag: params.tag }),
     filtered ? getBlogPage(1) : Promise.resolve(null),
     getBlogCategories(),
+    getBannerPhotos('blog'),
   ]);
 
   const latestPosts: BlogPostSummary[] = (latestResult ? latestResult.posts : result.posts).slice(
@@ -41,11 +47,11 @@ export default async function BlogPage({
 
   return (
     <div className="bg-background min-h-screen">
-      {/* 1. Wide editorial hero matching reference design */}
-      <BlogHero />
+      {/* 1. The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59). */}
+      <BlogHero photos={bannerPhotos} />
 
       {/* 2. Main content area: 2-column layout (70-75% articles / 25-30% sidebar) */}
-      <section className="py-8 sm:py-10 lg:py-12">
+      <section id="articles" className="scroll-mt-20 py-8 sm:py-10 lg:py-12">
         <div className="container-page mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Main Article Column: ~70-75% width */}

@@ -111,10 +111,10 @@ function CampaignSlide({ campaign, first = false }: { campaign: Campaign; first?
           className="size-full [&>svg]:size-full"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-5 px-3 pb-3 pt-6 sm:px-4 sm:pb-4 sm:pt-8 lg:justify-center lg:px-6 lg:py-10 xl:px-8">
+      <div className="flex flex-1 flex-col gap-5 px-3 pb-3 pt-6 max-[379px]:px-0 sm:px-4 sm:pb-4 sm:pt-8 lg:justify-center lg:px-6 lg:py-10 xl:px-8">
         <h2
           className={cn(
-            'text-foreground text-balance font-semibold',
+            'text-foreground text-balance font-normal',
             campaign.title.length > LONG_TITLE
               ? 'text-h1 tracking-(--text-h1--letter-spacing)'
               : 'text-display-hero tracking-(--text-display-hero--letter-spacing)',
@@ -128,7 +128,8 @@ function CampaignSlide({ campaign, first = false }: { campaign: Campaign; first?
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-          <Button asChild variant="action" size="lg">
+          {/* 16px sides below 380px, so "Donate to this campaign" fits the card at 320px in Poppins. */}
+          <Button asChild variant="action" size="lg" className="max-[379px]:px-4">
             <Link href={`/campaigns/${campaign.slug}#give`}>
               Donate to this campaign
               <ArrowRight aria-hidden="true" />

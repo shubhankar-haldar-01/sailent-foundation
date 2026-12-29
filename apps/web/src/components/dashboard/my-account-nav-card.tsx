@@ -34,7 +34,7 @@ export function MyAccountNavCard({ className }: { className?: string }) {
       aria-label="Account quick navigation"
       className={cn('card-standard rounded-2xl p-5 sm:p-6', className)}
     >
-      <h2 className="font-display text-foreground text-lg font-semibold tracking-tight">
+      <h2 className="font-display text-foreground text-lg font-medium tracking-tight">
         My account
       </h2>
       <div className="border-border/60 my-3.5 border-t" />

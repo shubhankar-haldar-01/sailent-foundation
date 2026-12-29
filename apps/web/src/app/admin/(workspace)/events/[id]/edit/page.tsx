@@ -59,9 +59,6 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   const drifted = event.counts ? event.counts.seatsHeld !== event.registeredCount : false;
 
   const publishBlockers: string[] = [];
-  if (!event.summary?.trim()) {
-    publishBlockers.push('Add a summary (shown on event cards and in search results)');
-  }
   if (event.isOnline) {
     if (!event.meetingUrl?.trim()) {
       publishBlockers.push('Add an online joining link');
@@ -112,7 +109,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
         {/* Left Column: Event Form */}
         <Card className="border-border">
           <CardHeader className="border-border border-b pb-4">
-            <CardTitle className="text-base font-semibold">Event configuration & details</CardTitle>
+            <CardTitle className="text-base font-medium">Event configuration & details</CardTitle>
             <p className="text-caption text-muted-foreground mt-1">
               Title, date, start/end time and physical venue.
             </p>
@@ -132,7 +129,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
                   <Users className="text-info size-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">Attendee capacity</CardTitle>
+                  <CardTitle className="text-base font-medium">Attendee capacity</CardTitle>
                   <p className="text-caption text-muted-foreground mt-0.5">
                     Registration limit and reserved places
                   </p>
@@ -192,7 +189,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
                     <Globe className="text-info size-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-base font-semibold">Visibility status</CardTitle>
+                    <CardTitle className="text-base font-medium">Visibility status</CardTitle>
                     <p className="text-caption text-muted-foreground mt-1">
                       Controls whether the event appears on the public website.
                     </p>
@@ -243,9 +240,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
                     <Ticket className="text-primary size-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-base font-semibold">
-                      Registration lifecycle
-                    </CardTitle>
+                    <CardTitle className="text-base font-medium">Registration lifecycle</CardTitle>
                     <p className="text-caption text-muted-foreground mt-1">
                       Attendee reservation and capacity state.
                     </p>
@@ -281,7 +276,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
           {event.slugHistory?.length ? (
             <Card className="border-border">
               <CardHeader className="border-border border-b pb-4">
-                <CardTitle className="text-base font-semibold">Previous URL permalinks</CardTitle>
+                <CardTitle className="text-base font-medium">Previous URL permalinks</CardTitle>
               </CardHeader>
               <CardContent className="p-6">
                 <ul className="text-caption text-muted-foreground space-y-1">

@@ -106,7 +106,7 @@ export function EventListingCard({
 
         <h3
           className={cn(
-            'font-display text-foreground text-body sm:text-body-lg font-semibold leading-snug tracking-[-0.01em]',
+            'font-display text-foreground text-body sm:text-body-lg font-medium leading-snug tracking-[-0.01em]',
             programme ? 'mt-2.5' : null,
           )}
         >
@@ -118,11 +118,7 @@ export function EventListingCard({
           </Link>
         </h3>
 
-        {event.summary ? (
-          <p className="text-muted-foreground text-body-sm mt-1.5 line-clamp-2 leading-relaxed">
-            {event.summary}
-          </p>
-        ) : null}
+        {/* No summary line (owner, 2026-12-06: "remove the summary section from the events and also from the public website"; chose "Events only"). */}
 
         <dl className="text-muted-foreground text-caption mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="sr-only">

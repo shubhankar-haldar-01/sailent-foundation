@@ -409,7 +409,7 @@ export function TeamForm({
       <CardHeader className="border-border border-b pb-5">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-h4 text-foreground font-bold">
+            <CardTitle className="text-h4 text-foreground font-medium">
               {member ? 'Edit Team member Profile' : 'New Team member Profile'}
             </CardTitle>
             <CardDescription className="text-body-sm text-muted-foreground mt-1">

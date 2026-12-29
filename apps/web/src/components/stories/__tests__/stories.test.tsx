@@ -84,12 +84,13 @@ describe('StoryFilters', () => {
 });
 
 describe('FeaturedStory', () => {
-  it('renders featured story badge, title, summary, location, date, and button', () => {
+  // No summary under the title (owner, 2026-12-06: "do this for stories now").
+  it('renders featured story badge, title, location, date and button — and no summary', () => {
     render(<FeaturedStory story={sampleStory} />);
 
     expect(screen.getByText('Featured story')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'A New Beginning for Meera' })).toBeInTheDocument();
-    expect(screen.getByText(/From a small village to a brighter future/)).toBeInTheDocument();
+    expect(screen.queryByText(/From a small village to a brighter future/)).toBeNull();
     expect(screen.getByText('Ranchi, Jharkhand')).toBeInTheDocument();
     expect(screen.getByText('01 Oct 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /read full story/i })).toHaveAttribute(
@@ -105,13 +106,13 @@ describe('FeaturedStory', () => {
 });
 
 describe('StoryCard', () => {
-  it('renders supporting story with title, summary, category badge, and Read story action', () => {
+  it('renders supporting story with title, category badge and Read story action — and no summary', () => {
     render(<StoryCard story={healthcareStory} />);
 
     expect(
       screen.getByRole('heading', { name: 'A Healthier Tomorrow for Ramesh' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('The medical support I received changed my life.')).toBeInTheDocument();
+    expect(screen.queryByText('The medical support I received changed my life.')).toBeNull();
     expect(screen.getByText('Healthcare')).toBeInTheDocument();
     expect(screen.getByText('Bastar, Chhattisgarh')).toBeInTheDocument();
     expect(screen.getByText('30 Sep 2026')).toBeInTheDocument();

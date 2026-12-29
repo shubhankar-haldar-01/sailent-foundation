@@ -317,4 +317,55 @@ test.describe('payment outcomes', () => {
       expect(bottom).toBeLessThanOrEqual(viewport.height);
     });
   }
+
+  /*
+    On a phone the thank-you page runs across, not down (owner, 2026-12-07:
+    "all the detail are in potrait i want it in landsacpe mode or something
+    like square type in mobile view"): the thanks takes the card's width, the
+    date sits beside the amount, and the details are in two columns — one on
+    the narrowest phones, so no number breaks across lines.
+  */
+  test('on a phone the thank-you page runs across, and keeps one column at 320px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubPayments(page, 'paid', ['successful']);
+    await page.goto(`/donation/${REFERENCE}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thank you, Asha!');
+
+    const layout = () =>
+      page.evaluate(() => {
+        const box = (element: Element | null | undefined) => element!.getBoundingClientRect();
+        const h1 = document.querySelector('h1')!;
+        const card = h1.closest('[class*="overflow-hidden"]')!;
+        const text = (selector: string, value: string) =>
+          [...document.querySelectorAll(selector)].find((node) => node.textContent === value);
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          cardWidth: box(card).width,
+          thanksWidth: box(h1.parentElement).width,
+          amountTop: box(text('p', 'Amount paid')).top,
+          dateTop: box(text('p', 'Date & time')).top,
+          status: box(text('dt', 'Status')),
+          method: box(text('dt', 'Payment method')),
+          reference: box(text('dt', 'Donation reference')),
+          receipt: box(text('dt', 'Receipt number')),
+        };
+      });
+
+    const phone = await layout();
+    expect(phone.overflow).toBe(0);
+    // The thanks is no longer squeezed beside the "Payment successful" pill.
+    expect(phone.thanksWidth).toBeGreaterThan(phone.cardWidth * 0.8);
+    // The date beside the amount; the details side by side.
+    expect(Math.abs(phone.dateTop - phone.amountTop)).toBeLessThan(2);
+    expect(Math.abs(phone.method.top - phone.status.top)).toBeLessThan(2);
+    expect(phone.method.left).toBeGreaterThan(phone.status.right);
+    expect(Math.abs(phone.receipt.top - phone.reference.top)).toBeLessThan(2);
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    const narrow = await layout();
+    expect(narrow.overflow).toBe(0);
+    expect(narrow.method.top).toBeGreaterThan(narrow.status.bottom);
+  });
 });

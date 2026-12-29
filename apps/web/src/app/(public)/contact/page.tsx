@@ -1,12 +1,21 @@
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { Clock, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react';
-import { Card } from '@sailent/ui';
+import {
+  ArrowDown,
+  Clock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  type LucideIcon,
+} from 'lucide-react';
+import { Button, Card } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { SOCIAL_ICONS } from '@/components/layout/social-icons';
-import { BreadcrumbData } from '@/components/sections/breadcrumb-data';
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
 import { ContactForm } from '@/components/forms/contact-form';
+import { getBannerPhotos } from '@/lib/content';
 import { getOrganisation } from '@/lib/content/organisation';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { siteConfig } from '@/lib/site-config';
@@ -72,7 +81,7 @@ function Detail({
 
   IN THIS SITE'S OWN DRESS, as the owner's earlier references were adapted
   (items 30 and 32): the brand green where the reference is purple and amber,
-  Inter, sentence case, no glow or grid behind the page. The panels inside
+  the site's one typeface, sentence case, no glow or grid behind the page. The panels inside
   the details card and its icon discs are THIS PAGE'S OWN, from the
   reference; they are not a pattern for other pages (item 38 and `DESIGN.md`
   keep cards un-nested and icons plain elsewhere).
@@ -103,7 +112,10 @@ function Detail({
   ══════════════════════════════════════════════════════════════════════════
 */
 export default async function ContactPage() {
-  const organisation = await getOrganisation();
+  const [organisation, bannerPhotos] = await Promise.all([
+    getOrganisation(),
+    getBannerPhotos('contact'),
+  ]);
   const { address } = organisation;
   // One line that wraps where the card is narrow.
   const addressLine = [
@@ -117,35 +129,50 @@ export default async function ContactPage() {
     .join(', ');
 
   return (
-    <section aria-labelledby="contact-title">
+    <>
+      {/*
+        The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59),
+        then the form and the details. The facts are what the page itself
+        promises; the action writes to the organisation's address when one is
+        set in Admin → Settings.
+      */}
+      <PageBanner
+        id="contact-title"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Contact', path: '/contact' },
+        ]}
+        eyebrow="Write to us"
+        eyebrowIcon={MessageCircle}
+        title={['Get in touch.', 'We’re here to help.']}
+        lead="We answer every message within three working days."
+        actions={
+          <>
+            <Button asChild size="lg" className={BANNER_BUTTON}>
+              <a href="#contact-form">
+                Send a message
+                <ArrowDown aria-hidden="true" className="size-4" />
+              </a>
+            </Button>
+            {organisation.email ? (
+              <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+                <a href={`mailto:${organisation.email}`}>
+                  <Mail aria-hidden="true" className="size-4" />
+                  Email us
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
+        photos={bannerPhotos}
+      />
+
       <PageShell className="pb-16 pt-8 sm:pt-10 md:pb-24">
-        {/* No visible trail (owner, 2026-11-29); its structured data stays. */}
-        <BreadcrumbData
-          entries={[
-            { name: 'Home', path: '/' },
-            { name: 'Contact', path: '/contact' },
-          ]}
-        />
-
-        <header className="text-center">
-          {/* Each sentence keeps together: the line breaks between them or not at all. */}
-          <h1
-            id="contact-title"
-            className="font-display text-display sm:text-display-lg text-foreground font-semibold"
-          >
-            <span className="inline-block">Get in touch.</span>{' '}
-            <span className="text-primary inline-block">We’re here to help.</span>
-          </h1>
-          <p className="text-body sm:text-body-lg text-muted-foreground mx-auto mt-3 max-w-4xl text-balance leading-relaxed">
-            For donations, receipts, partnerships or documents. We answer within three working days.
-          </p>
-        </header>
-
         {/* A fifth narrower than the page from `lg` (owner, 2026-12-01: "20 percent
             less width of both card"), but never under 52rem, where an email
             address would no longer fit its panel. */}
-        <div className="mt-7 grid gap-6 lg:mx-auto lg:w-[max(80%,52rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="grid lg:col-start-2 lg:row-start-1">
+        <div className="grid gap-6 lg:mx-auto lg:w-[max(80%,52rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div id="contact-form" className="grid scroll-mt-24 lg:col-start-2 lg:row-start-1">
             <ContactForm />
           </div>
 
@@ -167,7 +194,7 @@ export default async function ContactPage() {
                 />
               </span>
               <div className="min-w-0">
-                <h2 className="text-h4 text-foreground font-semibold">{organisation.name}</h2>
+                <h2 className="text-h4 text-foreground font-medium">{organisation.name}</h2>
                 {/* The footer's line about the foundation. */}
                 <p className="text-body-sm text-muted-foreground mt-1">
                   Empowering communities through education, healthcare, and sustainable
@@ -225,7 +252,7 @@ export default async function ContactPage() {
               <div
                 className={`${TINT_PANEL} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3`}
               >
-                <h3 className="text-body text-foreground font-semibold">Follow the work</h3>
+                <h3 className="text-body text-foreground font-medium">Follow the work</h3>
                 <ul className="flex flex-wrap gap-2">
                   {organisation.social.map((link) => {
                     const Icon = SOCIAL_ICONS[link.label];
@@ -255,6 +282,6 @@ export default async function ContactPage() {
           </Card>
         </div>
       </PageShell>
-    </section>
+    </>
   );
 }

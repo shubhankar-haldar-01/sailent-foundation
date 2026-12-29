@@ -39,7 +39,7 @@ export function PastEventCard({ event, className }: { event: SailentEvent; class
       />
 
       <div className="min-w-0 py-1">
-        <h3 className="font-display text-foreground text-body font-semibold leading-snug">
+        <h3 className="font-display text-foreground text-body font-medium leading-snug">
           <Link
             href={href}
             className="hover:text-primary-ink focus-visible:outline-ring line-clamp-2 rounded-sm transition-colors after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2"

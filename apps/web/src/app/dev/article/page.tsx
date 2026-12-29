@@ -32,7 +32,7 @@ export default async function ArticlePreviewPage({
   if (view === 'editor') {
     return (
       <main id="main-content" data-surface="admin" className="bg-background min-h-dvh px-4 py-10">
-        <div className="mx-auto max-w-[46.625rem]">
+        <div className="mx-auto max-w-[56.125rem]">
           <p id="preview-editor-label" className="text-body-sm text-muted-foreground mb-3">
             The sample article in the admin editor, at the blog form&rsquo;s width.
           </p>

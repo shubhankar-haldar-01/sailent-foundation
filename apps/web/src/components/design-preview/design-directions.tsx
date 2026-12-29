@@ -616,7 +616,7 @@ function HomeSample({ campaign }: { campaign: Campaign }) {
       <div className="relative overflow-hidden rounded-2xl">
         <MediaFrame media={campaign.cover} aspect="video" rounded={false} sizes="600px" />
         <div className="absolute inset-0 flex flex-col justify-end gap-3 bg-gradient-to-t from-black/85 via-black/55 to-black/10 p-6">
-          <h2 className="font-(family-name:--d-heading) tracking-(--d-tracking) text-[36px] font-semibold leading-[44px] text-white">
+          <h2 className="font-(family-name:--d-heading) tracking-(--d-tracking) text-[36px] font-medium leading-[44px] text-white">
             Every child deserves a brighter future
           </h2>
           <p className="text-[16px] text-white/85">
@@ -784,7 +784,7 @@ function DonateOrangeChooser({ direction }: { direction: Direction }) {
   return (
     <section className="mx-auto mb-10 max-w-[1400px] space-y-4">
       <div className="space-y-1">
-        <h2 className="text-[22px] font-semibold tracking-[-0.01em]">Donate orange: pick one</h2>
+        <h2 className="text-[22px] font-medium tracking-[-0.01em]">Donate orange: pick one</h2>
         <p className="text-[14px] leading-[22px] text-slate-600">
           The same Donate button in each orange, on the chosen direction’s light and dark cards.
           Hover a button to see its hover shade.
@@ -848,7 +848,7 @@ export function DesignDirections({ campaign, faqs }: { campaign: Campaign; faqs:
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-500">
           Visual polish · Phase 1 · proposal only
         </p>
-        <h1 className="text-[32px] font-semibold leading-[40px] tracking-[-0.02em]">
+        <h1 className="text-[32px] font-medium leading-[40px] tracking-[-0.02em]">
           Direction 2: logo green, Inter only
         </h1>
         <p className="text-[16px] leading-[26px] text-slate-600">

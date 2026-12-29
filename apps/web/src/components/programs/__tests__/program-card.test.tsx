@@ -50,8 +50,9 @@ describe('ProgramCard', () => {
     expect(screen.queryByText(/0 active/)).not.toBeInTheDocument();
   });
 
-  it('falls back to the tagline when there is no short description', () => {
+  // No tagline anywhere (owner, 2026-12-06: "remove the tagline from the programm").
+  it('shows no tagline, not even when there is no short description', () => {
     render(<ProgramCard program={{ ...base, shortDescription: '' }} />);
-    expect(screen.getByText('Basic care, close to home')).toBeInTheDocument();
+    expect(screen.queryByText('Basic care, close to home')).toBeNull();
   });
 });

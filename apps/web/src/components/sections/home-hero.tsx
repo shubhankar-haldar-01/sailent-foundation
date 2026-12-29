@@ -39,7 +39,7 @@ export function HomeHero({ metrics }: { metrics: ImpactMetric[] }) {
               Stronger people. Brighter tomorrows
             </p>
 
-            <h1 className="font-display text-display mt-4 text-balance font-semibold tracking-tight">
+            <h1 className="font-display text-display mt-4 text-balance font-normal tracking-tight">
               Together, We Create{' '}
               {/* A colour change, not a meaning change — the sentence reads the
                   same without it, which is the test for decorative emphasis. */}

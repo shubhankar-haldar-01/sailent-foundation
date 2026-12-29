@@ -1,5 +1,5 @@
 import { PageShell } from '@/components/layout/page-shell';
-import { CampaignsHero } from '@/components/campaigns/campaigns-hero';
+import { CampaignsBanner } from '@/components/campaigns/campaigns-banner';
 import {
   CampaignListingSkeleton,
   CampaignSearchBarSkeleton,
@@ -8,18 +8,18 @@ import {
 /**
  * Arriving at /campaigns from another page.
  *
- * The hero is static, so it is drawn for real rather than as grey blocks — the
- * page appears at once and only the parts that wait on the API show as
- * loading. Same structure and spacing as `page.tsx`, so nothing moves when the
+ * The banner's words are static, so they are drawn for real rather than as
+ * grey blocks — the page appears at once and only the parts that wait on the
+ * API show as loading (the photos keep their place on a phone). Same structure and spacing as `page.tsx`, so nothing moves when the
  * real page replaces this.
  */
 export default function LoadingCampaigns() {
   return (
     <>
-      <CampaignsHero />
+      <CampaignsBanner photos={[]} photosLoading />
 
-      <PageShell className="relative z-10 -mt-7">
-        <div className="mx-auto max-w-4xl">
+      <PageShell className="relative z-10 mt-3 lg:-mt-7">
+        <div id="campaigns-list" className="mx-auto max-w-4xl scroll-mt-24">
           <CampaignSearchBarSkeleton />
         </div>
       </PageShell>

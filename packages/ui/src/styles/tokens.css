@@ -146,7 +146,19 @@
      --------------------------------------------------------------------- */
   /* The page ground: a violet-tinted near-white, a step off the white cards. */
   --background: var(--neutral-50);
-  --foreground: var(--neutral-900);
+  /* The ink of every text, the website and the admin alike: #303030, a
+     neutral charcoal (owner, 2026-12-06: "#303030 use this color code for the
+     header and co header", then of the colour the titles had used, #181527,
+     the violet-black `--neutral-900`: "where where there should this color
+     code #303030"; chose "Website and admin"). 12:1 on the page ground,
+     12.6:1 under white text where it is a fill (the toast, the offline
+     banner). Dark mode keeps its own (below). */
+  --ink: #303030;
+  --foreground: var(--ink);
+  /* The ink of section titles and the campaign title: the foreground, #303030
+     since the same day, kept as its own name so titles can be retuned
+     without moving the body text. */
+  --title-ink: var(--foreground);
   /* Formerly a warm cream and a blue tint; both are the plain sunken grey
      now (no warm surfaces, owner 2026-11-21). */
   --surface-warm: var(--neutral-100);
@@ -333,7 +345,7 @@
    in temperature between the two experiences.
    ----------------------------------------------------------------------- */
 [data-surface='admin'] {
-  /* The admin is a working tool: Inter for headings too. */
+  /* The admin's headings in the site's one face (Poppins since 2026-12-04). */
   --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --radius: 0.375rem;
   --background: var(--neutral-100);
@@ -358,6 +370,8 @@
   /* A violet-black page and card (2026-12-01). */
   --background: oklch(0.16 0.014 290);
   --foreground: var(--neutral-200);
+  /* Charcoal would vanish on the dark page: titles take the foreground. */
+  --title-ink: var(--foreground);
 
   --surface: oklch(0.2 0.018 290);
   --surface-foreground: var(--neutral-200);
@@ -468,6 +482,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-title-ink: var(--title-ink);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
   --color-surface-raised: var(--surface-raised);
@@ -589,13 +604,19 @@
      Both stacks must carry a Devanagari companion — retrofitting Hindi onto a
      Latin-only stack later is far more expensive than choosing well now. */
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Headings in Bricolage Grotesque (owner, 2026-12-01: "Distinct heading
-     font"), text in Inter. Loaded by the web app as --font-heading. The admin
-     keeps Inter for headings too (below). */
-  --font-display: var(--font-heading, var(--font-body)), ui-sans-serif, system-ui, sans-serif;
+  /* One face for headings and text: Poppins (owner, 2026-12-04: "kindly
+     apply for whole website"), loaded by the web app as --font-body. It
+     replaced Bricolage Grotesque headings over Inter text. */
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  /* The campaign product cards only, in Poppins (owner, 2026-12-04: the
+     reference card's own font), at the 700 and 800 the rest of the site
+     does not load: "Poppins Card", declared in the web app's globals.css with
+     ONLY those two weights — so use it only on 700 and 800 text, or a lighter
+     line would be drawn at 700. */
+  --font-product: 'Poppins Card', var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* The handwritten accent (Caveat) is gone with "Inter only"; the few
-     accents left render as quiet Inter captions (`ScriptAccent`). */
+  /* The handwritten accent (Caveat) is gone; the few accents left render
+     as quiet captions in the site's face (`ScriptAccent`). */
   --font-script: var(--font-sans);
 
   /* Type scale — public (editorial). Clamped so a hero never overwhelms a 390px screen. */
@@ -623,13 +644,17 @@
   /**
    * SECTION TITLE — every section heading on the public site and the donor
    * pages, one size (owner, 2026-12-02, "Calm and confident": the same
-   * heading at the same size and weight on every page). 26px on a phone,
-   * 34px from about 1100px; Bricolage at 600 from the base layer.
+   * heading at the same size and weight on every page). 18px on a phone (a
+   * step under the campaign title's ~19–21px), 21px at 768px, 23px at 1024px,
+   * 26px at 1440px, 28px from about 1700px (owner, 2026-12-06,
+   * with a reference title from a phone: "the co header and the header is too
+   * bold and the font size is little bigger"; it was 26–34px). Weight 600,
+   * set by `SectionTitle`.
    *
    * It replaced six sizes (30, 32, 34, 36, 38 and 44px) set at 600 to 900.
    * The admin does not use it, so retuning it never moves the admin.
    */
-  --text-section: clamp(1.625rem, 1.25rem + 1.25vw, 2.125rem);
+  --text-section: clamp(1.125rem, 0.95rem + 0.75vw, 1.75rem);
   --text-section--line-height: 1.15;
   --text-section--letter-spacing: -0.02em;
   --text-h2: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
@@ -654,7 +679,7 @@
   --text-overline: 0.75rem;
   --text-overline--line-height: 1.4;
   --text-overline--letter-spacing: 0.08em;
-  /* Eyebrows are Inter 600, wherever they appear. */
+  /* Eyebrows are 600, wherever they appear. */
   --text-overline--font-weight: 600;
   /*
     SMALL PRINT ON THE GATE SCREENS (`text-2xs`; owner, 2026-11-28: "fix it").
@@ -803,8 +828,9 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Headings: Bricolage Grotesque 600 with negative tracking (owner,
-     2026-12-01). A weight or tracking class on the element still wins. */
+  /* Headings: Poppins 600 with slight negative tracking (2026-12-04; it was
+     Bricolage Grotesque, a little tighter). A weight or tracking class on the
+     element still wins. */
   h1,
   h2,
   h3,
@@ -812,17 +838,27 @@
   h5,
   h6 {
     font-family: var(--font-display);
-    font-weight: 600;
+    /* 500 (owner, 2026-12-04: "the boldness little high in whole website",
+       choosing "A little lighter"); it was 600. */
+    font-weight: 500;
     text-wrap: balance;
+  }
+
+  /* Page titles and section headings at 400, regular (owner, the same day:
+     "font are so weightet and bold make it normal and good", choosing
+     "Titles + menu"); smaller headings and card names keep 500/600. */
+  h1,
+  h2 {
+    font-weight: 400;
   }
 
   h1,
   h2 {
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
   }
 
   h3 {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
   }
 
   /* Running text: no lone word on a paragraph's last line (2026-12-02). A
@@ -1370,8 +1406,46 @@
   }
 }
 
+/*
+  The phone checkout is a BOTTOM SHEET (owner, 2026-12-03: "when we click it
+  should open the form smoothly for the info for donation like modal"): it
+  rises over 420ms on the curve iOS uses for its own sheets — quick to start,
+  long to settle — and, unlike the centred dialog, goes back down when it
+  closes (280ms), with the dimmed page fading out behind it (`sheet-out`,
+  `overlay-out`, applied only while it is closing and only on a phone). Not
+  when the checkout steps aside for Razorpay: a closing modal still blocks the
+  page, and Razorpay's window must be usable at once. Off under reduced motion.
+*/
 @utility sheet-in {
-  animation: sheet-in 250ms var(--ease-out-soft) both;
+  animation: sheet-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility sheet-out {
+  animation: sheet-out 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility overlay-out {
+  animation: overlay-out 280ms ease-out both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

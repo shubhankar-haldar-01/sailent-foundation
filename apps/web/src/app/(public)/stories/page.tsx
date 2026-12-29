@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen } from 'lucide-react';
+
+import { Button } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
-import { HeroStat, InteriorHero } from '@/components/sections/interior-hero';
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
 import { FeaturedStory } from '@/components/stories/featured-story';
 import { LeafFan } from '@/components/stories/stories-decor';
 import { StoryCard } from '@/components/stories/story-card';
 import { StoryFilters } from '@/components/stories/story-filters';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getPrograms, getStoriesPage, getStoryCategories } from '@/lib/content';
+import { getBannerPhotos, getPrograms, getStoriesPage, getStoryCategories } from '@/lib/content';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Stories',
@@ -46,7 +48,7 @@ export default async function StoriesPage({
     ? Math.min(MAX_SHOWN, Math.max(FIRST_BATCH, requestedCount))
     : FIRST_BATCH;
 
-  const programs = await getPrograms();
+  const [programs, bannerPhotos] = await Promise.all([getPrograms(), getBannerPhotos('stories')]);
   const categories = await getStoryCategories(
     programs.map((program) => program.category).filter((c): c is string => Boolean(c)),
   );
@@ -67,36 +69,40 @@ export default async function StoriesPage({
   return (
     <>
       {/*
-        Owner, 2026-11-22: a compact header, then the newest story leads the
-        page (AGENTS.md §11 item 25) — the hero is the content, not a banner.
-        The count is shown only for the whole collection, so the number always
-        means the same thing; a category filter has its own chips below.
+        The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59),
+        then the newest story leads the page. The count is shown only for the
+        whole collection, so the number always means the same thing; a
+        category filter has its own chips below.
       */}
-      <InteriorHero
-        variant="compact"
+      <PageBanner
         id="stories-title"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Stories', path: '/stories' },
         ]}
-        eyebrow="Stories"
+        eyebrow="From the field"
         eyebrowIcon={BookOpen}
-        title="Real voices, real change"
-        lead="Stories from children, families, and communities whose lives are changing through our sustained work and community programs."
-        aside={
-          !category && result.total > 0 ? (
-            <HeroStat
-              value={result.total}
-              label={result.total === 1 ? 'story published' : 'stories published'}
-              icon={BookOpen}
-            />
-          ) : null
+        title={['Real voices,', 'real change']}
+        lead="Stories from the people and places our programs serve."
+        actions={
+          <>
+            <Button asChild size="lg" className={BANNER_BUTTON}>
+              <a href="#stories-list">
+                Read the stories
+                <ArrowDown aria-hidden="true" className="size-4" />
+              </a>
+            </Button>
+            <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+              <Link href="/programs">Our programs</Link>
+            </Button>
+          </>
         }
+        photos={bannerPhotos}
       />
 
       <PageShell className="pb-16 pt-8 lg:pb-20 lg:pt-10">
         {/* A little inside the page width, as the design sets the listing. */}
-        <div className="lg:px-2.5">
+        <div id="stories-list" className="scroll-mt-24 lg:px-2.5">
           {categories.length > 0 ? (
             <StoryFilters categories={categories} current={category} />
           ) : null}

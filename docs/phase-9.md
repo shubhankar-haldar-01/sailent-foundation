@@ -139,7 +139,7 @@ attendance register says one of those is false.
 
 ## 4. Registration requires an account, and that is a decision
 
-§49 says a person may create, view and cancel their own registration and
+§49 says a person may create, view and cancel their own registration and *(Since 2026-12-06 a person can no longer cancel their own registration — the owner removed it, `AGENTS.md` §11 item 64.)*
 nobody else's. Ownership has to be anchored to something the server
 established: a guest registration identified by an email typed into a form is
 owned by whoever types that email, so anyone could cancel a stranger's place,

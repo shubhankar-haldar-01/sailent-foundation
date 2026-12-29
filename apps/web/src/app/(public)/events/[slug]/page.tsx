@@ -4,13 +4,16 @@ import { notFound } from 'next/navigation';
 import { EventRegistrationFlow } from '@/components/events/event-registration-flow';
 import { EventRegistrationHero } from '@/components/events/event-registration-hero';
 import { EventSummaryCard } from '@/components/events/event-summary-card';
-import { cardAction } from '@/components/events/events-query';
+import { cardAction, eventDescriptionLine } from '@/components/events/events-query';
 import { currentDonor } from '@/lib/auth/donor-session';
 import { getEvent } from '@/lib/content';
 import { getOrganisation } from '@/lib/content/organisation';
 import { donorFetch, type DonorProfile } from '@/lib/donor/api';
 import { buildMetadata, canonicalUrl } from '@/lib/seo/metadata';
 import { jsonLd } from '@/lib/seo/structured-data';
+import { cn } from '@sailent/ui';
+import { SectionHeading } from '@/components/sections/section-heading';
+import { SECTION_LEAD_SIZE } from '@/components/sections/section-title';
 
 interface MyRegistration {
   id: string;
@@ -28,7 +31,7 @@ export async function generateMetadata({
   if (!event) return buildMetadata({ title: 'Event not found', path: '/events', noIndex: true });
   return buildMetadata({
     title: event.title,
-    description: event.summary,
+    description: eventDescriptionLine(event),
     path: `/events/${event.slug}`,
   });
 }
@@ -90,7 +93,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     '@context': 'https://schema.org',
     '@type': 'Event',
     name: event.title,
-    description: event.summary,
+    description: eventDescriptionLine(event),
     startDate: event.startsAt,
     ...(event.endsAt ? { endDate: event.endsAt } : {}),
     eventStatus: `https://schema.org/Event${event.status === 'cancelled' ? 'Cancelled' : 'Scheduled'}`,
@@ -113,10 +116,33 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
       </div>
 
       {/* 2. Main Two-Column Layout */}
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10 print:m-0 print:w-full print:max-w-none print:p-0">
+      <div className="container-page flex-1 py-8 lg:py-10 print:m-0 print:w-full print:max-w-none print:p-0">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10 print:m-0 print:block print:w-full print:p-0">
-          {/* Left Column (Width ~ 7 cols): Event registration Form */}
+          {/* Left Column (Width ~ 7 cols): what the event is, then registration */}
           <div className="lg:col-span-7 xl:col-span-7 print:m-0 print:block print:w-full print:max-w-none print:p-0">
+            {/*
+              ABOUT THIS EVENT (2026-12-06, "kindly fix the event details page"):
+              the event's own description, which the admin form requires and the
+              page had never shown — with no summary any more, the page carried
+              no words about the event at all. Left out when there is none; not
+              printed (a printed page is the pass).
+            */}
+            {event.description.length > 0 ? (
+              <section aria-labelledby="about-event-heading" className="mb-8 print:hidden">
+                <SectionHeading id="about-event-heading" title="About this event" />
+                <div
+                  className={cn(
+                    SECTION_LEAD_SIZE,
+                    'text-muted-foreground mt-3 space-y-4 text-pretty leading-relaxed',
+                  )}
+                >
+                  {event.description.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             <EventRegistrationFlow
               eventId={event.id || ''}
               slug={event.slug}
@@ -149,6 +175,8 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               seatsLeft={seatsLeft}
               availability={action.kind}
               shareUrl={canonicalUrl(`/events/${event.slug}`)}
+              // The header above shows the photo, title, date, time and place.
+              compact
             />
           </div>
         </div>

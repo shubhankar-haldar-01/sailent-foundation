@@ -1,14 +1,14 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ArrowDown, ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 
 import { Button } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
-import { InteriorHero } from '@/components/sections/interior-hero';
 import type { TeamMember } from '@/lib/mock/types';
 import { MemberCard } from './member-card';
+import { SectionTitle } from '@/components/sections/section-title';
 
 interface TeamDirectoryProps {
   initialMembers: TeamMember[];
@@ -17,28 +17,18 @@ interface TeamDirectoryProps {
 /** People per page: two rows of six on a wide screen, three of four on a tablet. */
 const PAGE = 12;
 
-/** Where "Meet our team" lands. */
+/** Where the banner's "Meet our team" lands (`app/(public)/team/page.tsx` names it too). */
 const GRID_ID = 'team-members';
 
 /**
- * The /team page below the site header: an editorial hero, then the people.
- *
- * ══════════════════════════════════════════════════════════════════════════
- * THE HERO (owner brief, 2026-11-22): typography-led and open — the `editorial`
- * variant of the shared `InteriorHero` (`AGENTS.md` §11 item 25), in the
- * brand's green and Inter. "Our people", the heading, one line, "Meet our team"
- * (a plain in-page link: the site's smooth scroll, off under reduced motion,
- * and it works without JavaScript), and the live head count beside it.
- *
- * NO PORTRAITS IN THE HERO until genuine photographs of the team exist: the
- * brief allows only real team photographs, and the current portraits are not
- * known to be. The cards below show whatever Admin → Team holds.
+ * The /team page's people, under the page's photo banner (owner, 2026-12-05;
+ * the banner is the page's, in `app/(public)/team/page.tsx`, so the h1 is
+ * there even when nobody is listed).
  *
  * NO DEPARTMENT FILTERS (owner, 2026-11-22): everyone has the same role and a
  * card shows only a portrait and a name. The SEARCH stays and matches names
  * only — the one thing a card shows. "Show more people" appears only beyond
  * two rows. Leadership is not listed here (it is on About).
- * ══════════════════════════════════════════════════════════════════════════
  */
 export function TeamDirectory({ initialMembers }: TeamDirectoryProps) {
   const searchId = useId();
@@ -63,50 +53,10 @@ export function TeamDirectory({ initialMembers }: TeamDirectoryProps) {
 
   return (
     <>
-      <InteriorHero
-        variant="editorial"
-        id="team-title"
-        breadcrumbs={[
-          { name: 'Home', path: '/' },
-          { name: 'Team', path: '/team' },
-        ]}
-        eyebrow="Our people"
-        title="The people behind every possibility."
-        lead="Meet the people who share a vision of creating meaningful change through community, compassion and action."
-        actions={
-          <Button asChild size="lg">
-            <a href={`#${GRID_ID}`}>
-              Meet our team
-              <ArrowDown aria-hidden="true" className="size-4" />
-            </a>
-          </Button>
-        }
-        aside={
-          // The head count, from the records: set large, said once.
-          <p className="flex items-end gap-4 lg:flex-col lg:items-start lg:gap-2">
-            <span
-              aria-hidden="true"
-              className="font-display text-primary text-[clamp(3rem,2.2rem+2.6vw,4.5rem)] font-light tabular-nums leading-none tracking-[-0.04em]"
-            >
-              {String(staff.length).padStart(2, '0')}
-            </span>
-            <span className="text-muted-foreground pb-1 text-sm leading-snug lg:pb-0">
-              <span className="sr-only">{staff.length} </span>
-              {staff.length === 1 ? 'team member' : 'team members'}
-            </span>
-          </p>
-        }
-      />
-
-      <PageShell>
-        <section id={GRID_ID} aria-labelledby="our-team-heading">
+      <PageShell className="pt-10 md:pt-14">
+        <section id={GRID_ID} aria-labelledby="our-team-heading" className="scroll-mt-24">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <h2
-              id="our-team-heading"
-              className="font-display text-section text-foreground font-semibold"
-            >
-              Our team
-            </h2>
+            <SectionTitle id="our-team-heading">Our team</SectionTitle>
             <div className="relative w-full sm:w-72">
               <label htmlFor={searchId} className="sr-only">
                 Search team members

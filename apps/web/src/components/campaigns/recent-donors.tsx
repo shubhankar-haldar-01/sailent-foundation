@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { cn, formatCurrency } from '@sailent/ui';
 
+import { PANEL_CARD, SectionPanel } from '@/components/campaigns/section-panel';
 import { SectionHeading } from '@/components/sections/section-heading';
 
 export interface CampaignDonor {
@@ -27,8 +28,8 @@ export interface CampaignDonor {
  * is. Any masking logic in this file would imply the server sent something that
  * needed masking, and one day it would be the only thing doing it.
  *
- * The initials come from the SAME string for the same reason. Deriving them
- * from a separate field would put "RK" beside "Anonymous Donor".
+ * The avatar's letter comes from the SAME string for the same reason. Taking
+ * it from a separate field would put "R" beside "Anonymous Donor".
  * ══════════════════════════════════════════════════════════════════════════
  *
  * The two views are a client-side re-sort of one fetched list, not two
@@ -36,23 +37,32 @@ export interface CampaignDonor {
  * instantly rather than flashing a spinner at somebody who is browsing.
  */
 /**
- * The avatar discs.
+ * The avatar discs (owner, 2026-12-04, with a reference list: "the second
+ * image design impliment same in our website"): one letter on a soft disc
+ * lifted by a white ring and a small shadow, in one of three tones — the
+ * lavender tint, the marigold tint, or solid violet with a white letter. The
+ * tone comes from the name, so a donor keeps theirs when the list re-sorts.
  *
- * TINTED BACKGROUND, DARK INK — not the matching ink for each wash.
- *
- * Pairing each wash with its own ink looked right and measured 4.24–4.36:1
- * against a 4.5:1 floor for 13px text. Close enough to pass an eye and fail
- * WCAG 1.4.3, which is the kind axe catches and nobody else does. The discs
- * still read as five different colours; only the two letters changed.
+ * Each pairing clears 4.5:1 for its letter: deep violet ink on the lavender
+ * (the matching mid-violet once measured 4.24:1 and failed), ink on the
+ * marigold tint, white on the violet from `brand-600` down (6:1 or more; the
+ * lighter `brand-500` would be about 3.9:1).
  */
-const AVATAR_TONES = ['bg-accent', 'bg-accent', 'bg-accent', 'bg-accent', 'bg-accent'] as const;
+const AVATAR_TONES = [
+  'bg-accent text-brand-800 dark:text-foreground',
+  'bg-highlight-soft text-foreground',
+  'bg-gradient-to-br from-brand-600 to-brand-800 text-white',
+] as const;
 
-/** Up to two letters, from whatever the server chose to call this donor. */
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
+function toneOf(name: string): string {
+  let sum = 0;
+  for (const char of name) sum += char.codePointAt(0) ?? 0;
+  return AVATAR_TONES[sum % AVATAR_TONES.length]!;
+}
+
+/** One letter, from whatever the server chose to call this donor ("Anonymous Donor" → "A"). */
+function initialOf(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || '?';
 }
 
 /** "2 hours ago". Absolute dates are noise on a list whose point is recency. */
@@ -91,12 +101,16 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
     A radio group, not two buttons. These are mutually exclusive views of one
     list, and `aria-pressed` on a pair of toggles announces two independent
     switches — one of which is always on.
+
+    As the reference draws it: a pill track the width of the panel, halves
+    of equal width, the chosen one a violet pill with a white label and a
+    soft violet shadow, the other a violet label on the track.
   */
   const sortControl = (
     <div
       role="radiogroup"
       aria-label="Sort supporters"
-      className="border-border bg-surface flex rounded-lg border p-0.5"
+      className="border-border bg-surface/80 shadow-xs mt-4 grid grid-cols-2 gap-1 rounded-full border p-1"
     >
       {(
         [
@@ -111,10 +125,10 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
           aria-checked={view === value}
           onClick={() => setView(value)}
           className={cn(
-            'text-caption focus-visible:outline-ring min-h-8 rounded-md px-3 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+            'text-body-sm focus-visible:outline-ring pointer-coarse:touch-target relative min-h-9 rounded-full px-4 font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none',
             view === value
-              ? 'bg-accent text-primary'
-              : 'text-muted-foreground hover:text-foreground',
+              ? 'from-brand-600 to-brand-800 shadow-brand-600/30 bg-gradient-to-br text-white shadow-md'
+              : 'text-primary hover:bg-primary/5',
           )}
         >
           {label}
@@ -129,57 +143,70 @@ export function RecentDonors({ donors }: { donors: CampaignDonor[] }) {
       aria-labelledby="donors-heading"
       className="mt-12 scroll-mt-32"
     >
-      <SectionHeading
-        id="donors-heading"
-        title="Recent supporters"
-        lead="People who recently supported this campaign."
-        action={sortControl}
-      />
-
       {/*
-        WHO AND WHEN TOGETHER, HOW MUCH AT THE END. The time sits under the
-        name rather than in a column of its own halfway across the row, so the
-        eye reads one person's line without travelling; the amount is set in
-        the page's green, the colour it gives to money given.
+        ONE PANEL, AS THE REFERENCE HAS IT (owner, 2026-12-04): the warm
+        surface with a hairline and 24px corners, a faint grid that fades
+        down the panel and a marigold glow in its top corner (both drawn
+        behind everything, `aria-hidden`); in it the title and its line, the
+        Recent / Most generous switch, and each supporter on a card of their
+        own. The words stay this site's: "Recent supporters", sentence case,
+        the time under each name, whole-rupee amounts. The panel and the
+        cards are `SectionPanel` and `PANEL_CARD`, shared with the FAQs.
       */}
-      <ul className="border-border bg-surface divide-border mt-4 divide-y overflow-hidden rounded-xl border shadow-sm">
-        {rows.map((donor, index) => (
-          <li
-            key={`${donor.name}-${donor.donatedAt ?? index}`}
-            className="flex items-center gap-3 px-4 py-3"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'text-caption text-foreground grid size-10 shrink-0 place-items-center rounded-full font-semibold',
-                AVATAR_TONES[index % AVATAR_TONES.length],
-              )}
-            >
-              {initialsOf(donor.name)}
-            </span>
+      <SectionPanel>
+        <SectionHeading
+          id="donors-heading"
+          title="Recent supporters"
+          lead="People who recently supported this campaign."
+        />
+        {sortControl}
 
-            <span className="min-w-0 flex-1">
-              <span className="text-body block truncate font-semibold">{donor.name}</span>
-              {donor.donatedAt ? (
-                <time
-                  dateTime={donor.donatedAt}
-                  className="text-caption text-muted-foreground block"
-                >
-                  {relativeTime(donor.donatedAt)}
-                </time>
-              ) : null}
-            </span>
-
-            <span
-              data-numeric=""
-              className="text-body text-success shrink-0 font-semibold tabular-nums"
+        {/*
+          WHO AND WHEN TOGETHER, HOW MUCH AT THE END. The time sits under the
+          name, so the eye reads one person's line without travelling; the
+          amount is in a white pill at the end of the card, in deep violet ink.
+        */}
+        <ul className="mt-4 flex flex-col gap-2.5">
+          {rows.map((donor, index) => (
+            <li
+              key={`${donor.name}-${donor.donatedAt ?? index}`}
+              className={cn(PANEL_CARD, 'flex items-center gap-3 px-3 py-2.5 sm:px-3.5')}
             >
-              {/* Paise only when there are any: "₹500", but "₹319.50". */}
-              {formatCurrency(donor.amount)}
-            </span>
-          </li>
-        ))}
-      </ul>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'text-body-sm ring-surface grid size-10 shrink-0 place-items-center rounded-full font-semibold shadow-sm ring-[3px]',
+                  toneOf(donor.name),
+                )}
+              >
+                {initialOf(donor.name)}
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="text-body block truncate font-semibold leading-snug">
+                  {donor.name}
+                </span>
+                {donor.donatedAt ? (
+                  <time
+                    dateTime={donor.donatedAt}
+                    className="text-caption text-muted-foreground block font-medium leading-snug"
+                  >
+                    {relativeTime(donor.donatedAt)}
+                  </time>
+                ) : null}
+              </span>
+
+              <span
+                data-numeric=""
+                className="border-border bg-surface text-body-sm text-brand-950 dark:text-foreground shadow-xs shrink-0 rounded-full border px-2.5 py-1 font-semibold tabular-nums"
+              >
+                {/* Paise only when there are any: "₹500", but "₹319.50". */}
+                {formatCurrency(donor.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </SectionPanel>
     </section>
   );
 }

@@ -10,6 +10,820 @@ Newest first.
 
 ---
 
+## 2026-12-21 — The marigold bar under the desktop footer's headings (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `components/layout/site-footer.tsx`: Explore, Information and Contact us each sit over the phone footer's short marigold bar (`HeadingBar`, 40 × 3px, now exported from `mobile-footer.tsx`), 8px under the heading at its start and 20px above the rows. | Owner, 2026-12-21, with a screenshot of the three headings: "add yellow underline". | Desktop and tablet footer; the rows start 11px lower, still level across the three columns. Type, columns, links and the phone footer are unchanged. `AGENTS.md` §11 item 13 and DESIGN.md's Plain Heading Rule exception updated. |
+
+Tests: `site-footer.test.tsx` now expects a bar right after each of the three headings (it expected none). Layout tests 11/11; `tsc`, eslint and prettier clean. Checked on the dev site at 768, 1024 and 1440px and in dark mode.
+
+## 2026-12-20 — The newsletter band shorter on a phone: the form in one row (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `components/home/newsletter-section.tsx`, below 480px (this site's `sm`, 30rem — not Tailwind's 640): **from 360px the form is one row** — the email field and a **round 44px Subscribe button showing only its arrow** (the word "Subscribe" is `sr-only` there, so the button's name is unchanged), where a full-width button sat under the field; from 480px the "Subscribe →" button as before. **The two benefits are one row** from 360px, each on two lines ("Latest stories / & updates", "Upcoming / events") with the divider between them and 16px apart — on a phone they had no horizontal gap, so the first ran into the second's icon. **The field's own envelope is hidden below 500px**, so the placeholder "Enter your email address" (174px) always fits (it was cut by 2px at 320px and up to 14px at 480–493px before; 16px of room or more now). **Below 360px** the envelope badge is hidden, so the text takes the band's width (the title was two lines and the description five), and the form stays stacked. | Owner, 2026-12-20, with a screenshot of the band on a phone: "in mobile also its looking so tall that section". | The band on a phone, against that morning: 375–430px 386 → **273px (−29%)**; 360px **291**; 320px 445 → **351 (−21%)**; 480–500px 283. Laptops unchanged from the previous entry (148px at 1440). The words, the form and its behaviour are unchanged: at 390px a tap on the arrow with "not-an-email" showed "Enter a valid email address" and sent nothing (dev site). `e2e/admin-cms.spec.ts`'s newsletter sign-up runs on desktop only, where the button keeps its word. `AGENTS.md` §11 item 45 updated. |
+
+Tests: `newsletter-section.test.tsx` 3/3; web unit 1358/1358 (158 files); `tsc`, eslint and prettier clean. Measured on the dev site at 320, 340, 360, 375, 390, 414, 430, 479, 480, 494, 500 and 640px: no sideways scroll; the placeholder fits at every width.
+
+## 2026-12-20 — The home page's newsletter band 20% lower (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `components/home/newsletter-section.tsx`: the violet band's padding is 24px top and bottom at every width (32 on a phone, 36 from 640px, 40 from 1024px before); the gap between the text and the form when they are stacked 24px (32); the line under "Join our newsletter" 4px under it on 21px lines (6px, 22.75px lines); the two benefits 12px under the form (16). | Owner, 2026-12-20, with a screenshot of the band on a laptop: "make this section height 20 percent less". | The band, measured on the dev site: 1440px 185 → **148px (−20%)**; 1280px 207 → 167 (−19%); 1024px 204 → 165 (−19%); 768px 307 → 265 (−14%); 390px 386 → 351 (−9%); 320px 445 → 408 (−8%). On phones and tablets the text, the form and the benefits are stacked, so their own height sets most of it. No type, icon or control is smaller; the words, the form and its behaviour are unchanged; the space around the band is unchanged. `AGENTS.md` §11 item 45 updated. |
+
+Tests: `components/home/__tests__/newsletter-section.test.tsx` 3/3 (no test measures the band); web unit 1358/1358 (158 files); `tsc`, eslint and prettier clean. Screenshots at 320, 390, 768, 1024, 1280 and 1440px and in dark mode: no sideways scroll; the paper plane and its trail stay inside the band.
+
+## 2026-12-20 — The desktop footer in the type and placement of the owner's reference (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `components/layout/site-footer.tsx` (from 768px), measured against the owner's reference at about 1460px and changed only where they differed: **the three headings** (Explore, Information, Contact us) as the phone footer's — 18px, 600, the title ink (`FOOTER_HEADING`, now exported from `mobile-footer.tsx`) on a 24px line, 20px above the links — where they were 14px, 500; no bar. **The link rows** 32px apart (30 before). **The columns** from 1024px in the reference's proportions, `lg:grid-cols-[4fr_2.4fr_2.4fr_3.2fr]` with the link columns in the footer's own grid (`lg:contents`): at 1440px Explore, Information and Contact us start 33.3%, 54.3% and 75.3% of the way across (reference 33.6, 54.8, 75.9; before 34.2, 50.9, 68.3). **The contact rows** as the link rows (24px each, 8px apart), so the address, phone and email sit level with the first three links (they were 3px higher and 30–33px apart). **The brand column**: 28px between the logo and the mission line (12 before), the line up to 416px wide on 24px lines, so two lines from 1440px (three before; it needs 405px for its first). **The address in one line** (`footerAddressLine`, shared with the phone footer): "Meena Bazar, Motihari, Bihar, India", two balanced lines where the column is narrow (1024px). | Owner, 2026-12-20, with a screenshot of another organisation's footer beside ours: "the first image have to analise and make sure our footer have the same kindl of font apprance like boldness weight etc only and also align ment placement of the text dont copy the dsign". | Desktop and tablet footer only. Unchanged: the 14px text, the colours, the outline contact icons, the tagline, the 40px social buttons, the legal row, every link and landmark. Not taken from the reference: its cream ground, its marigold icons, the bars under its headings, its payment row. From 768px to 1023px the layout is as before (brand beside the two link columns, Contact us below). `AGENTS.md` §11 item 13 updated; DESIGN.md's note on 14px headings no longer names the footer. |
+
+Tests: new `components/layout/__tests__/site-footer.test.tsx` (3: the headings as the phone footer's without the bar; the grid's proportions, `lg:contents`, the rows' 24px and 8px; the address in one line with the `tel:`/`mailto:` links). Web unit 1358/1358 (158 files); `tsc`, eslint and prettier clean. Measured on the dev site at 768, 1024, 1280, 1440, 1467 and 1920px and in dark mode: no sideways scroll; headings 18px/600 at every width; the contact rows level with the links (both 78px down at every width from 1024px). The same design-hook false positive as the phone footer's test, ignored for this test file only.
+
+## 2026-12-20 — The phone footer's address in one line (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| In the phone footer's Contact us card (`components/layout/mobile-footer.tsx`), the address is **one line**: the first line, city, state and country joined by commas — "Meena Bazar, Motihari, Bihar, India" — where it was the first line over "Motihari, Bihar, India". It takes 237px; it fits on one line from 360px and, on the narrowest phones (320–340px), wraps into two balanced lines (`text-balance`: "Meena Bazar," over "Motihari, Bihar, India", not a lone "India"). A part not set leaves no stray comma. | Owner, 2026-12-20: "for this text Meena Bazar Motihari, Bihar, India make them in single row". | Phone footer only: the desktop footer still shows the address on two lines. Same parts as before (line 2 and the postal code were not shown, and still are not). `AGENTS.md` §11 item 13 updated. |
+
+Tests: `components/layout/__tests__/mobile-footer.test.tsx` — the card test now expects the address as one run of text ("Main Road, Patna, Bihar, India", no child lines, balanced); the details test adds an address with only city and state ("Patna, Bihar"). 3/3; web unit 1355/1355 (157 files); `tsc`, eslint and prettier clean. Measured on the dev site at 320, 340, 360, 375, 390, 414, 430, 640 and 767px: one line from 360px, two below; no sideways scroll.
+
+## 2026-12-20 — The phone footer's Explore and Information headings bold, over the marigold bar (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| In the phone footer (`components/layout/mobile-footer.tsx`, below 768px), the two link columns' headings, **Explore** and **Information**, are set as the Contact us card's title: 18px, **600** (the heaviest weight the site loads), in the title ink — they were 14px, 500, in the foreground — each over the same short **marigold bar** (40 × 3px, round ends) at its start, with the links 10px further down than before. One heading style and one bar for all three of the phone footer's headings (`FOOTER_HEADING`, `HeadingBar`); the card's bar is centred. | Owner, 2026-12-20, with a screenshot of the two columns and a reference: "Explore , Information make bold and also add that yellow underline … the seconf image is the refrenece you can see the text boldness". | Phone footer only; the desktop footer's headings stay plain. The links, their order and the columns' names ("Explore", "Information" navigation landmarks) are unchanged. At 320px "Information" is 104px in a 120px column. `AGENTS.md` §11 item 13 updated (an exception to item 54's 500 for small headings, here only); DESIGN.md's Plain Heading Rule exception widened to the three headings. |
+
+Tests: `components/layout/__tests__/mobile-footer.test.tsx` — new "heads both link columns as the card is headed" (title ink, `text-body-lg`, semibold, not centred; the bar right after each heading, at its start; the links after it); the card test now finds its bar by `data-footer-heading-bar`. 3/3; web unit 1355/1355 (157 files); `tsc`, eslint and prettier clean. Checked on the dev site at 320, 360, 390, 430, 640 and 767px and in dark mode: no sideways scroll.
+
+## 2026-12-20 — The phone footer's Contact us as a card, to the owner's reference (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| In the phone footer (`components/layout/mobile-footer.tsx`, below 768px), the Contact us block is a **card**: the site's resting card (`card-standard` — the surface, the card hairline, the card shadow — 16px corners, 20px by 24px padding) in place of the hairline above a plain block; **"Contact us" centred** in the title ink at 18px, 600 (was 14px, 500, left), over a **short marigold bar** (40 × 3px, round ends); then the address, the phone and the email, 16px apart, each behind its solid mark **in marigold** (was grey; the marks a little larger: the pin 16px tall, the handset 15px, the envelope 16px wide). The rows start at the card's padding, as in the reference; from 640px, where the card is wide, they are one block centred under the title. With no details set, "Send us a message" is centred in the card. | Owner, 2026-12-20, with a screenshot of the phone footer and a reference card: "the first image atched is our mobile fotter view design and the second image design i want it kindly make it". | Phone footer only: the desktop footer and the phone's Explore and Information headings stay plain. The words, links and landmarks are unchanged ("Contact us", the organisation's own details, `tel:` and `mailto:` links, the region named "Contact us"). Not taken from the reference: its heading ("Get In Touch"), its "Address:" label and its WhatsApp mark (nothing records that the number takes WhatsApp). The bar is a recorded exception to DESIGN.md's Plain Heading Rule; `AGENTS.md` §11 item 13 updated. |
+
+Tests: new `components/layout/__tests__/mobile-footer.test.tsx` (2: the card, the centred title, the marigold bar right under it, three marigold marks and the `tel:`/`mailto:` links; a missing detail leaves no row, and with none the card offers the contact form). Web unit 1354/1354 (157 files); `tsc` and eslint clean; prettier clean on the changed files. Checked on the dev site at 320, 360, 390, 430, 640 and 767px and in dark mode: no sideways scroll; the email stays on one line at 320px. End to end (isolated copy, `shell` + `journeys`, all four projects): 241 passed, 28 skipped, 35 failed, none from this change (most fail on desktop and tablet too, where the phone footer is not shown): 8 the owner's white-on-orange Donate exception (3.17:1), 8 "All categories" (§9 row 70), 8 the homepage cause tiles and 4 "Staff sign-in" (stale tests, recorded), 4 the events journey (§9 row 73: its event's date has passed in `sailent_e2e`), 1 the campaign hero's `lg:hidden` percentage on desktop, 2 the 320px sideways scroll (§9 rows 69 and 71). A temporary check in the copy (deleted) found no axe violation inside the footer and no footer element past the screen's edge at 393 and 320px on four pages, and the card drawn with the E2E organisation's details. A design-hook false positive (the test's `next/image` stand-in read as a broken image) is ignored for that test file only (`.impeccable/config.json`).
+
+## 2026-12-19 — The one-time code as six boxes, with a wave while checking and a shake on a refusal (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `components/auth/otp-input.tsx` (`OtpInput`): the six-digit code as **six boxes** in one row the width of the email field — each the site's field (control border, 8px corners, surface, 48px tall; 6px apart, 8px from 640px; the digit 20px semibold) — drawn from the value over **one real, transparent input** (`id="code"`, `name="code"`, label "OTP", `inputmode="numeric"`, `autocomplete="one-time-code"`, digits only, at most six, a pasted whole code replacing what was typed, the caret kept after the last digit; password-manager badges off). The box being typed into takes the focus border and halo with a blinking brand caret; a typed digit settles in. **Checking:** a brand wave runs across the boxes (`otp-wave`: each lifts 3px and takes the brand border and a 9% tint in turn, 100ms apart, every 1.2s; the field read-only meanwhile). **Refused:** the six boxes red, the row shakes once (Web Animations API, 420ms; replays on each new refusal without a remount), the message under them; **editing the code clears the refusal** (the boxes and the message). Under reduced motion no wave, shake, settle or blink — the boxes hold the brand tint while checking. Used by `DonorSignInForm` and `DonorSignUpForm` in place of the single field with the shield icon; their "Login" / "Create account" buttons now use the button's own loading mode (`isLoading`: the spinner and "Checking…", the width held) at full colour while busy. `styles/globals.css`: the `otp-wave`, `otp-pop` and `otp-caret` utilities | Owner, 2026-12-19, with a screenshot of the sign-in code field: "the otp input box design should be in box design and add animation when login button click after fill the otp you can take refernece from the internet make it minimal and modern good looking"; chose "Sign-in and sign-up" (the event registration form keeps its own small code field) and "Wave, shake on error". The pattern is the one shadcn's "Input OTP" made common: one input under drawn slots | `AGENTS.md` §11 item 27 and `apps/web/DESIGN.md` (Inputs / Fields) updated. The auth flow is unchanged: the same actions, the same `code` posted, a good code redirects as before; nothing is auto-submitted. The code step stays inside a 1280×720 window on both pages (`dashboard.spec.ts`). Checked in an isolated copy against the E2E stack (no email sent), sign-in and sign-up, at 1440, 1024, 768, 390, 360 and 320px and in dark mode: the row exactly the button's width at each (394 / 394 / 394 / 316 / 286 / 246px), boxes 59 / 48 / 43 / 36px wide, every state as described, no sideways scroll |
+
+Tests: new `components/auth/__tests__/otp-input.test.tsx` (9: one labelled numeric input under six hidden boxes; digits only, at most six; a pasted code replaces; the active box and caret only with focus; the last box once full; red and `aria-invalid` when refused; the wave in 100ms steps while checking, read-only, no active box; one shake per new refusal; none under reduced motion). `sign-in-form.test.tsx` — the verify action is now mocked per test; new: the six boxes and the focus; "Checking…" with the spinner and the wave while the check is pending; a refused code shows red boxes, the message and one shake, keeps the digits, and editing clears it (6/6). `sign-up-form.test.tsx` — the refusal turns the boxes red and editing clears it (4/4). Web unit tests **1352/1352** (156 files); `tsc`, eslint and prettier clean. `e2e/dashboard.spec.ts` "asking for a code reveals nothing…" now also checks the six equal boxes in one row on the email field's edges, no sideways scroll, typing fills them, and a wrong code is refused in red with the digits kept: **102 passed, 6 skipped** (by design) on all four projects. The dev site could not be used for the code step after three test requests: its own limit (three codes per client per 15 minutes) refused further ones — the limit working. The isolated copy was reinstalled (its packages had been removed by the system's temp-folder clean-up) with `--no-frozen-lockfile`, because of §9 row 68.
+
+## 2026-12-08 — "More stories" in the site's section heading (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The "More stories" band at the foot of a story (`app/(public)/stories/[slug]/page.tsx`) is headed by `SectionHeading`, as "Campaigns supporting this program": the section title (Poppins 600, the title ink, `text-section` — 18px on a phone to 26px at 1440px — with the marigold stroke under "stories"), its line under it at the section-lead size, and "View all stories" in the section heading's link style at the right (under the line on a phone). It replaces a hand-made heading at 400 (24/30px) and its own link. The line's words and the link's target are unchanged | Owner, 2026-12-08: "for this header More stories in stories detail page use that header design" | `AGENTS.md` §11 item 63 updated. Checked on the dev site at 320, 390, 768 and 1440px (and 1440 dark): 600, stroked, the title ink; no sideways scroll |
+
+Tests: `app/(public)/stories/[slug]/__tests__/page.test.tsx` — new "heads 'More stories' with the site's section heading": 4/4; `tsc`, eslint and prettier clean. No end-to-end test refers to the band.
+
+## 2026-12-08 — The blog article's header as the story page's: the photo first, the title centred under it (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/blog/<slug>` (`components/blog/article-view.tsx`, also `/dev/article`) opens with the photograph (`DetailPhoto`, no margin of its own: 24px under the site header, 32px from 1024px). The title follows it, **centred**: `SectionTitle` (Poppins 600, title ink, the marigold stroke under the last word) at `text-h2`, 24px on a phone to 30px, 32/40px under the photo, at most 48rem wide; still the page's one h1 (`DetailTitle` is no longer used here). Then the card, 32px under the title (40px from 768px), unchanged: the date capsule, the summary, the body and the share bar. **No hairline** between title and card (the story and event pages draw one before their content; here the card's edge is the line) and no facts row. A post without a photograph opens with its title, with no gap kept for the photo | Owner, 2026-12-08: "do it with blog detail page now", after the story and event pages | **The fourth exception to `AGENTS.md` §11 item 63** — only the campaign page keeps its title above the photo; item 63 and `apps/web/DESIGN.md` updated. Checked on the dev site, all five posts at 320px (one has no photograph) and the school-kit post at 390, 768, 1024 and 1440px (and 1440 dark): one h1, centred to the pixel, 24 / 24.7 / 28.5 / 30 / 30px at 600; the longest titles in four lines at 320px; no sideways scroll |
+
+Tests: `article-view.test.tsx` — "with nothing above it" becomes "with only the photograph above it"; the header test now expects the figure first (its frame `mt-0`), then the h1 centred (`text-h2`, `text-center`, `max-w-[48rem]`, stroked); new "opens with its title when the post has no photograph": blog tests 32/32; `e2e/blog-article.spec.ts` — the layout check expects the title centred on the page (centred text, at most 768px wide, above the card) and the photograph centred, wider than the text, above the title. `tsc`, eslint and prettier clean. Playwright, isolated copy, `blog-article.spec.ts` + `journeys.spec.ts` (blog, site-wide quality, accessibility, print, share) × 4 projects: **116 passed, 47 skipped (by design: widths set once, on desktop), 13 failed** — **all of `blog-article.spec.ts` passes**, the layout check at 320/390/768/1024/1440 for both the seeded post (no photograph) and the sample article included. Of the 13: 8 are the known axe `color-contrast` on the orange Donate / "Support this work" buttons (`/campaigns/school-kits-jharkhand`, `/stories/sunita-finished-school`), 1 the known "homepage has no horizontal scroll" on mobile-xs (§9 row 71), and 4 were "journey: homepage → blog" looking for the author's name on the page — **removed on 2026-12-07 by the owner; that day's change did not bring this test up to it** (a miss of 2026-12-07, not of this change). `e2e/journeys.spec.ts` updated: no author or "Written by" in the article, and the structured data's author is exactly "End-to-end Staff" (a real person, never "Admin"); **re-run 4/4 passed**.
+
+## 2026-12-08 — The event page's header as the story page's: the photo first, the name centred under it (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/events/<slug>` (`components/events/event-registration-hero.tsx`) opens with the photograph (`DetailPhoto`, no margin of its own; the section's top padding now 24px, 32px from 1024px, as the story page — the title had been 24/32/40px down). The event's name follows it, **centred**: `SectionTitle` (Poppins 600, title ink, the marigold stroke under the last word) at `text-h2`, 24px on a phone to 30px, 32/40px under the photo, at most 48rem wide; still the page's h1 (`#event-title`; `DetailTitle` is no longer used here). Then the date, time and place **centred**: below 640px one centred block (`w-fit`, one fact under another, the icons in line — centred rows of their own zigzagged at 320px), from 640px one centred row (the shared row's corners overridden up to 767px); from 1280px the last fact drops its padding so the row is exactly centred. Then a hairline across the page (`data-event-rule`, `aria-hidden`), and "About this event", the registration and the side card as before | Owner, 2026-12-08: "now the event page event name in event detail page should be same design like stories detail page" | **The third exception to `AGENTS.md` §11 item 63**, after the programme and story pages; item 63 and `apps/web/DESIGN.md` updated. Checked on the dev site, all four events at 320px and Champaran Mahosutsav at 390, 640, 700, 767, 768, 1024 and 1440px (and 1440 dark): one h1, centred, 24 / 24.7 / 28.5 / 30 / 30px at 600; the facts' block or row centred to the pixel, the icons in one line on a phone; no sideways scroll |
+
+Tests: new `components/events/__tests__/event-registration-hero.test.tsx` (2) — the photograph first with no margin, the name after it as the h1 `#event-title`, centred and stroked, the section 24/32px down; the three facts centred (a block on a phone, a row from 640px, never the corners); the hairline. It caught the 640–767px corners before they shipped. Event component tests 44/44; `tsc`, eslint and prettier clean. Playwright, isolated copy, `events.spec.ts` + `journeys.spec.ts -g "event|site-wide quality"` × 4 projects: **79 passed, 5 failed**. Four were "journey: homepage → events" looking for "DATE" and "LOCATION" labels that **the 2026-12-06 event header had already removed** (a miss of that day's change, not of this one: the test was not brought up to it) — **`e2e/journeys.spec.ts` updated** to the page as it is: the h1, then the facts row with three items, the date and the seeded city "Pune, Maharashtra"; **re-run 4/4 passed**. The fifth is the known "homepage has no horizontal scroll" on mobile-xs (`DEVELOPMENT_STATUS.md` §9 row 71). "every page has exactly one h1", "events has no horizontal scroll" and the whole of `events.spec.ts` pass on every project.
+
+## 2026-12-08 — The story's chapter titles semibold (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The story page's four chapter titles — "The challenge", "What we did", "The journey", "The outcome" (`app/(public)/stories/[slug]/page.tsx`) — go from 400 to **600** (`font-semibold`), the weight of the programme page's "The challenge" and "Our approach" since 2026-12-07. Size unchanged: 20px, 24px from 640px | Owner, 2026-12-08: "The challenge, What we did, The journey, The outcome should be little bolder these text like pregramm detal page headers text" | `AGENTS.md` §11 item 63 updated. Checked on the dev site at 390 and 1440px: all four at 600 (20px / 24px), no sideways scroll |
+
+Tests: `app/(public)/stories/[slug]/__tests__/page.test.tsx` — new "sets the chapter titles semibold, as the programme page's": 3/3; `tsc`, eslint and prettier clean.
+
+## 2026-12-08 — No reading time on a story (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The story page's "N min read · Reading time" fact is removed with the `readingMinutes` estimate that made it (`app/(public)/stories/[slug]/page.tsx`); the facts under the title are the place and the "Published" date. On a phone they are 20px apart (32px from 640px), so the longest pair, "Bastar, Chhattisgarh" and "26 October 2026", shares one centred row at 320px | Owner, 2026-12-08: "remove this 5 min read Reading time" | `AGENTS.md` §11 item 63 and `apps/web/DESIGN.md` updated. The blog's own reading time (`lib/blog/reading-time.ts`, used by the blog cards and the admin editor) is untouched. Checked on the dev site, all four stories at 320, 390, 768 and 1440px: two facts, one row, centred to the pixel, no "min read" anywhere on the page, no sideways scroll |
+
+Tests: `app/(public)/stories/[slug]/__tests__/page.test.tsx` — the facts are the place and the date only, no "min read" or "Reading time" on the page, 20px apart on a phone: 2/2; `tsc`, eslint and prettier clean.
+
+## 2026-12-08 — The story page's header as the programme page's: the photo first, the title centred under it (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/stories/<slug>` (`app/(public)/stories/[slug]/page.tsx`) opens with the photograph (`DetailPhoto`, no margin of its own: 24px under the site header, 32px from 1024px). The title follows it, **centred**, as the programme name is: `SectionTitle` (Poppins 600, title ink, the marigold stroke under the last word) at `text-h2` — 24px on a phone, 30px from 1024px — 32/40px under the photo, at most 48rem wide; it is still the page's h1 (`DetailTitle` is no longer used here). Then the facts (place, "Published" date, reading time), **centred at every width** — on a phone in two centred rows, where the campaign page's corners had left "5 min read" alone at the left under a centred title; from 1280px the last fact drops its padding so the row is exactly centred. Then a hairline across the page (`data-story-rule`, `aria-hidden`), and the story 40/48px under it (was 48/56px under the facts). `loading.tsx` follows the new shape | Owner, 2026-12-08: "same header pacement i want in stories detail page", after the programme page's of 2026-12-07; asked whether to put the story in a card as well, chose "Under photo, no card" | **The second exception to `AGENTS.md` §11 item 63**, after the programme page; item 63 and `apps/web/DESIGN.md` updated. The chapters, the related campaign box, the gallery and "More stories" are unchanged. Checked on the dev site at 320, 390, 768, 1024 and 1440px (and 1440 dark): one h1, centred, 24 / 24.7 / 28.5 / 30 / 30px at 600; the facts' rows centred to the pixel; all four stories' titles in two lines at 320px; no sideways scroll |
+
+Tests: new `app/(public)/stories/[slug]/__tests__/page.test.tsx` (2) — the photograph first with no margin, the title after it as the one h1, centred, stroked; the facts centred (not in the corners) with place, date and reading time; the hairline, then the chapters. Web unit tests **1335/1335** (154 files); `tsc`, eslint and prettier clean. Playwright, isolated copy, `journeys.spec.ts -g "site-wide quality|stor"` × 4 projects: **55 passed, 5 failed** — "story detail has no horizontal scroll", "every page has exactly one h1", "every page has a unique title and a canonical URL" and the stories journey pass on every project. The failures are known: `/stories/sunita-finished-school`'s axe audit on all four projects, one `color-contrast` node each — the orange "Support this work" button, white on `#EB6A1F` at 3.17:1 (the owner's accepted Donate-orange exception; confirmed on the dev site: no other violation), and "homepage has no horizontal scroll" on mobile-xs (`DEVELOPMENT_STATUS.md` §9 row 71). The copy first failed to build: its packages' `dist` folders were empty while stale `*.tsbuildinfo` files kept `tsc` from writing them again; deleting those files in the copy (never the repository) fixed it.
+
+## 2026-12-07 — The programme card's three titles a step bolder (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| In the programme page's About card (`components/programs/program-about-section.tsx`): "About this program" 400 → **500** (`font-medium`, 24px), "The challenge" and "Our approach" 500 → **600** (`font-semibold`, 20px). Sizes unchanged | Owner, 2026-12-07, with a screenshot of the card: "the titles About this program, The challenge, Our approach should be little bolder the programme detailas page" | One step each, within the site's Poppins 400/500/600. The programme's name above them (600, the marigold stroke, centred; 24.7px at 390px, 30px at 1440px) keeps the lead. `AGENTS.md` §11 item 38 updated. Checked on the dev site (`/programs/disaster-relief`) at 390 and 1440px: the weights as above, Poppins 500 and 600 loaded, no sideways scroll |
+
+Tests: `program-detail.test.tsx` — the card test now checks the three titles' size and weight: programme tests 40/40; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The programme page without its title above the photo; the card's name is the h1 (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `ProgramDetailHero` draws the photograph alone: the h1 above it (`DetailTitle`) is removed, and the photo takes its place with no margin of its own (`mt-0`), 24px under the site header (32px from 1024px). The name at the top of the About card (`program-about-section.tsx`) becomes the page's **h1** (`#program-title`, was a `<p>`). The card is now always drawn — with the name alone when the record has no description, challenge or approach (it used to be left out) — so the page always has its one h1. `SectionTitle`'s note on `as="p"` back to its original | Owner, 2026-12-07, with a screenshot of "Healthcare" over its photo: "remove the name from the top of the that image" — the same day they had chosen to keep it there as well as in the card | **The programme page becomes the one exception to `AGENTS.md` §11 item 63** (every detail page opening with its title above the photo); items 38 and 63 updated. Checked on the dev site at 320, 390, 768, 1024 and 1440px: one h1, "Healthcare", in the card; the photo 24 / 32px under the header; no sideways scroll |
+
+Tests: `program-detail.test.tsx` — the header tests rewritten for the photograph alone (no heading, no text, no link or button, no top margin); the card test now expects the name as the h1 before "About this program", "The challenge" and "Our approach"; "is left out altogether when the record has none of the three" becomes "keeps the name, the page's h1, when the record has none of the three": programme and section tests 67/67; `tsc`, eslint and prettier clean. Playwright, isolated copy, `journeys.spec.ts -g "program detail page|site-wide quality|programs listing"` × 4 projects: **59 passed, 9 failed** — "homepage → programs" (the h1 "Education", "About this program"), "every page has exactly one h1" and "program detail has no horizontal scroll" pass on every project. The 9 failures are not on the programme page: 8 are the recorded stale "All categories" tests on /programs (the listing has no such button), and 1 is **"homepage has no horizontal scroll" on mobile-xs (320px)** — failing 3 of 3 on a re-run, not on the known list, not reproduced on the dev site (`sailent_dev`, which shows the hero; the E2E database shows the featured campaigns rail first). Not investigated; recorded in `DEVELOPMENT_STATUS.md` §9.
+
+## 2026-12-07 — The programme's name at the top of its About card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The programme page's About card (`components/programs/program-about-section.tsx`) opens with the programme's name, centred: the site's section title (`SectionTitle`, Poppins 600, title ink, the marigold stroke under the last word) at `text-h2` — 24px on a phone to 30px from 1024px, so it leads "About this program" (24px at 400) at every width — then a hairline across the card, then "About this program", "The challenge" and "Our approach" as before. The name is a `<p>`, not a heading, since the page's h1 is already the name. The page title above the photo stays. `SectionTitle`'s note on `as="p"` now allows this use | Owner, 2026-12-07, with a screenshot of the card: "i want that program name in that card center top with proper good design"; asked whether to move the title or keep both, chose "Keep both" | `AGENTS.md` §11 item 38 updated. Checked on the dev site at 320, 390, 768, 1024 and 1440px, light and dark: the name centred to the pixel, the longest name ("Women Empowerment") in two centred lines at 320px inside the card, no sideways scroll on any of the six programmes |
+
+Tests: `program-detail.test.tsx` — new "opens the card with the programme name, centred, above a hairline" (the name first, centred, stroked, a paragraph; the headings still "About this program", "The challenge", "Our approach"; the hairline before the parts): programme and section tests 67/67; `tsc`, eslint and prettier clean. `e2e/journeys.spec.ts` still finds the "About this program" heading; the end-to-end suite was not re-run.
+
+## 2026-12-07 — The programme page without "Explore campaigns" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The outline "Explore campaigns ↓" button under the programme's photograph (`components/programs/program-detail-hero.tsx`) is removed, with the header's `hasCampaigns` prop (`app/(public)/programs/[slug]/page.tsx` no longer passes it). The header is now the title and the photograph only; the campaigns section below keeps its `#campaigns` anchor | Owner, 2026-12-07, with a screenshot of the button: "remove this button from the programm detail page" | `AGENTS.md` §11 items 38 and 63 updated. Checked on the dev site (`/programs/education`): no link or button in the header at 390 and 1440px, "About this program" 32px / 48px under the photo, no sideways scroll |
+
+Tests: `program-detail.test.tsx` — the header test now expects no "Explore campaigns" and no link or button at all; the no-campaigns case no longer passes `hasCampaigns`: programme component tests 39/39; `tsc`, eslint and prettier clean. No end-to-end test referred to the button; the end-to-end suite was not re-run.
+
+## 2026-12-07 — The blog article on the site's own background: no glow (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The blog article's violet-and-blue glow at the top of the page (`article-glow`: an `aria-hidden` element in `article-view.tsx` and its utility in `styles/globals.css`) is removed; the page shows the site's own ground, `--background`, as every other page. The frosted card (`article-glass`) stays | Owner, 2026-12-07, after asking "blog detail page background color is diffrent than other page am i right?": "it should be this color #F9F9FC on the blog detail page background" | Ends item 32's colour-wash exception (the card's shadow remains its one exception). Sampled beside the title at 1280px: the blog article, a story and an event page all draw `#F9F9FC` in light and `#0D0C13` in dark — the site's token is `oklch(0.984 0.004 290)`, which the browser draws as `#F9F9FC` |
+
+Tests: `article-view.test.tsx` — "puts one glow behind the card" rewritten to "draws no glow: the page is on its own ground, as every other page"; `e2e/blog-article.spec.ts` — the layout check expects no glow (the print check already expected none): 41 passed, 47 skipped (isolated copy); blog unit tests 31/31; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The blog article card 20% wider (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The article card goes from at most 762px (`max-w-[47.625rem]`) to **914px** (`max-w-[57.125rem]`), so its text column from 680px to **832px** from 1024px; the admin blog form (`blog-form.tsx`) and the `/dev/article?view=editor` preview go from 46.625rem to **56.125rem**, so the editor still breaks lines exactly where readers' do. Below 1024px the card takes the page's width as before | Owner, 2026-12-07, with a screenshot of the card: "make the blog content card 20 percent increases width" | Replaces the 680px measure of `AGENTS.md` §11 item 32. At 18px a line now holds about 90 characters (about 75 before). Checked on the dev site: 914 / 832px at 1024, 1280 and 1440px; 720px and 358px cards at 768 and 390px, unchanged; no sideways scroll |
+
+Tests: `article-view.test.tsx` (the frame's `max-w-[57.125rem]`); `e2e/blog-article.spec.ts` — 832px of text and a 914px card from 1024px, and the editor's text 832px like the page's — with `admin-blog-editor.spec.ts`: 50 passed, 50 skipped (isolated copy); blog unit tests 37/37; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — Blog posts written in the reference's structure; article headings semibold (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| **Content (local `sailent_dev` only):** the four short posts — the Mahashivratri cows post, the Republic Day post, the 2026 resolutions post and "Stories of Hope" — rewritten from one heading and a paragraph or two into the reference's structure: an opening with the key words in bold, short one-idea lines, section headings (`#`, rendered as h2 at 24px), one smaller "why" heading (`##`, h3 at 20px), a bulleted and a numbered list, and a closing line linking to the campaigns (`/campaigns`, or the post's programme). Every fact is one the post already stated (the 300+ cows, the shelter's care, Haryana, the districts' nutrition/healthcare/education work, rural schools in Jharkhand, transport, kits and tutoring); nothing new is claimed (`AGENTS.md` §12), and the reference's own story was not copied. Titles and summaries unchanged, and each opening line written not to repeat its summary (the card shows the summary first); "How a school kit keeps a child in class all year" was already in this form | Owner, 2026-12-07, with a screenshot of another site's article: "write the blogs content like this type you can see the content design where should be bold where should be small" | The posts are not in the seed or any file — they exist only in the local database (ids `a1111111-…` to `a4444444-…`). Old content backed up in the session scratchpad (`backups/blog-content-before-rewrite-*.csv`); the final text of the four is `blog-posts-rewritten.md` there, ready to enter through Admin → Blog wherever these posts exist. **Production not touched**; posts there are edited through Admin → Blog |
+| **Design:** an article's headings are semibold (`ARTICLE_PROSE`, shared with the admin editor) | At 500 since item 54 (2026-12-04), a 20px heading over 18px text barely read as a heading; the reference's headings are bold, as the site's section titles have been since 2026-12-06 (item 60) | Every article and the admin editor; sizes unchanged (24 / 20 / 18px) |
+
+Tests: `article-prose.test.ts` — new "sets the author's headings semibold, above the 18px text"; blog, markdown and editor tests 108/108 (+1); prettier and eslint clean.
+
+## 2026-12-07 — The blog article's date as a capsule in the card (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The date leaves the facts row under the photograph (which is gone) and opens the article card as a capsule (`[data-article-date]` in `article-view.tsx`): a rounded pill with the share bar's hairline and sunken ground, a violet calendar disc, "Published", a hairline divider and the date in ink (`<time datetime>`), on one line — 12px text and tighter spacing under 360px so it fits a 320px phone's card. No capsule for a post with no publication date | Owner, 2026-12-07, with a screenshot of the card: "add these info - 29 November 2026 Published in this card with capsule design and it look good and design also" | `DetailFact`/`DetailFacts` are no longer used by the article. Checked on the dev site at 320, 390 and 1280px, light and dark: one line, 38px tall, no sideways scroll |
+
+Tests: `article-view.test.tsx` — "puts the date in a capsule at the top of the card — no author, no reading time", "shows no date capsule for a post with no publication date", and the card-structure test now expects no facts row and the capsule before the summary; `e2e/blog-article.spec.ts` — the layout check measures the capsule (on the text's left edge, above the body, no wider than the text) and the facts test checks the capsule (first in the card, round, one line, `Published <date>`, no author or reading time): 41 passed, 47 skipped (isolated copy); blog unit tests 31/31; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The blog article shows its date only: no author, no reading time (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The facts row under a blog article's photograph (`article-view.tsx`) keeps "Published" and the date; "Written by" with the author's name and "N min read · Reading time" are removed. A post with no publication date shows no facts row | Owner, 2026-12-07: "dont want this Development Admin Written by and 1 min read Reading time in blog details page" | The article's structured data for search engines (`blogPostingSchema`) still names the author, hidden from view. The blog listing's cards are unchanged. `lib/blog/reading-time` stays (the admin editor uses it) |
+
+Tests: `article-view.test.tsx` — "gives the author, the date and the reading time as the facts…" rewritten to "gives the date as the one fact under the photograph — no author, no reading time", plus "shows no facts row for a post with no publication date"; `e2e/blog-article.spec.ts` — the facts test now expects the date alone and no "Written by", "Reading time" or "min read" in the header: 41 passed, 47 skipped (isolated copy); blog unit tests 31/31; `tsc`, eslint and prettier clean. Checked on the dev site: no "Written by", "min read" or "Reading time" on `/blog/stories-of-hope-education-creating-brighter-futures`.
+
+## 2026-12-07 — No image captions on the public website (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The blog article no longer shows the featured photograph's caption (`article-view.tsx`), and `MediaFigure` (`media-frame.tsx`; a story page's gallery) no longer shows a caption under a photograph. Those were the only two public places an image caption appeared: a campaign's and an event's gallery carry captions in their data but never showed them, and the `figcaption`s in article and campaign bodies are quote attributions ("— Name"), not image captions | Owner, 2026-12-07, after asking where "A student at an outdoor class near Ranchi." came from (the photo's caption in the media library): "it should be not show in public website of the image caption" | The media library's Caption box and the featured-image picker's "Caption (optional)" stay, and stored captions are kept; the API still returns `featuredImageCaption`, unused. Checked on the dev site: neither post using that photo shows the line |
+
+Tests: `article-view.test.tsx` — "shows the library caption under the photograph only when there is one" rewritten to the new rule, "shows no caption under the photograph, even when the library holds one"; new `media-figure.test.tsx`; blog, media and story tests 37/37; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The event card's share icons as the real logos (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The event side card's Facebook and WhatsApp buttons (`event-summary-card.tsx`) draw the site's own logo marks (`FacebookGlyph`, `WhatsAppLogo` in `social-icons.tsx`, as on the campaign card and the blog's share bar), white on the networks' colours — Facebook's current blue `#0866FF` (was `#1877F2`), WhatsApp's `#25D366`. They were hand-drawn here: Facebook's circled "f" inside the blue circle, and WhatsApp's handset without its speech bubble, both at 14px | Owner, 2026-12-07, with a screenshot of the two: "fix these icons from event detail page its not looking real one" | Same size (32px circles), links and labels; the copy-link button unchanged. Checked on the dev site at 390 (light and dark) and 1280px |
+
+Tests: events unit tests 42/42; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The event form's terms and privacy links: same window, no underline (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| On the event registration form, "I agree to the Terms of use and Privacy policy of Sailent Foundation." — both links lose `target="_blank"` and the underline; they are violet and semibold like the checkout's (`CONSENT_LINK` in `event-registration-flow.tsx`) | Owner, 2026-12-07, with a screenshot of the line: "make sure it should be same windo and also remove the under line" | Following a link leaves the form: checked on the dev site, a name typed before clicking "Terms of use" is empty after Back. The checkout dialog's links (`donation-checkout.tsx`) still open in a new tab, so a donation in progress is not lost |
+
+Tests: `event-registration-ready.test.tsx` — new "open the terms and the privacy policy in the same window, not underlined"; events unit tests 42/42; `tsc`, eslint and prettier clean. Checked on the dev site at 390px: no `target`, `text-decoration: none`, "Terms of use" opens `/terms` in the same tab.
+
+## 2026-12-07 — No "What it means" on stories (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| **Website:** the story page's quote card ("What it means" in italics, "— Sailent Foundation", the blue leaves) is removed from the side column (`app/(public)/stories/[slug]/page.tsx`; its `BlueLeaves` and `siteConfig` imports with it). The reading time and the meta description / structured-data line count the four sections the page shows (challenge, what we did, journey, outcome), no longer `impact` | Owner, 2026-12-07, with a screenshot of the card: "remove this"; asked whether the admin box should go too, chose "Card and admin box" | The side column holds the related campaign (or "Support this program") only |
+| **Admin:** the story form has no "What it means" box; `storyFields` sends no `impact`, so a save leaves a stored one as it was (never wiped) | The same | `success_stories.impact` stays, unused; the API still accepts and stores the field |
+| **API:** `publishBlockers` no longer counts `impact` as the story — a story with only "What it means" is refused publication (field `challenge`), as a summary-only one has been since 2026-12-06 | Otherwise such a story would publish as an empty page | `stories.service.ts` |
+| **A missed test from 2026-12-06:** `e2e/admin-stories.spec.ts` still filled the story form's Summary box, removed that day, so four of its tests timed out. They now fill "The challenge" (the story, which is what makes a draft publishable since then) and the first asserts that neither the Summary nor the "What it means" box is there | Found running that spec for this change | — |
+
+Tests: API `stories.spec.ts` 36/36 — new "refuses to publish a story that has only \"What it means\"" and "keeps a stored \"What it means\" when a save does not send one"; web `story-fields.test.ts` — no `impact` sent from a new story, an edit, or an old tab that still posts it; web unit 1328/1328 (152 files); `e2e/admin-stories.spec.ts` (isolated copy): the five tests from "creates a draft…" on 5/5 on desktop (one project by design). **Its first test, "opens the stories list", fails and is NOT caused by this change:** it expects the admin heading "Success stories" and a "Draft a story" link, while the page (committed in `8996520`, visual polish Phase 4B–C) says "Impact stories" and "Draft story" — and its own breadcrumb still says "Success stories". Already a known issue (`DEVELOPMENT_STATUS.md` §9 row 38); left as it is. Verified on the dev site: `/stories/sunita-finished-school` ("A New Beginning for Meera") shows no quote at 390 and 1280px. `tsc` (web, api), eslint and prettier clean.
+
+## 2026-12-07 — "Account active" kept inside its card on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The signed-in box on an event's registration form ("Signed in as …", the email, "Account active"; `event-registration-flow.tsx`) is a three-column grid whose text column can shrink (`minmax(0,1fr)`), so the pill stays inside the card. **On a phone the pill stays at the right of the name's row**, a little more compact (11px, the icon box 32px); the name wraps there if it must, and the email takes its own line under both, never cut. Only where the card is under 15rem inside (a 320px phone, `@container`) does the pill drop under the text. From 640px it is the one row it always was | Owner, 2026-12-07, with a screenshot of the pill past the card's edge: "in mobile view its out of the cards fix it". The name-and-email group could not shrink, so the pill ran out of the card at every phone width (by 90px at 390px). A first fix that put the pill under the text on every phone was turned down the same day: "last design was good but only issue was the text Account active capsule over the card you should do in that card only in mobile view" | A phone card is 274px inside at 390px; the name line (~200px), the pill (~100–120px) and the icon cannot share one line at full length, hence the wrap. Checked in the isolated copy as the signed-in E2E donor, and with a long name and email swapped in, at 320, 360, 390, 430, 640, 768 and 1280px: the pill inside the card (beside the name from 360px), the email never cut, no sideways scroll |
+
+Tests: events unit tests 41/41; `tsc`, eslint and prettier clean. The checks above were a throwaway spec in the isolated copy, not added to the suite: the signed-in donor tests share the API's 100-requests-a-minute budget (`dashboard.spec.ts`), and another signed-in page visit per project risks it.
+
+## 2026-12-07 — "Need help?" and "Share this event" in one row on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| In the event side card (`event-summary-card.tsx`; the event page and the registration page), below 640px: "Need help?" and "Share this event" side by side, the email under them across the card, the phone number with the Facebook / WhatsApp / copy-link buttons at the right. A grid on a phone with the two blocks' wrappers as `display: contents`, so the DOM — reading and tab order — is unchanged; from 640px the two-column layout is as before | Owner, 2026-12-07, with a screenshot of the two stacked: "in mobile view this should be in same row" | The email (183px) and the three buttons (112px) do not fit one row of a 360–390px phone, so the buttons pair with the phone number; checked at 320, 360, 390 and 430px: headings in one row, email not truncated, no sideways scroll. `AGENTS.md` §11 item 63 |
+
+Tests: `event-detail.test.tsx` — new "keeps help before sharing in reading and tab order, however it is laid out"; web unit 1325/1325 (152 files); `tsc`, eslint and prettier clean. No browser test: the E2E database has no organisation email or phone, so the card shows no "Need help?" there.
+
+## 2026-12-07 — No "Share this campaign" on the thank-you page (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The donation thank-you page's "Share this campaign" button is removed from the Payment summary (`donation-success.tsx`: the `ShareCampaign` component, its native share / copy-link code and the `Share2` icon); the summary ends with "Download receipt (PDF)" and the Razorpay line | Owner, 2026-12-07, with a screenshot of the button: "remove this button" | Supersedes that part of `AGENTS.md` §11 item 15. The round WhatsApp / Facebook / Instagram share buttons on a campaign's donation card (`campaign-share.tsx`) are unchanged |
+
+Tests: `donation-success.test.tsx` — the two tests of the button's sharing (native share; copying the link) went with it, replaced by "offers no way to share the campaign"; the donation components' unit tests 96/96; `tsc`, eslint and prettier clean.
+
+## 2026-12-07 — The thank-you page runs across on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| **The header:** on a phone the tick and the "Payment successful" pill share the top row, and "Thank you, …!" with its sentence takes the card's whole width under them | The pill sat beside the thanks and squeezed it to a word or two a line (owner, 2026-12-07, with screenshots: "all the detail are in potrait i want it in landsacpe mode or something like square type in mobile view") | `donation-success.tsx`, below 640px only |
+| **The amount and the date side by side**, the date on two lines at the right; the amount in words under both. A large amount on a narrow phone (₹1,00,000 and up at 360px) puts the date on its own line, still at the right | The same | — |
+| **The details in two columns** in each group (Status · Payment method, Donation reference · Receipt number, Donor name · Received by, the registration numbers in pairs); the campaign and the donation type across both. A group under 17.5rem (a 320px phone) keeps one column; on a phone the reference numbers drop their extra letter-spacing so a 16-character 80G number fits a column at 360px. The card's side padding is 20px on a phone (was 24px) | The same | The receipt card at 390px is 1,008px tall instead of 1,547px |
+
+Unchanged from 640px: the tablet and laptop layouts are pixel-identical before and after at 768, 1024 and 1280px, so the laptop fit of `AGENTS.md` §11 item 15 is untouched. Tests: `e2e/payment-outcomes.spec.ts` — new "on a phone the thank-you page runs across, and keeps one column at 320px"; the file 40/40 across desktop, tablet, mobile and mobile-xs (isolated copy); `src/components/donations` unit tests 97/97; `tsc` and eslint clean.
+
+## 2026-12-06 — No cancelling one's own event registration (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| **Website:** the "Cancel my registration" button (and its "Yes, cancel my place" step) is removed from the event page's registration area (`event-registration-flow.tsx`), the registration panel (`event-registration-panel.tsx`, with its "cancelling frees your place" line) and Dashboard → Your events; the component `cancel-registration-button.tsx` and the donor action `cancelEventRegistration` are deleted. The lines that promised it: "Your place is free, and you can cancel it at any time" → "Your place is free."; for a full event "Places may/sometimes open … if someone cancels" → "Every place has been taken." | Owner, 2026-12-06, with a screenshot of the button: "user cannot cancel the registration so kinldy remove the button and the rights from the public website" | /events/&lt;slug&gt;, /events/&lt;slug&gt;/register, /dashboard/events; `AGENTS.md` §11 item 64 (new) |
+| **API: the right itself is gone** — no `DELETE /events/:id/registration` (route, `cancelMine`, `cancelRegistrationSchema` removed); a donor calling it gets 404 and keeps the place. A registration ends only when staff cancel the event. Rows cancelled before stay as they are: labelled "You cancelled", refused at the gate, free to register again | "And the rights" | `apps/api/src/modules/events/*` |
+
+Tests: API `events.spec.ts` — new "gives a donor no way to cancel their registration" (404, the seat kept, the registration not cancelled); the four tests of the cancel route's own behaviour (a freed seat reopening a full event, not reopening one closed by hand, refused after attendance, the race with the gate) removed with it; re-registering after a cancellation and the gate refusing a cancelled pass kept, the cancelled row now written directly (`markCancelled`, as the route wrote it); **64/64**. Web: the dashboard browser test now checks there is no cancel on the dashboard or the event page; unit **1325/1325**; E2E `dashboard` + `events` (isolated copy, fresh web + API build) **126 passed**, 6 skipped. tsc (web, api), eslint, Prettier clean. `docs/api-architecture.md` and `docs/phase-9.md` note the change.
+
+## 2026-12-06 — The event page, fixed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| **"About this event"**: the event's description — required in the admin form, never shown on the page — now opens the left column above registration (`SectionHeading`, paragraphs at the section-lead size); left out when empty and in print | With the summary gone the page carried no words about the event at all; the left column was one small box beside a tall card | `/events/<slug>` |
+| **The side card is compact on the event page** (`EventSummaryCard compact`): no photo, title, date, time or place — the header above shows all five — so it holds the fee, the activities, help and sharing; its status shows only while registration is open ("N places left"), as the registration column states closed, full or past itself (it said "Registration closed" twice). The registration page keeps the full card | It repeated the header: the photo and the title twice, the facts twice | `/events/<slug>` |
+| **An event over two or more days** reads as its range — "29–30 Nov 2026" with "Sun – Mon" under it, the time "10:00 am – 8:00 pm" with "Start – end" — in the header and the side card alike (new `eventWhen` in `events-query.ts`); a one-day event keeps its date, weekday, times and length ("4 hours") | Champaran Mahosutsav (29 Nov 10:00 – 30 Nov 20:00) read "10:00 am – 8:00 pm" over "34 hours" | `/events/<slug>`, `/events/<slug>/register` |
+
+Owner, 2026-12-06: "kindly fix the event details page". Tests: new `event-detail.test.tsx` (6: one-day and two-day `eventWhen`, no end; the full card and the compact card; no repeated "closed"). Checked a one-day and a two-day event at 390 and 1440: one title, one photo, the range for the two-day one, "About this event", no sideways scroll. Web **1325/1325**; tsc, eslint, Prettier clean; E2E `events.spec.ts` (isolated copy, fresh build) **24 passed**. `AGENTS.md` §11 item 63.
+
+## 2026-12-06 — Six campaign cards per page on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `/campaigns`: below 768px the grid shows **6 cards per page** — 6, then 12, 18… — and each "View More" adds six; from 768px it stays 8 per page. New `MOBILE_PAGE_SIZE` (`listing-query.ts`). The page still fetches `8 × page` (the server cannot see the screen) and hides the cards past `6 × page` on a phone (`max-md:hidden`), so none is ever skipped; "View More" shows on a phone whenever the page holds more than it shows there, even where a laptop has reached the end; the status line counts what each screen shows ("Showing 6 of 10" on a phone, "Showing 8 of 10" from 768px) | Owner, 2026-12-06: "in campaign mobile add only 6 camaign card ecept 8 in mobile view in every page it should 6" | /campaigns on a phone; `AGENTS.md` §11 item 1 |
+| The homepage's "Discover causes that inspire you" grid already hid its 7th and 8th cards on a phone; it now uses the same constant, and its spoken count follows the screen too | The same | / |
+
+Checked on the dev site at 390, 767, 768 and 1440 (`/campaigns`, `?status=all`, `?status=all&page=2`, the homepage): 6 visible with "View More" below 768px, 8 from 768px, page 2 all 10 at both, the count matching what shows. Web **1319/1319**; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — Detail photos inside the margins on a phone, as on a laptop (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `DetailPhoto` (`detail-header.tsx`): the photograph under every detail title sits inside the page's side margins with rounded corners at every width — 16px of space each side on a phone, 24px on a tablet, 40px on a laptop — instead of running edge to edge, square-cornered, below 768px | Owner, 2026-12-06, with a screenshot of the Bastar campaign photo on a phone: "in mobile view all the pages banner image design are not like desktop view the both side should free space desktop view like" | Campaign, programme, story, event and blog pages; reverses the campaign page's edge-to-edge phone photo of 2026-12-05 (`AGENTS.md` §11 items 22 and 63); DESIGN.md |
+
+Measured on all five at 320, 390, 768 and 1440: the photo's edges on the page margins (16 / 16 / 24 / 40px), aligned with the title, rounded, no sideways scroll. The blog unit and browser tests now assert the margins (blog E2E 41 passed); web **1319/1319**; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — No tagline for programmes (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `program-detail-hero.tsx`: no line under the photo — neither the tagline nor the short description that stood in when there was none; "Explore campaigns" follows the photo | Owner, 2026-12-06, of Education's line ("Helping children stay in school…"): "remove the tagline from the programm and also mak sure this input box removed from the admin oage also and seed file also" | Every programme page; `AGENTS.md` §11 items 38 and 63 |
+| The seed writes no tagline for any of the seven programmes (`packages/database/src/seed/index.ts`); the column stays (stored taglines kept, unused). The programme card no longer falls back to the tagline when a programme has no short description; the /programs search (`programs-query.ts`) and the development search fixtures no longer read it | "And seed file also"; no page shows a tagline | /programs |
+| Admin: **the programme form never had a tagline field** — the line came only from the seed — so there was no box to remove. Its "Short description" is a different field (the cards on /programs, link previews) and stays | "Make sure this input box removed from the admin page" | — |
+
+Tests: the programme hero shows neither text; the card shows no tagline; search does not match on one. Checked all seven programme pages and /programs on the dev site: no tagline or short description under the photo, no tagline on a card. Web **1319/1319**; tsc (web, database), eslint, Prettier clean.
+
+## 2026-12-06 — Every detail page opens with the campaign page's header (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `components/sections/detail-header.tsx`: `DetailTitle` (Poppins 600, title ink, `clamp(18px, 5.4cqi, 32px)`, lines filled, 1.25 / 1.1 from 1024px), `DetailPhoto` (the column's full width, edge to edge on a phone, 16px corners from 768px, 1000:567; `wide` = 2.2:1 from 1024px; `decorative` for the campaign's `alt=""`), `DetailFacts` / `DetailFact` (value over label, corners on a phone). The campaign page (`campaign-hero.tsx`) now builds its header from them (unchanged to the eye) | Owner, 2026-12-06: "just like campaign details page design like header fonts size and placement like use whole widht etc same should be in every detail page"; chose **programme, story, event and blog** pages and **"Remove them"** for the labels above the titles | `AGENTS.md` §11 item 63 (new; items 32 and 38 annotated); DESIGN.md "Detail page header" |
+| **Programme page**: no "Program" badge; the title (was 34–48px at 400), the photo across the page (was beside the words from 1024px), then the programme's line and "Explore campaigns" | The same | `/programs/<slug>` |
+| **Story page**: no category tag; the title (was 34–48px at 400); the photo right under it, edge to edge on a phone; place, "Published" date and reading time as facts under the photo (were a dotted line above it); the soft blurred shape behind the header removed. The chapter icons still follow the story's area | The same | `/stories/<slug>` |
+| **Event page**: no "Home › Events" trail (it also broke the no-visible-breadcrumb rule), one-colour title (the second half was violet), the photo across the page (was framed beside the words with a glow and a "Sailent Event" pill), date / time / place as facts (was a bordered card); the grey band gone; the page, its registration area and the "more events" strip in the site's page container (were 1280px, 112px margins at 1440 against 40px elsewhere) | The same | `/events/<slug>` |
+| **Blog post**: no category above the title; the title, the photo (with its caption) and the author / date / reading time as facts now sit above the glass card at the page's width; the card keeps the summary, the article and its end at 680px of text. The header stays inside `<article data-print="article">`, so printing is as before | The same | `/blog/<slug>` |
+
+Measured on all five at 390, 768, 1024 and 1440: one title style (19.3px on a 390 phone, 32px from 768px except the campaign's narrower column at 1024; 600; #303030; filled lines), nothing above it, the photo edge to edge on a phone and the column's width above, the facts under it, no sideways scroll. Unit: the programme hero, campaign hero and article view tests follow the new header (no badge, semibold title, photo after it, facts list, the card holding the summary/body/end); web **1318/1318**; tsc, eslint, Prettier clean. E2E (isolated copy, fresh build, four projects): `blog-article.spec.ts` follows the new layout (the body and end share the 680px column; the title, the photo — edge to edge on a phone — and the facts span the page; the facts list; the card, then nothing, after the header) and, with `anchors.spec.ts`, **48 passed**. In the wider run (`events`, `journeys`, `anchors`, `campaign`, `blog-article`) every other failure is a known earlier one (the campaign page's donation card and axe checks, the journeys set); `anchors` "moving focus into the stuck site header" failed once under load and passes alone.
+
+**A print fix found by the print test:** printing a blog post from dark mode set the ink back to the old violet-black (`--neutral-900`) while light mode printed #303030, and the title, whose ink is resolved at the page's root, would have printed in dark mode's pale grey. `--ink: #303030` is now the light theme's ink token (`--foreground: var(--ink)`), and the print rule for an article in dark mode sets `--foreground` and `--title-ink` to it. The print test now checks the title's ink too.
+
+## 2026-12-06 — No summary for stories either, and none in site search (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Admin: the story form's **Summary** field is removed (`story-form.tsx`); the save sends no `excerpt` (an empty one would wipe a stored summary on every save) | Owner, 2026-12-06: "do this for stories now", after events lost theirs | Admin → Stories; `AGENTS.md` §11 item 62 |
+| API: a story publishes on its story — at least one of the sections its page shows (challenge, what we did, journey, outcome, what it means) or the older single body (`publishBlockers`, field `challenge`); a summary alone no longer counts. Before, it needed a summary or the body — and the form has no body field, so every new story would have been unpublishable once the summary went. The `excerpt` column and the DTO stay | The page shows no summary, so a summary is nothing to read | `apps/api/src/modules/stories/stories.service.ts` |
+| Website: no summary on the story cards (both kinds), the featured story, the homepage's stories, the story page under its title, or the campaign page's "Stories from the ground" card (its quotation and "— name" went with it); reading time counts the sections only; meta description and structured data are the first lines of the sections (`campaignStorySummary`), else "Read “<title>”, a story from Sailent Foundation." | "And also from the public website" | /stories, the homepage, every story page, every campaign's stories |
+| **Site search** (`/search`, the API's `search.service.ts`): no line under a story or an event result, and no match on either's summary — a story is found by its title and place, an event by its title, venue and city. (Missed in the events change earlier the same day: search still showed and matched event summaries.) The development fixtures' search does the same | No page shows either summary | /search |
+
+Tests: API — stories 34/34 (new: a summary alone does not publish, with `challenge` named; a story with no summary publishes on its story; the draft fixture now carries a section), the search and campaign summary file 10/10. Web — new `story-fields.test.ts` (no `excerpt` sent on create, update, or from an old tab: 3), the story card and featured story tests now assert no summary; **1318/1318**. Checked on /stories, the homepage, a campaign, a story page and /search ("meera", "camp") at 390 and 1280: no stored summary shown, the description from the story's own words, no sideways scroll. tsc (web, api), eslint, Prettier clean.
+
+## 2026-12-06 — No summary for events, in the admin or on the website (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Admin: the event form's required **Summary** field is removed (`event-form.tsx`); the save (`eventBody` in `lib/admin/actions.ts`) sends no summary at all — an empty one would have wiped the stored value on every save; the edit page's "Add a summary" publish blocker is gone | Owner, 2026-12-06, with a screenshot of an admin Summary box: "remove the summary section from the events and also from the public website"; asked which (the screenshot was the story form's), chose **"Events only"** | Admin → Events; `AGENTS.md` §11 item 62 (new) |
+| API: `assertPublishable` no longer requires a summary; the DTO still accepts one and the `events.summary` column stays (stored summaries kept, unused) | Without it, a new event could not be published | `apps/api/src/modules/events/events.service.ts` |
+| Website: no summary on the event card, the listing card, the "next event" feature, the event page's and registration page's summary card; the registration hero's paragraph is gone, with its stand-in sentence ("Join us in making our community greener…", shown for any event whose summary was under 26 characters). The events search no longer matches on the summary. Meta description and structured data: the first lines of the event's description (`eventDescriptionLine`, `campaignStorySummary` over its paragraphs), else "Join <title>, an event by Sailent Foundation." | "And also from the public website" | /events, the homepage's events, every event page and registration page |
+
+Tests: API — a new event with no summary is created and published (with the two neighbouring publication rules: 3 passed). Web — the event form has no Summary; an update sends no summary, nor one posted by an old tab; search does not match on the summary; **1315/1315**. Checked on /events, the homepage, and two event pages and their registration pages at 390 and 1280: no summary, no stand-in sentence, the description from the event's own text, no sideways scroll. tsc (web, api), eslint, Prettier clean — except a lint error already in the committed `apps/api/test/events.spec.ts` (line 65, `contentToken` unused), not from this change.
+
+## 2026-12-06 — No programme badge on the campaign page (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the programme pill above the campaign title ("Animal Welfare", "Healthcare"…) is removed; the title opens the page (24px under the header on a phone, 32px on a laptop). The status pill still shows above the title when a campaign is paused, completed or archived | Owner, 2026-12-06, with a screenshot of the "Animal Welfare" pill: "remove programm badge from the campaign details page" | Every campaign page; `AGENTS.md` §11 item 22 |
+
+Tests: a campaign hero unit test (no programme name above the title for an active or a completed campaign; the title first; the status pill for a completed one). Checked at 390 and 1440. Campaign tests 81/81; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The ink is #303030, on the website and in the admin (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `--foreground` (`packages/ui` tokens) is **#303030** in light mode (was `--neutral-900`, #181527, a violet-black): every text that used it — body text, every heading, card text, labels and fields — on the website and in the admin (which does not override it). `--title-ink` now follows it. `BRAND_COLOURS.text` mirrors it for the canvas event pass, Razorpay's theme and the crash page. Dark mode, the muted ink and the inverse bands (`--surface-inverse`) are unchanged | Owner, 2026-12-06, after the titles were set in #303030, of the colour they had used: "before the header and co header used that color in where where there should this color code #303030"; chose **"Website and admin"** over "Whole public site" and "Headings only" | All light-mode text; `AGENTS.md` §11 item 61 (new); DESIGN.md (`ink`) |
+
+Checked: on /, /about, a campaign, /contact, /sign-in and the admin sign-in, body, h1, h2, label and field render #303030 in light mode, no element is left in #181527, and dark mode is as before. 12:1 on the page ground; 12.6:1 under white where it is a fill. Web **1311/1311**, ui **18/18**; tsc, Prettier clean.
+
+## 2026-12-06 — Section titles and the campaign title in #303030 (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New token `--title-ink` (`packages/ui` tokens; `text-title-ink`): **#303030** in light mode, the ordinary foreground in dark mode (charcoal would vanish on the dark page). `SECTION_TITLE_CLASS` and the campaign title use it; the 15 `text-foreground` classes on section titles are gone, so the ink comes from one place; a title on a violet band keeps its white | Owner, 2026-12-06: "#303030 use this color code for the header and co header" | All 23 section titles and the campaign title; `AGENTS.md` §11 item 60; DESIGN.md |
+
+Checked on /, /about, /programs, a programme, a campaign, /events and /team: in light mode every title renders #303030 (12:1 on the page ground), the newsletter title white; in dark mode every title is the light foreground. Unit tests pin the ink and the band override. Web **1311/1311**; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The line under a section title: smaller, one size everywhere (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `SECTION_LEAD_SIZE` (`section-title.tsx`): the line under a section title is **14px on a phone and a tablet, 16px from 1024px** (`text-body-sm lg:text-body`). Used by `SectionHeading`, the homepage's `SectionHead`, and the 17 hand-set lines under a title (About ×5, Events ×2 and its loading screen, testimonials, spotlight, community band, the unused home bands ×3, "Who we are" / "What we do"), which had been 16px, 14→16px from 640px, or 14px at every width. The body text right under a title in About's story and the "What we do" list and link follow it, so a card is one size. The newsletter band's own 12–14px line is unchanged | Owner, 2026-12-06, with "Stories from the ground" and its line on a phone (18px over 16px): "the co header content are look same size font it should lesser size make them as small it needed and it should look good in mobile and desktop or any device" | Every section on the public site: 18 over 14px on a phone, 21 over 14 at 768, 23 over 16 at 1024, 26 over 16 at 1440; `AGENTS.md` §11 item 60; DESIGN.md |
+
+Checked on /, /about, a programme, a campaign, /events and /team at 320, 390, 768, 1024 and 1440: every line under a title at 14px below 1024px and 16px from it, no sideways scroll. A unit test for the lead size. Web **1311/1311**; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The campaign title on a laptop, to the owner's desktop reference (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Measured the desktop reference (a 2× screenshot): capitals 45px tall with an 8px stroke, so 32px CSS at the weight of Poppins 600 (500 gives 7px, 700 11px), lines about 1.1 apart. The campaign title already reaches 32px and 600 on a laptop (30px at 1024, where 5.4cqi keeps "…clinic running" on the first line); its lines now sit **1.1 apart from 1024px** (`lg:leading-[1.1]`; 1.25 below, as the phone reference) | Owner, 2026-12-06, with the same campaign title from another site on a desktop: "now do with desktop view also here is the refrence" | Campaign pages from 1024px; `AGENTS.md` §11 item 60 |
+
+Checked beside the reference at 2× with the reference's own words (one size, one stroke, one line spacing; ours a little narrower, Poppins being narrower than the reference's face, and in our darker ink). Campaign tests 80/80; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — Section titles and the campaign title at the owner's reference size (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The campaign title is `clamp(1.125rem, 5.4cqi, 2rem)` of its column (was 8.7cqi, 26–38px): **21.5px on the owner's 430px phone — the reference's own size** — 20.5px at 412, 19.3px at 390, 32px at most on a laptop; at that share "Keep the mobile health clinic running" (18.2em) fills its first line (98%) from 360 to 430px. Weight stays **600**: set at the reference's pixel size, the reference's stroke (5px on 23px capitals) is exactly Poppins 600's (500 measures 3px) | Owner, 2026-12-06, with a campaign title from another site on a phone: "the co header and the header is too bold and the font size is little bigger fix it — for refrence font boldness and size i atched a mobile view image". Measured against the owner's own screenshot of our title on the same phone (about 430px at 1.53×), the reference is 0.72× our size | Every campaign page; `AGENTS.md` §11 item 60 |
+| `--text-section` (`packages/ui` tokens) is `clamp(1.125rem, 0.95rem + 0.75vw, 1.75rem)` — **18px on a phone, 21 at 768, 23 at 1024, 26 at 1440, 28 at most** (was 26–34px), one step under the campaign title; the section stroke is 2–2.5px (was 2.5–3) | The same | All 23 section titles; `AGENTS.md` §11 items 54 and 60; DESIGN.md |
+
+Checked: the title beside the reference at the owner's scale (one size, one stroke); the Bastar title's lines at 320–1440; all 92 section titles on /, /about, /programs, a programme, a campaign, /events and /team at 320, 390, 768 and 1440 — the stroke inside its title, nothing overflowing. Web **1310/1310**; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The campaign title fills the phone's width (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the title is sized to its column on a phone — `clamp(1.625rem, 8.7cqi, 2.375rem)` of the hero section (now an `@container`), so it grows with the screen and keeps the line breaks of a 360px phone, where "Keep the mobile health" fills its line: 28.5px at 360, 31px at 390, 33px at 412, 35px at 430, 38px (the headline size, as before) from about 470px, 26px at 320. And each line takes every word that fits (`text-wrap`): the base styles still balanced every heading, so dropping `text-balance` had not been enough, and `text-pretty` had held "Skills for a" to 42% of the line. A last line may now hold one word | Owner, 2026-12-06, with a screenshot of the space after "Keep the mobile health" on a phone: "there is a space you can see i want utilize that space for header also" | Every campaign page; `AGENTS.md` §11 item 60 |
+
+Measured on all eight campaigns at 320, 360, 390, 412, 430, 600, 768, 1024 and 1440: the Bastar title fills 99% and 98% of its two lines from 360 to 430px; every first line holds every word that fits; no sideways scroll. Justifying the lines was measured and rejected (gaps of up to 7.5em, "Nutrition ……… for"). Campaign tests 80/80; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The campaign title: semibold, full width, no stroke (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the campaign's h1 is Poppins **600** (was 400) at its own size (`text-h1`), like the section titles but **without the marigold stroke**, and **fills each line** (`text-pretty` in place of `text-balance`, which had split it into two half-width lines — at 768px it used 400px of 720) | Owner, 2026-12-06, with a screenshot of the Bastar campaign on a phone: "use full width for the header also and use co header design same and dont use that yeelow touch" | Every campaign page; `AGENTS.md` §11 item 60 |
+
+Tests: a campaign hero unit test (semibold, `text-pretty`, not balanced, no stroke). Checked on all eight campaigns at 320, 390, 430, 768, 1024 and 1440: the first line fills the width, no last word alone, no sideways scroll. Campaign tests 80/80; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — The campaign facts in the corners on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: below 768px (where the photo runs edge to edge) the facts row under the photo spreads to the corners — the place at the left, "N+ People in need" at the right edge (`max-md:justify-between`); a deadline that wraps starts the next line at the left. The least gap on a phone is 12px (was 24px), so "Bhopal, Madhya Pradesh" and "1,200+ People in need" share one line at 320px (in Poppins they had wrapped). From 768px unchanged | Owner, 2026-12-06, with a screenshot of the Bastar campaign on a phone: "in mobile view this text should be in the corner — 6,000+ People in need" | Every campaign page on a phone |
+
+Tests: a campaign hero unit test for the corners. Measured on all eight campaigns at 320, 360, 390, 430, 640 and 767px: the place flush left, people in need flush right on the same line, no sideways scroll; 768 and 1024px as before. Campaign tests 79/79; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — Section titles: semibold with the hero's marigold stroke (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `components/sections/section-title.tsx` (`SectionTitle`) and `components/sections/highlight-stroke.tsx` (`HighlightStroke`, `StrokedText`): every section title is Poppins **600** (was 400) at `text-section`, ink letters, with **the interior heroes' marigold hand-drawn stroke under its last word** (the last two when the last is shorter than four letters), 2.5–3px, and `pb-[0.2em]` so the stroke clears what follows. `SectionHeading` and the homepage's `SectionHead` use it; the 17 hand-set titles (About ×6, homepage bands, events, programs, team, focus areas, the loading placeholder) are now `SectionTitle`. The hero (`page-banner.tsx`) draws its stroke with the same `HighlightStroke` (output unchanged) | Owner, 2026-12-06: "the section heading should be look good and modern becuse curently its basic and not looking like its not bold … make them moodern adn align with website design also"; chose **"Echo the hero"** and **"Semibold 600"** | 23 section titles across the public site; `AGENTS.md` §11 item 60 (new) and item 54 (superseded for section titles); DESIGN.md |
+| About's and Programs' violet last words, and the short violet bars under "Voices of hope and change" and "In the spotlight", removed | The stroke is the one accent | — |
+
+Tests: new `section-title.test.tsx` (6): semibold h2 that reads as its words, the stroke under the last word, the last two when it is short, a one-word title, the caller's colour and spacing, and `SectionHeading`/`SectionHead` using it. Measured on /, /about, /programs, /programs/healthcare, a campaign, /events and /team at 390, 768, 1024 and 1440 (23 titles each): all 600, the stroke inside its title, at least 5px clear of what follows, nothing overflowing; looked at in light and dark mode and on the violet newsletter band. Web **1308/1308**; tsc, eslint, Prettier clean. E2E (isolated copy, fresh build, all four projects): `journeys`, `phase-9`, `page-banners`, `events` and `campaign` — 315 passed, 39 failed, 38 skipped by design. None of the failures involves a section title: `journeys` fails only its known earlier set (the homepage campaign journey and grid, the programs listing (§9 #70), axe on the campaign and story detail pages, the 320px homepage scroll (§9 #69)); `campaign` fails on the donation card ("Other ways to support" now shows only for a campaign without products, the sticky card, the jump between the ways to give) and its axe check. Every axe finding on the campaign, story, About and home pages is the known one: white on the Donate orange at 3.17:1, the owner's exception. No heading is flagged.
+
+## 2026-12-06 — No line under "Campaigns supporting this program" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `program-campaigns-section.tsx`: the line "Support ongoing campaigns that directly contribute to our <programme> program." under the section's title is removed; the title, "View all campaigns" and the cards are unchanged | Owner, 2026-12-06: "remove this - Support ongoing campaigns that directly contribute to our Healthcare program" | Every programme page |
+
+Tests: the programme test asserts the line is gone. Checked on all seven programme pages at 390 and 1440px. Programme tests 38/38; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — Meaningful copy on every programme page (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Six programmes (Healthcare, Child Welfare, Women Empowerment, Disaster Relief, Animal Welfare, Environment) get real copy in the voice of the owner's own Education copy (commit `a1aa996`): the line under the title (`tagline`) is now one full sentence about what the programme does and for whom (it was a slogan such as "Basic care, close to home"); "About this program" (`description`) says what the programme is (it read "Demo programme content. Replaced with the organisation's own copy before launch."); "The challenge" and "Our approach" (`problem`, `approach`) lose their "Demo content." prefix and are rewritten as plain sentences, and Disaster Relief, which had neither, now has both. No figures and no places (decision A14); every statement follows the programme's existing record (its short description and activities). Education is unchanged | Owner, 2026-12-06: "every programm summary should be meaning full" | `/programs/<slug>` for all seven programmes |
+| `packages/database/src/seed/index.ts`: each programme's words (tagline, short description, description, problem, approach) sit together on its entry in `programSeeds`; `programEditorial` keeps the icon, activities and figures. A fresh database gets the new copy. A re-seed of an existing database still updates `problem` and `approach` only, as before (the tagline and description stay insert-only, so an editor's change is not overwritten) | One place for a programme's words | — |
+| **Local databases updated directly** (`sailent_dev`: 6 rows; `sailent_e2e`: 7 rows, Education included, whose description was still the placeholder there), in one transaction each, after a `pg_dump` of the `programs` table. **Production not touched** (`AGENTS.md` §8): there the copy has to be entered through Admin → Programs, and the tagline has no field in that form | The seed does not overwrite the tagline or description of an existing row | — |
+
+Checks: the API returns the new copy for all seven programmes; every programme page at 390 and 1440px shows all four texts, no "Demo content" or placeholder line, and no sideways scroll. Database package tests **180/180**; `@sailent/database` tsc, eslint and Prettier clean. No test pinned the old copy.
+
+## 2026-12-06 — No list of places on the programme page (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `program-detail-hero.tsx`: the line of districts under the programme's tagline ("Bastar, Chhattisgarh · Ranchi, Jharkhand", with a map pin) is removed. The districts stay in the programme's record and in Admin; the page does not show them | Owner, 2026-12-06, with a screenshot of the line: "i dont want mention these data here in program details page its not necesarry" | `AGENTS.md` §11 item 38 (which had approved the line, 2026-11-29) |
+
+Tests: the programme hero test now asserts that no places are shown. Checked on all six programme pages at 390 and 1440px: no list of places, no map pin, no sideways scroll. Programme tests 38/38; tsc, eslint, Prettier clean.
+
+## 2026-12-06 — Dropdowns close properly on a touch screen (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `packages/ui` `SelectContent`: on touch and pen, a tap outside an open menu now closes it on the tap's **click** instead of its first touch, and that click is swallowed. Before, the first touch closed the menu and gave the page back its pointer events, so the same tap's click landed on whatever was under the finger: on the menu's own button it **opened the menu again** (it could not be closed by tapping it), and on a link it **followed the link**. A mouse still closes on press; keyboard unchanged. `Select` now keeps the open state (controlled or not, as before) so the content can close the menu | Owner, 2026-12-06, with a screenshot of the Campaigns status menu on a phone: "fix this dropdown close is not working propely in mobile view" | Every select on the site (the Campaigns status menu, the Events date filter, the admin and profile forms) |
+
+Tests: `campaign-status-menu.test.tsx` (6): tapping the open menu's button closes it and it stays closed; a tap outside closes it without following the link tapped; a tapped option is still picked; the next tap after a dismissal goes through; a mouse press outside and Escape still close it, focus back on the button. The three touch tests fail against the previous `select.tsx` and pass with the fix. New `e2e/select-touch.spec.ts`: the same on the phone and tablet projects with real touch input (the status menu and the Events date filter), and the mouse toggle on the pointer projects. Checked by hand on an emulated Pixel 5 and iPhone 13 (WebKit) and with a mouse and keyboard at 1280px. Web **1302/1302**; tsc (web, ui), eslint, Prettier clean. E2E (isolated copy, fresh build, all four projects): `select-touch` 10 passed, 10 skipped by design; `events`, `donations`, `payment-outcomes` and `journeys` 283 passed, 25 failed, all in `journeys` and all the known earlier failures (the homepage campaign journey and grid, the programs listing (§9 #70), axe on the campaign and story detail pages, the 320px homepage scroll (§9 #69)).
+
+## 2026-12-05 — Smaller, aligned buttons in the interior heroes (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `BANNER_BUTTON` on a phone: 28px tall with 10px words (were 32px, 11px), no icon, both the column's width, stacked 6px apart, their edges on the headline's; 44px to touch on a touch screen | Owner, 2026-12-05, with a screenshot of the Campaigns hero on a phone: "the buttons are little higher size means bigger make the smaller and also make sure the design of the button should be align" | `AGENTS.md` §11 item 59, DESIGN.md |
+| The button group is a one-column grid until 1280px (`sm:w-max`, so both buttons take the wider one's width), side by side from 1280px. Between 540 and 1279px they had wrapped onto two rows at two different widths | "Should be align" | Tablet and small-laptop heroes stack their two buttons at one width |
+
+Tests: the hero unit test asserts the phone size and the grid; the E2E spec asserts at every width that the first button starts at the headline's left edge and that the two share a width when stacked and a row from 1280px. Measured on all eight pages at 320, 390, 430, 540, 640, 768, 1024, 1280 and 1440: aligned, nothing cut off, no sideways scroll. Web **1296/1296**; tsc, eslint, Prettier clean. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — The interior heroes' headline always in two rows (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: each of the headline's two lines is kept on one row (`whitespace-nowrap`) and sized to the 40% column at every width (`clamp(0.75rem, 9.4cqi, 3rem)`, which fits the longest line), so the headline is always two rows; on a phone it had wrapped to three or four at 17px. On a phone it is now about 12px (13px at 430px); from 640px unchanged. The hyphen helper is no longer needed and is removed | Owner, 2026-12-05, with a screenshot of the Campaigns headline in four rows on a phone: "this text from the hero section should be in two rows only complete" | `AGENTS.md` §11 item 59, DESIGN.md; on a phone the headline is now close to the buttons' size, which a wider phone column would ease |
+
+Tests: a hero unit test for two rows; the E2E spec back to two rows at every width. Measured on all eight pages at 320, 360, 390, 430, 540, 640, 768, 1024 and 1440: exactly two rows, the text inside its column, no sideways scroll. Web **1296/1296**; tsc, eslint, Prettier clean. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — The interior heroes' words over 40% of the photo, less text on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the words' column is 40% of the hero at every width (it was 86% on a phone, 64% from 640px, 52% from 1024px, 46% from 1280px); on a phone it is never under 152px, so a button's label still fits at 320px (there it is 53%, 46% at 360px, 42% at 390px, 40% from 430px). From 640px the headline is `9.4cqi` of that column, so each of its two lines stays one line (about 20px at 640px, 30px at 1024px, 44px at 1440px); on a phone it is 17px and each line may wrap between words; a hyphenated word ("Long-term") is never split | Owner, 2026-12-05: "its cover the hero section image almost 70 percent wide so make them in 40 and text should less" | `AGENTS.md` §11 item 59, DESIGN.md |
+| Less text on a phone: the sentence under the headline is not shown below 640px; on a phone the two buttons are the column's width, one under the other, 32px tall with 11px words and no icon. From 640px the sentence is 12px, 16px from 1024px, 18px from 1280px; buttons 32px below 1024px, 40px from 1024px, 48px from 1280px | "Text should less" | — |
+| Programs' tag is "Lasting work" (was "Work that lasts") | It took two lines in a 152px column | — |
+
+Tests: hero unit tests for the 40% column, the hidden sentence, the buttons and the hyphenated word. Measured on all eight pages at 320, 360, 390, 430, 540, 640, 768, 1024, 1280 and 1440: the words reach at most 42% across the hero from 390px (51% at 320px, where the column keeps its 152px), each headline line on one line from 640px, the tag on one line, no button cut off, no sideways scroll. Web **1296/1296**; tsc, eslint, Prettier clean. `e2e/page-banners.spec.ts` now checks the 40% share, the hidden sentence on a phone, and allows the headline to wrap below 640px. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — Smaller words and buttons in the interior heroes on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`, below 1024px: the words keep to 86% of the hero on a phone (64% from 640px; they ran the full width) and the headline to `7.6cqi` of that column, 15–26px — about 21px on a 390px phone where it was 30px, its longest line reaching about two-thirds across; the sentence 12px (13px from 640px); the tag 10px up to 1023px; spacing tightened; the hero about 224–250px tall on a phone | Owner, 2026-12-05, with a screenshot of the Campaigns hero on a phone: "text are to big and wide for mobile view make them little and also the button on the hero section" | `AGENTS.md` §11 item 59, DESIGN.md; desktop sizes unchanged |
+| `BANNER_BUTTON`: 32px tall with 11px words and 12px icons on a phone (were 36px, 12px), 36px with 12px words from 640 to 1023px (were 44px, 14px); a 44px touch area on a touch screen below 1024px | Same | — |
+
+Tests: a hero unit test for the phone sizes. Measured on all eight pages at 320, 360, 390, 430, 540, 640, 768, 1024 and 1440: each headline line on one line, the longest reaching at most 64% across the hero below 1024px, the tag on one line, no button cut off, no sideways scroll; seen at 320, 390 and 768. Web **1295/1295**; tsc, eslint, Prettier clean. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — A black shade on the left of every interior hero photo (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: a black shade (`data-banner-shade`) over the photo, under the words: from 640px a left-to-right gradient, 70% black at the left, 50% at 35%, 18% at 62%, none by 82%, plus a softer dark corner at the bottom left; on a phone, where the words run the full width, 72% → 55% → 30% → 15%. The photo itself is not faded or tinted; its right side stays bright. The letters' own shadow is lightened to match | Owner, 2026-12-05, with a screenshot of a shaded hero: "add these black shade in corner like this campaign on every hero section image except homepage" (reversing that day's "No shade at all") | `AGENTS.md` §11 item 59, DESIGN.md (an owner-approved exception to "no gradient heroes"); the homepage hero is unchanged |
+
+Tests: the hero unit test asserts the shade over the photo and under the words, darkest at the left, none while loading; the E2E spec asserts it covers the photo on every page and width. tsc, eslint, Prettier clean. Seen on all eight pages at 1440 and 390: the white words read on every standard photo. Web **1295/1295**. Axe on the hero of /campaigns, /programs, /events, /about and /contact, light and dark: no violations. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — The interior heroes: the photo fills the hero, the words in white on it (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: one photo fills the whole hero (inside the page margins, rounded corners), as it is — no fade, tint, shade or gradient; the words sit on its left side in white: a solid marigold tag pill, the h1 in two white lines (Poppins 700) with a marigold stroke under the last word, one white sentence, the violet button and a white outline button. The letters carry a light text shadow of their own. The hero is 17rem tall at least on a phone, up to 28rem from 1280px; while the photo loads it is a dark violet-grey | Owner, 2026-12-05, with a screenshot of the hero: "remove the white background from hero section it should only the image in full width"; chose "No shade at all" (of: a soft dark shade / no shade / photo only) and "Inside the margins" (of: inside the margins / edge to edge) | `AGENTS.md` §11 item 59, DESIGN.md |
+| The second headline line is white, not marigold, with the marigold kept for the stroke under the last word | Marigold letters did not hold on the bright photos (Programs' path, Events' van) | Text stays readable on all eight standard photos; on a busy part of a photo the small sentence is the weakest line, which a shade would fix if the owner wants one |
+| On a phone the words take the hero's full width over the photo, and the buttons sit side by side where they fit (no longer full width and stacked) | The photo is behind the words now, so they no longer share the width with it | — |
+
+Tests: the hero unit tests assert the photo filling the hero with nothing over it, white words with a text shadow, the dark ground while loading; the E2E spec asserts the photo matching the hero's box on every page and width, white h1, no mask. Web **1295/1295**; tsc, eslint, Prettier clean. Seen on all eight pages at 1440 and 390. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — The interior heroes without a background: the words on the page (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the hero has no ground of its own. The cream (40% since earlier that day), the two soft marigold shapes and the card's outline are removed; the words sit on the page, their left edge in line with the content under the hero (the 16–56px inset is gone); the photo's left edge fades into the page. The tag pill keeps its own small marigold ground; the headline, sentence, buttons and photo are unchanged | Owner, 2026-12-05, with a screenshot of the cream: "remove this whole background color for hero section images only text apear on the hero section image" | `AGENTS.md` §11 item 59, DESIGN.md |
+
+Tests: a new unit test asserts no background colour, no soft shapes, no outline and no left inset. Web hero tests pass; tsc, eslint, Prettier clean. Measured on all eight pages at 320, 390, 768, 1024 and 1440: transparent ground, the words' edge on the content edge, no word on the photo, each headline line on one line, no sideways scroll. Axe on /campaigns, /about and /contact, light and dark: no violations.
+
+## 2026-12-05 — The interior heroes' card on a lighter cream (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the card's ground is the marigold tint at 40% with the page showing through (`color-mix(in oklch, var(--highlight-soft) 40%, transparent)`); it was the tint mixed 60% into the surface. The soft shapes, the tag pill and everything on the card are unchanged | Owner, 2026-12-05, with a screenshot of the card: "make the background little bit more transprarent" | `AGENTS.md` §11 item 59, DESIGN.md; a lighter card, so text contrast only rises |
+
+Web hero, page and blog tests pass; tsc, eslint, Prettier clean. Seen at 1440 and 390, light and dark, beside the earlier ground.
+
+## 2026-12-05 — The interior heroes keep the desktop view on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the card no longer stacks below 1024px. At every width the words are on the left (60% on a phone, 54% from 640px, 46% from 1024px, 44% from 1280px) and the one photo fills the right side from top to foot, its left edge fading into the cream. The second, stacked copy of the photo and its loading placeholder are gone (one image in the page instead of two) | Owner, 2026-12-05: "except the homepage hero section every hero section should look same view like desktop in mobile view also" | `AGENTS.md` §11 item 59, DESIGN.md |
+| Sizes step down with the width instead: the headline follows its column (`9.4cqi`: about 14px at 320px, 18px at 390px, 21px at 430px), so its two lines stay two lines; the tag is 10px with a 12px icon; the sentence 13px; the buttons 36px tall (44px to touch), 12px, without their icon, the column's width, one under the other | So the desktop composition fits a 320–430px card | The hero is about 260–290px tall on a phone (it was 590–650px) |
+| Tags shortened so each stays on one line at 320px: "Give together", "From the field", "Come join us", "Write to us" (were "Together for change", "Voices from the field", "Join us in person", "We'd love to hear from you"); Events' button is "Upcoming events" (was "See upcoming events") | The phone column is 145–200px wide | Draft wording, open to the owner's changes |
+| /campaigns: the search bar overlaps the card's foot from 1024px only; below that it sits 12px under the card | On a phone the card's foot now holds a button, not the photo | — |
+
+Tests: the hero unit test asserts one photo, never hidden or stacked, and the words' column; the E2E spec asserts the photo beside the words and filling the card's side at every width. Web **1295/1295**; tsc, eslint, Prettier clean. Measured on the developer site, all eight pages at 320, 360, 390, 430, 540, 640, 768, 1024, 1280 and 1440: one photo beside the words, no sideways scroll, each headline line and the tag on one line, no word or button on the photo or cut off; seen light and dark. E2E (isolated copy, fresh build): `page-banners`, `journeys`, `phase-9` and `campaign` on all four projects — 288 passed, 42 failed, 38 skipped; every hero test passes on desktop, tablet, phone and 320px (the photo beside the words and filling the card's side at every width, the headline at 700 with each line on one line, nothing on the photo, no sideways scroll, axe, the admin flow); the 42 failures are the known ones, none in the hero spec: 25 in `journeys` (as in the entries below) and 17 in `campaign`, all on the campaign DETAIL page, which this change does not touch ("Other ways to support" and the custom amount field expected beside the products, §9 row 37; its axe contrast nodes).
+
+## 2026-12-05 — No heart doodles in the interior heroes (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the two outlined orange hearts on dashed trails, drawn between the words and the photo from 1024px, are removed from every interior hero (the `Doodles` component is deleted). The card, tag pill, headline with its marigold stroke, sentence, buttons and fading photo are unchanged | Owner, 2026-12-05, with a screenshot of a heart and its trail: "remove these design from every hero sections images" | `AGENTS.md` §11 item 59 and DESIGN.md updated; orange now appears nowhere in these heroes |
+
+Tests: the hero unit test now asserts there is no doodle, no orange mark and no dashed stroke in the card; the E2E spec asserts none on any page. Web **1295/1295**; tsc, eslint, Prettier clean. Seen on all eight pages at 1440. E2E (isolated copy, fresh build): `page-banners` and `phase-9` on all four projects, 66 passed, 0 failed, 6 skipped by design (the admin tests run on desktop only).
+
+## 2026-12-05 — Programs: the line under "Explore our programs" removed (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `programs/page.tsx`: the sentence "Focused initiatives that create real and lasting change in communities." under the "Explore our programs" heading is gone; the search and count follow the heading directly | Owner, 2026-12-05: "remove this text" | The heading and the listing are unchanged |
+| The same section starts 32px under the hero card (40px from 768px) instead of 8px, and "Explore programs" lands with the heading clear of the sticky header (`scroll-mt-24`) | The new hero is a card with no space of its own under it, so the heading sat against it | Programs only; the other pages already had this space |
+
+tsc, eslint, Prettier clean; seen at 1440 and 390. No test named the sentence.
+
+## 2026-12-05 — The interior hero as the owner's reference: a warm card, a heavy headline, the photo fading in (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx` rebuilt as one cream card (24px corners): a tag pill in capitals with an icon; the h1 in two lines, **Poppins 700**, ink then violet with a marigold hand-drawn stroke under its last word, sized to its column so each line stays on one line down to 320px; one sentence; two pill buttons (main violet, one outline; full width and stacked on a phone); the photo filling the right 56% and fading into the cream at its left edge from 1024px, or across the card's foot fading up below that; two orange heart doodles on dashed trails from 1024px | Owner, 2026-12-05, with a reference banner: "except the hompage hero section i want the hero section design like type so kindly implimentd"; chose "Bold like the reference" and "Site colours" (of: bold / semi-bold / regular; site colours / the reference's navy and orange) | `AGENTS.md` §11 item 59 rewritten; item 54 gains its one exception (the hero h1 at 700, the tag pill); DESIGN.md |
+| It overrides, by the owner's choice: the same day's "image should be raw" (the photo fades again, as the reference draws it) and the plain "Editorial split"; item 54's "nothing heavier than 600" and single eyebrow style, for these eight heroes only. Orange stays the colour of giving: it draws the hearts, never text or the main button | Named before acting (`CLAUDE.md` §3) | The homepage hero and every other heading are unchanged |
+| Each page: its tag, two-line title and two buttons (Campaigns "Explore campaigns" · "How we work"; Programs "Explore programs" · "See campaigns"; Stories "Read the stories" · "Our programs"; Events "See upcoming events" · "Get in touch"; About "See our programs" · "Meet our team"; Team "Meet our team" · "About us"; Blog "Read the latest" · "Stories of change"; Contact "Send a message" · "Email us"). New in-page targets: `#campaigns-list`, `#stories-list`, `#articles`, `#contact-form` | The reference's two buttons | Draft wording, open to the owner's changes |
+
+Tests: `page-banner.test.tsx` rewritten (8: the two-line h1 as one name, heavy with the stroke under the last word, the tag, no facts list, the photo per layout with its fade, decoration, loading, the buttons' class); the blog hero test follows. Web **1295/1295**; tsc, eslint, Prettier clean. Measured on the developer site, all eight pages at 320, 360, 390, 430, 768, 1024, 1100, 1200, 1280, 1366, 1440 and 1920: no sideways scroll, each headline line on one line, no word or button on the photo, the two buttons in one row from 640px, and every doodle stroke at least 45px from any word or button; seen light and dark. `e2e/page-banners.spec.ts` rewritten for it. E2E (isolated copy, fresh build): `page-banners`, `journeys` and `phase-9` on all four projects — 245 passed, 25 failed, 30 skipped; every hero test passes (the headline at 700 with each line on one line, one photo with no word or button on it, side by side from 1024px and stacked below, the doodles, axe, no sideways scroll, the admin choose → show → clear flow); the 25 failures are the known ones in `journeys` (homepage grid and homepage → campaign, axe `color-contrast` on a campaign and a story page, the 320px homepage scroll §9 #69, the two programs-listing tests §9 #70), none from this change.
+
+## 2026-12-05 — The interior hero: one photo, a minimal summary (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: one photo beside the words (4:3; 3:2 across the content width when stacked below 1024px) instead of the two staggered ones; the words are the h1, **one short sentence** and the page's action — the facts list is gone (with the Events count that streamed into it, the About registrations line and the Blog/Stories/Programs/Team counts) | Owner, 2026-12-05: "instead of two image it should be one also make minal the sumarry of hero section" | `AGENTS.md` §11 item 59, DESIGN.md |
+| One-sentence summaries: Campaigns "Find a cause you care about and help fund it today."; Programs "Long-running work in communities, each funded through campaigns."; Stories "Stories from the people and places our programs serve."; Events "Field days, drives and open sessions you can join."; About "We help communities remove the practical obstacles to school, health and work."; Team "Meet the people who make the work happen, day after day."; Blog "News, updates and perspectives from our work in the field."; Contact "We answer every message within three working days." | "Make minimal the summary" | Draft wording, open to the owner's changes |
+| One photo per page: `MAX_BANNER_PHOTOS` = 1 (API, picker, save action; "A page's hero shows one photo."); the card says "Photo chosen." or "No photo yet: the page shows its standard photo."; one standard photo per page, each different (Blog moved off a classroom photo that looked like Stories') | A second photo would show nowhere | The database CHECK still allows four; no migration |
+
+Tests: `page-banner.test.tsx` rewritten (5); the Team page, blog hero, loader, form, save-action and API specs updated for one photo and no facts. Web **1292/1292**; API `page-banners` 15/15; tsc (web, API), eslint, Prettier clean. Checked on the developer site at 320, 390, 1024 and 1440. `e2e/page-banners.spec.ts` updated (one raw photo, no list, the words never over the photo, side by side from 1024px, stacked below).
+
+## 2026-12-05 — The interior hero redesigned: "Editorial split" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx` rebuilt: on the plain page, the words on the left (the visible h1, one line about the page, the page's own action, its facts under a hairline) and two raw photos on the right (4:5, 16px corners, the second 48px lower), from 1024px; below that the words first, then the photos side by side (square on a phone, 4:3 from 640px). `rise-in` entrance in reading order | Owner, 2026-12-05: "except the hompage hero section re designed the all hero section design make them modern and legenat that shows about that page … make sure the design should be good on mobile view also"; chose "Editorial split" of three previewed layouts | `AGENTS.md` §11 item 59 rewritten; DESIGN.md |
+| Before it, the same day: the band of raw photos with no words (owner: "now remove the text from the hero section images and that background color image should be raw"). The split keeps both of that request's rules — no words on a photo, the photos raw (no wash, fade, tint, filter or frame) | — | The raw band was never committed |
+| Each page's action: About "See our programs", Programs "Explore programs" (to the list), Events "See upcoming events" (to `#upcoming`, new id on the section), Team "Meet our team", Contact "Email us" (only with an address in Settings). Facts: Programs gains its count; Stories gains "Published with consent" (the database refuses a story without consent); Contact gains "Partnerships and documents"; the rest as before | "That shows about that page" | — |
+
+Tests: `page-banner.test.tsx` rewritten (8: the visible h1 and lead, action before the facts, facts, streamed fact, raw photos with no words and the stagger, one photo, decorative photos, loading frames); Team page and blog hero tests back to a visible h1 with their facts and actions. Web **1296/1296**; tsc, eslint, Prettier clean. `e2e/page-banners.spec.ts` rewritten (the words never overlap a photo; side by side from 1024px, stacked below; raw photos; the h1 two lines at most from 640px; no sideways scroll; axe); journeys and phase-9 back to a visible h1 and "Meet our team". Checked on the developer site at 320, 390, 768, 1024 and 1440, light and dark.
+
+## 2026-12-05 — No round photo frames in the banners (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `page-banner.tsx`: the third and fourth photos in round frames (marigold ring left, violet right) are removed on the wide layout, and the round photo over the seam of the phone strip too. A banner shows two photos: the left edge and the right edge (one photo still fills both) | Owner, 2026-12-05, with a screenshot of a framed photo: "remove this circle from all the hero section image" | `AGENTS.md` §11 item 59 updated |
+| Two photos per page: `MAX_BANNER_PHOTOS` = 2 in `@sailent/database` (the API refuses a third) and the web (the picker stops at two; the save action refuses a third). The card says "Choose 2: the first shows on the left, the second on the right". The standard photos are two per page. The database CHECK still allows four (looser, no migration; `0046` is not edited) | A third or fourth photo would no longer show anywhere | — |
+
+Tests: the banner's photo tests rewritten (two at the edges, no round frame, nothing past two); the loader, the form, the save action, the API spec and the E2E admin flow updated for two. Web banner, admin and page tests 552/552; API `page-banners` 15/15; tsc (web, API), eslint, Prettier clean. Checked on the developer site at 1440 and 390 (About, Events, Contact): no circles, one h1, no sideways scroll. E2E not re-run.
+
+## 2026-12-05 — The photo banner on every interior page, with Admin → Page banners (uncommitted; migration `0046`, NOT applied to production)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `components/sections/page-banner.tsx`: a cream ground; from 768px the first photo at the left edge and the second at the right, each fading to transparent toward the centre and the foot (CSS masks); the third and fourth in round frames (marigold ring left, violet right) from 1024px; one photo shows at both edges. In the middle, never over a photo: the h1 (title size, 400), a marigold rule with a violet heart, a pill of two facts (one row only where both fit on one line each), the lead, and the page's own actions. On a phone: the words, then a strip of the photos fading upward, the third framed over the seam. Photos `alt=""` in an `aria-hidden` layer | Owner, 2026-12-05, with a desktop and a phone reference: "i want this type desigin my whole website hero section image"; chose "All pages except Home", "Admin uploads per page", "Facts we can show" | `AGENTS.md` §11 item 59; supersedes the banner parts of items 1, 14, 25 and 41 |
+| /campaigns, /programs, /stories, /events, /about, /team, /blog and /contact open with it (homepage unchanged). `CampaignsHero` deleted (now `CampaignsBanner`); `BlogHero` rebuilt on it, so the blog's headline is a visible h1 instead of words painted into the artwork with a hidden copy; Team's banner moved from the client directory to the page, so /team keeps its h1 when nobody is listed; Contact's heading moved into it, the cards unchanged; Events' count streams into the pill; `loading.tsx` for /campaigns and /events draws the banner with the photos' place kept | Same | `InteriorHero` stays for the programme detail page |
+| The pill holds only facts the site backs: Campaigns "Every campaign has a program" · "Email receipt per gift"; Programs "Measured over years" · "Funded through campaigns"; Stories the published count · "From our programs"; Events the upcoming count (else "Field days and open sessions") · "Published weeks ahead"; About the 12A/80G registrations Settings records (else "Education and health" · "Livelihoods and welfare"); Team the head count · "Leadership on the About page"; Blog the article count · "Updates from our programs"; Contact "Reply in three working days" · "Donations and receipts" | Owner chose "Facts we can show" | Draft wording, open to the owner's changes |
+| **Migration `0046_page_banners`** (hand-written, journal idx 46): table `page_banner_images` (page from a fixed list of eight, `media_id` → media RESTRICT, `display_order` 0–3 unique per page, unique page+media, RLS on). Applied to local `sailent_dev` (snapshot taken first) and `sailent_e2e` | Admin uploads per page | **Not applied to production** — apply with `0042`–`0045` before the code (`DEPLOYMENT.md` §6b) |
+| API module `page-banners`: public `GET /page-banners` (url and size of public images, `Cache-Control: public, max-age=60`); `GET /admin/page-banners` (`page.read`); `PUT /admin/page-banners/:page` (`page.update`; at most four, each once, public library images that exist; one transaction in the media lock order, then the page's own advisory lock; audited as `page_banner.update`). `findMediaUsages` counts a banner ("A photo in the banner of the “About” page"), so the image cannot be deleted or made private while shown | Same | New API spec `page-banners.spec.ts` (15): who may read and write (signed out, no permission, `page.read` only, a donor), the order, clearing, unknown pages, more than four, repeats, bad bodies, missing and private images, the media library's refusal |
+| Admin → Page banners (`/admin/page-banners`, in the sidebar under Content): one card per page, each saving on its own, a reader sees the photos without the picker. The campaign form's gallery picker moved to the shared `components/admin/media-gallery-picker.tsx` (optional cap), and the two copies of the library upload became `lib/admin/upload-media-file.ts` | Same | Campaign form tests unchanged and passing |
+| Without uploads, or with the API unreachable, each page shows four of the site's own scenes (`lib/content/page-banners.ts`), none with words in the picture (the old "EVENTS", "STORIES", "OUR TEAM" banner images are not used) | Same | The site never breaks for want of banner photos |
+
+Unit tests: new `page-banner.test.tsx` (13), `page-banners.test.ts` (loader, 6), `team/__tests__/page.test.tsx` (3), `media-gallery-picker.test.tsx` (4), `page-banners-form.test.tsx` (2), `save-page-banner.test.ts` (5); the team directory's three editorial-hero tests rewritten for the banner (the directory is the people only); the blog hero test rewritten (a visible h1). Web **1301/1301** (148 files); API `page-banners` 15/15, `database`/`media`/`media-usage` 93/94 (the one failure, "leaves the statutory registration numbers unset", fails on the developer database because Admin → Settings holds a real PAN; not this change); tsc (web, API), eslint, Prettier clean. Checked on the developer site at 320, 390, 768, 1024, 1280 and 1440, light and dark: one h1 per page, no sideways scroll, no fact wrapping or cut off.
+
+E2E (isolated copy, fresh build, `sailent_e2e` prepared with `0046`): new `e2e/page-banners.spec.ts` **54 passed** on all four projects (one h1 in the banner, the rule and facts, decorative photos, no sideways scroll, no wrapped fact, axe on /campaigns, /contact and /about, edge photos vs phone strip, the homepage without it; the admin choose → show → clear flow on desktop; 6 skipped by design: the admin tests run on desktop only). With `journeys`, `phase-9` and `admin-media`: 253 passed, 26 failed, none in the banner spec and none from this change: the homepage campaigns grid and homepage → campaign journeys, axe `color-contrast` (one node) on a campaign and a story page, the 320px homepage scroll (§9 #69), the admin upload that expects storage to be unconfigured, and the two "programs listing" tests that look for an "All categories" menu the committed toolbar no longer has (§9 #70).
+
+## 2026-12-05 — Campaign photo edge to edge on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: below 768px the campaign photograph reaches past the 16px side margin to both edges of the screen, with square corners (`max-md:-mx-4`, `w-[calc(100%+2rem)]`, `rounded-none`), keeping its 1000:567 shape | Owner, 2026-12-05: "in mobile of camapign page hero section should be the same wide image hero section" | 320px wide at 320, 390 at 390 (it was 288 and 358); from 768px unchanged (framed, 16px corners); no sideways scroll; `AGENTS.md` §11 item 22 |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Phone menu rows as the owner's reference (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `site-header.tsx`: each page row is a plain row — `text-body-lg` (18px) at 600, no arrow — over a hairline the screen's full width (the list reaches past the 16/24px side margin, the words in line with the logo); rows 56px at most, shrinking to 44px on a short screen | Owner, 2026-12-04, with a reference menu ("Explore Campaign", "Monthly Campaign", …): "here is the ref for what i needed in our hmaburger content text design with layout foont weight abnd all same" | Checked at 393×662, 393×761, 375×548 and 320×568: no scroll, 18px/600, lines 0 to the screen's edge, no arrows; the reference's font (it looks like DM Sans) not taken — the site stays Poppins (item 54) unless the owner asks; `AGENTS.md` §11 item 56 |
+
+Menu tests updated (plain rows, 18px/600, no arrow, a hairline per row). Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Titles and the phone menu in regular weight (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Page titles and section headings at 400: h1 and h2 (base layer), and every h1/h2/`Heading`/dialog title set at a title size (24px and up) — 89 weights in 56 files by script, `DialogTitle`, `AlertDialogTitle`; the phone menu's page links at 400. Smaller headings (form sections, card titles at h3) stay 500; card names, FAQ questions, buttons, figures 600; prices 700; the printable event pass as drawn | Owner, 2026-12-04: "font are so weightet and bold make it normal and good"; chose "Titles + menu" | Checked on the developer site: the campaign title, "Recent supporters", "FAQs" and the home page's h2s at 400; product and supporter names, FAQ questions and Donate at 600; the price 700; the menu links 400 (`AGENTS.md` §11 items 54, 56; `DESIGN.md`) |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Phone menu: no band below it; lighter links (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `site-header.tsx`: the menu is `fixed inset-0` again (not `top-0 h-dvh`); the page rows may grow to 88px (were capped at 56px) and their words to 26px; the links at 500 (were 600), tracking −0.02em | Owner, 2026-12-04, with a screenshot from Chrome on an iPhone showing a band of page under the menu and a gap above its foot: "kindly remove the buttom space also the text of the page are so boldest make it good modern elegant" | The menu covers the screen and its list reaches the foot (8px gap) at 393×662, 393×761, 375×548 and 320×568 (35px at 393×852, where the rows reach their 88px); no scroll at any; `AGENTS.md` §11 item 56. The "1 Issue" badge on the owner's phone did not reproduce in Chrome or WebKit (no badge, clean console): most likely held over from an earlier reload; it is development-only |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Phone menu in one view; no "Contact us" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `site-header.tsx`: the menu is `h-dvh`; the page rows share the height between the header and the foot (each 44–56px, words `clamp(18px, 4dvh − 4px, 24px)`); the Login / Contact us panel and the separate "Follow us" row are gone — the foot has Login / Sign up (or My account) as a pill beside the round social buttons (40px, `touch-target`), then Donate now. `utilityRow`, `UtilityIcon` and the `Mail`/`ChevronRight` imports removed | Owner, 2026-12-04, with a screenshot of the menu running under Chrome's toolbar on an iPhone: "kindly make all the content in same view dont want the scroll also remove the contact us button" | Fits without scrolling at 393×662, 375×548, 360×640, 390×844, 430×740 and 320×568 (checked on the developer site); "Contact us" stays in the footer and on /contact; `AGENTS.md` §11 item 56 |
+
+Tests: the menu tests updated (no "Contact us"; Login and the social list in the pinned foot; the row's height-scaled size). Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Campaign title above the photo; headings a little lighter (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the programme tag and the title come first, then the photograph, then the facts | Owner, 2026-12-04, with a screenshot of the title: "heading should be before the campaign photo" | `AGENTS.md` §11 item 22 |
+| Headings 600 → 500 across the app: the base h1–h6 weight (`tokens.css`), `SectionHeading`, `DialogTitle`, `AlertDialogTitle`, `CardTitle`, `DrawerTitle`, and every heading tag that set its own `font-semibold`/`font-bold` (252 in 127 files, public, donor and admin, by a script that reads each JSX start tag to its end); the printable event pass's title kept as drawn. The product card: the name 700 → 600 (the site's Poppins), the price 800 → 700 ("Poppins Card"), the quantity 700 → 600. Buttons, figures, eyebrows, labels and body text unchanged | Owner, 2026-12-04: "the boldness little high in whole website example - title , product name etc"; chose "A little lighter" | Checked on the developer site: the campaign title, section titles and home headings render at 500, product names 600, prices 700, buttons 600, text 400; `AGENTS.md` §11 item 54, `DESIGN.md` |
+
+Tests: the product card test and one snapshot (the campaign card title's weight, the only difference) updated. Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — The products on the same panel and cards too (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `donation-builder.tsx`: the products' panel is `SectionPanel` (it gains the faint grid), keeping its tighter padding (12/16/20px) so the cards keep their room; `campaign-product-card.tsx`: the card takes `PANEL_CARD` (the diagonal surface-to-warm gradient, the hairline, the small shadow) instead of its own similar classes | Owner, 2026-12-04, with a dark-mode screenshot of the products panel: "make the same for here also" | All three campaign panels — products, supporters, FAQs — are one component and one card style. Price and stepper still side by side at 390, 768, 1024, 1280, 1440 and 1920; axe finds nothing in the panel (`AGENTS.md` §11 item 22) |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — FAQs on the same panel and cards as "Recent supporters" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| New `components/campaigns/section-panel.tsx`: `SectionPanel` (the panel with its faint grid and marigold glow) and `PANEL_CARD` (the card class). `recent-donors.tsx` and `campaign-faqs.tsx` both use them, so the FAQs gained the grid, and their question cards the surface-to-warm gradient and small shadow of a supporter's card; the gap under the FAQ title is 16px, as under the supporters' | Owner, 2026-12-04, with a dark-mode screenshot of the two sections: "the Recent supporters crads … design should be in faq section also same" | The two panels are now one design and cannot drift apart. Checked at 1440 (dark) and 390 (light): the same grid and glow layers, the same card gradient, shadow and corners in both; axe finds nothing in either (`AGENTS.md` §11 item 58) |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Campaign section links across the whole width, bolder (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-section-nav.tsx`: the links share the row in equal parts (`flex-1`, never narrower than their label), labels centred, in ink at 600 (was muted grey at 500), 16px from `sm`; the current one violet with a 3px underline the width of its part, on a 3px grey track (the nav's bottom border) | Owner, 2026-12-04, with a screenshot of the links bunched at the left: "kindly use the whole width for the pages make sure it should bolder and dark highlited" | Fits without scrolling at 320, 390, 768 and 1440 (four links, on campaigns with and without products); axe finds nothing in the row; `AGENTS.md` §11 item 22 |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — The product cards inside one parent panel (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `donation-builder.tsx`: the product grid sits in one panel — the surface, a hairline, 24px corners, a soft shadow and a marigold corner glow, as "Recent supporters" and the FAQs — with 12–20px of padding and 12px between cards | Owner, 2026-12-04, with a screenshot of the cards loose on the page: "products cards shpud be under the parrent card make the design good and align with design" | The three campaign sections now read as one family (`AGENTS.md` §11 item 22) |
+| `campaign-product-card.tsx` is a size container: under 24rem a card takes a 32% picture (38% otherwise, no longer by screen width), a 36px stepper with 32px buttons (40px otherwise) and 8px between price and stepper; "Most needed" no longer wraps | Inside the panel the cards are about 26px narrower, and at 390, 768 and 1280px the stepper had dropped under the price and the badge had broken onto two lines | Price and stepper side by side at 390, 768, 1024, 1280, 1440 and 1920 (checked); only on a 320px phone does the stepper go under the price. Nothing scrolls sideways; axe finds nothing in the panel |
+
+Web 1268/1268; tsc, eslint, Prettier clean.
+
+## 2026-12-04 — Donation card: the donors and percentage line in ink (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-donation-summary.tsx`: the line under the bar ("313 donors", "69% complete") is ink instead of muted grey, its words at 500 and both numbers at 600 (the percentage's number now has its own semibold span, as the donor count did) | Owner, 2026-12-04, with a screenshot of the line: "make the text color bold because its not highlited" | Reads as part of the figures; within the 600 ceiling (item 54). Checked at 390 in light and dark: the only contrast finding in the card is the known orange Donate button; `AGENTS.md` §11 item 50 |
+
+Donation and campaign component tests 169/169; eslint, Prettier clean.
+
+## 2026-12-04 — Donation card: "N% complete" at the bar's other end (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-donation-summary.tsx`: under the bar, "313 donors" stays at the left and "69% complete" moves to the right end (`justify-between`, `ml-auto` when there is no donor count); the "·" between them is gone | Owner, 2026-12-04, with a screenshot of "313 donors · 69% complete": "this text should be in the another corner of the status bar - 69% complete" | Checked at 320, 390 and 1440, and on a second campaign: the percentage ends exactly at the bar's right end, the donors start at its left, one line; `AGENTS.md` §11 item 50 |
+
+Web 1268/1268; eslint, Prettier clean.
+
+## 2026-12-04 — Smaller "capsules"; raised and goal on one row (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| "Recent supporters": the switch 54 → 46px (36px halves, 44px to touch on touch screens), a supporter card 68 → 62px (40px disc, 3px ring, tighter name and time lines, 16px corners, 10px gaps), the amount pill 32px. FAQs: a question bar 68 → 56px (32px chevron disc, 12px vertical padding, 16px corners, 10px gaps), the answer's padding a little less | Owner, 2026-12-04: "the capsule size of the recent supporters and faq section are little bigger kindly make the proper and good siz" | `AGENTS.md` §11 items 57 and 58 |
+| The donation card's figures: "₹… raised of ₹… goal" on one row at every width (`campaign-donation-summary.tsx`, `CampaignProgressBlock` is a size container; the figure `clamp(18px, 20.5cqi − 40px, heading size)`, the words `clamp(12px, 4.8cqi, 14px)`, a real space between the two) | Owner, 2026-12-04, with a screenshot of the card: "this is should be in single row … in any device" | One row at 320, 360, 375, 390, 414, 768, 1024, 1280 and 1440 (checked: the figure 18px at 320, about 25px on phones, 30px on a desktop; nothing overflows); `AGENTS.md` §11 item 50 |
+
+Web 1268/1268; tsc, eslint, Prettier clean. Supporters and FAQs measured and checked with axe at 390 and 1440 (nothing found).
+
+## 2026-12-04 — Campaign FAQs in the reference design (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-faqs.tsx`: one panel (as "Recent supporters") with a marigold corner glow; a card per question on the warm surface, the chevron in a marigold-tint disc; the open question's header a deep violet bar with a white question and the chevron in a marigold disc, the answer on white; a pointer tints a closed card marigold. The trigger's classes are separate `cn()` arguments | Owner, 2026-12-04, with a reference FAQ: "faq section design i want this make sure the design should align" | `AGENTS.md` §11 item 58; replaces the 2026-11-29 single list with hairlines. The first build joined class strings with `+`, and Prettier's Tailwind plugin trims the space at each string's end, gluing two classes into one that matched nothing (the open bar showed white on white) — caught on the developer site |
+
+Tests: new `campaign-faqs.test.tsx` (3: a card per question in one panel; one open at a time with the violet bar's and disc's classes each a separate token; nothing without questions). Web 1268/1268; tsc, eslint, Prettier clean. Checked on the developer site at 1440 and 390 (light, dark) with one question open and another under the pointer: axe finds nothing in the section, no errors. E2E not re-run for this change (its specs only find the "FAQs" heading, which is unchanged).
+
+## 2026-12-04 — "Recent supporters" in the reference design; two 320px fixes (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `recent-donors.tsx` rebuilt to the owner's reference: one panel with a faint grid and a marigold corner glow; a full-width pill switch with the chosen side a violet gradient pill; each supporter on their own card with a one-letter disc in one of three tones, the name and the time, and the amount in a white pill | Owner, 2026-12-04, with a reference list ("Donors"): "the second image design impliment same in our website also" | `AGENTS.md` §11 item 57. The site's words kept ("Recent supporters", the time under each name, whole rupees) |
+| At 320px the home page was 326px wide and the hero's "Donate to this campaign" was cut by its card — both from Poppins' width: the impact stats' "Communities" could not fit beside its icon in half the row, and the hero button was wider than the slide's text column. Below 380px a stat's icon now sits above its figure and label (`impact-stats.tsx`), and the hero button has 16px sides and the text column no inner padding (`hero-section.tsx`) | Found while checking the e2e's intermittent 320px "no horizontal scroll" failures | The public scan now covers 320px too: nothing scrolls sideways or is cut on any public route at 320, 390, 768, 1024 or 1440 |
+| `e2e/campaign.spec.ts` "phone Donate bar": scrolls past the card (to FAQs) before expecting the bar, since the card now comes first and can be on screen as the page opens | The card-first order (entry below) | Same assertions: hidden over the card, shown past it, opens the checkout, "Change" brings the card back |
+
+Tests: new `recent-donors.test.tsx` (4: the site's words in one panel; a card per supporter with a one-letter disc and the amount pill, paise only when present; the switch re-sorts with a violet pill; nothing when nobody has given). Web 1265/1265; tsc, eslint, Prettier clean. Supporters panel checked on the developer site at 390 (light, dark) and 1440: sort works, axe finds nothing in it, no errors. E2E (isolated; campaign, journeys, shell; four projects): 291 passed, 45 failed, 36 skipped — the "phone Donate bar" test passes on tablet and both phones; every failure is one that failed before these changes (the four `campaign.spec` tests, "N / M Donated", the programs listing filters, the cause tile count, the orange button's contrast — one node on each axe page — and "Staff sign-in", each ×4; §9 #69's 320px event row ×1). The intermittent 320px "no horizontal scroll" failures on the home and story pages did not recur.
+
+## 2026-12-04 — Campaign page on a phone: the donation card before the products (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `donation-builder.tsx`: below 1024px, on a campaign with products, the in-page donation card now comes first and the product cards after it; both sit inside a `#give` wrapper (the products section keeps its screen-reader heading and its `ref` for the "Support with products" jump). The card is built once (`renderInlineCard`) and placed before the products, or — without products — after "Choose an amount" as before | Owner, 2026-12-04, with a screenshot of the products above the card: "the place of the donation card should be first then product card replace the place" | On a phone or tablet the ask comes first; "Donate now" links land on the card; from 1024px nothing changes (the card is in the side column) |
+
+tsc, eslint, Prettier clean. Checked on the developer site at 390, 768 and 1440: card above the products below 1024px; `#give` lands with the card in view; "Support with products" scrolls to the products; the Donate bar appears once the card is scrolled past; a campaign without products still has "Choose an amount" first; no errors.
+
+## 2026-12-04 — Campaign page on a phone: no raised-vs-goal bar in the header (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the `CampaignProgress` under the title ("₹… raised of ₹…", the percentage, "N supporters"), shown only below 1024px, is gone | Owner, 2026-12-04, with screenshots of the phone's campaign page and that bar: "the second image content want remove from the mobile view" | Below 1024px the header is photo, tag, title, then location and people in need; the progress is in the donation card further down. From 1024px nothing changes (the bar was never shown there) |
+
+Test: `campaign-hero.test.tsx` +1 (no raised bar in the header). Campaign component tests 65/65; tsc, eslint, Prettier clean. Checked at 390 through the network address the owner's phone uses: no bar in the header, the donation card still shows the progress, no console errors.
+
+## 2026-12-04 — Campaign page: no visible "Choose how you want to help" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `donation-builder.tsx`: the products section's title is no longer drawn; it stays as a screen-reader-only h2 (`sr-only`, `id="choose-products"`), so the section (`#give`) keeps its name, and the product grid's top margin went with it. `SectionHeading` is no longer used there | Owner, 2026-12-04: "remove this text Choose how you want to help" (the sentence under it was removed earlier the same day) | The product cards follow the section links directly |
+
+Donation and campaign component tests 161/161; tsc, eslint, Prettier clean; checked on the developer site at 1440 and 390 (`school-kits-jharkhand`): no visible title, the heading present for screen readers, the section still labelled by it.
+
+## 2026-12-04 — Poppins for the whole website (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `app/layout.tsx`: one `next/font` Poppins at 400/500/600 as `--font-body` (latin preloaded; latin-ext, with the ₹, on demand) replaces Inter and Bricolage Grotesque; `--font-display` is the same face (`tokens.css`), so headings, text, buttons, forms and the admin are all Poppins. 'Poppins Fallback' (Arial with Poppins' metrics) replaces 'Inter Fallback' in `globals.css`. Heading tracking −0.02em (h1, h2), −0.01em (h3) | Owner, 2026-12-04: "kindly apply for whole website"; chose "Everything", "Current weights" and "Admin too" | One typeface everywhere, at the same weights as before (400 text, 500 labels, 600 headings, buttons, figures); `font-bold` still renders at 600 |
+| The product cards' 700/800 are now "Poppins Card" (`font-product`): the same Poppins files under their own family name, 700 and 800 only, in `public/fonts` with `@font-face` in `globals.css` (latin and latin-ext); used on the name, price and quantity only. The card's second `next/font` Poppins is gone | Registered as another `next/font` "Poppins", its 700/800 joined the site's family and every `font-bold` (156 uses, most in the admin) would have rendered 700 instead of 600 | The site stays capped at 600; the cards keep the reference's weights |
+| Wider-face fixes: an event's Date and Time are as wide as their text and never truncated, the location takes the rest (`event-registration-hero.tsx`: "29 Nov 20…" at 1024px); a story tile's programme name may take two lines (`stories-strip.tsx`: "Women Empowerm…" at 1440px). The admin identity card's canvas text is Poppins 600 (it named Inter), and its wrapper names `--font-body` (it named the long-gone `--font-manrope`) | Found by a scan of every public route at 390/768/1024/1440 for sideways scroll, cut-off one-line text and the header wrapping | Nothing cut off or scrolling sideways on any public route at any of the four widths |
+
+Tests: web 1260/1260 (the product card test updated for "Poppins Card"), UI 18/18; tsc, eslint, Prettier clean. On the developer site: Poppins at 400/500/600 in "Poppins", 700/800 only in "Poppins Card"; home, about, campaign and header checked visually. Admin (isolated copy, signed-in staff): Poppins on eleven admin pages; at 1280px every table fits; at 1024px with the sidebar open the Events, Team, Campaigns and Donations tables scroll inside their box to reach the last column (the page itself does not scroll; Campaigns and Donations were wider than the box in Inter too). E2E (shell, campaign, donations, events; four projects): 179 passed, 21 failed, 12 skipped — the 21 are the same as before the change (the four `campaign.spec` tests ×4, "Staff sign-in" ×4, and §9 #69's 320px event row).
+
+## 2026-12-04 — Product cards in the reference card's font and weights (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| Poppins loaded with `next/font` (`app/layout.tsx`: 500–800, `latin` + `latin-ext` for the ₹, not preloaded), a `--font-product` token (`tokens.css`) and `font-product`; `cn()` now knows the project's font families (`display`, `product`, `script`) so a family never collides with a weight | Owner, 2026-12-04, with a reference product card ("40 KG Wood", "Funeral Kit"): "i want the same font and design like font size boldnes"; chose "Same font as reference" | A third face, on the product cards only |
+| `campaign-product-card.tsx`: the name 700, "N / M Donated" 500 grey, the percentage 600 violet (was ink), "PRICE" 500 grey capitals (+0.04em), the price 800 in `brand-950` (ink in dark mode), the quantity 700 at 18px, the stepper's − and + at a 3px stroke | The same | The cards match the reference; the one exception to the 600 ceiling (`AGENTS.md` §11 item 54) |
+
+Tests: new `campaign-product-card.test.tsx` (the face, weights and colours); `cn.test.ts` +1 (families keep their weights). Web 1260/1260, UI 18/18; tsc, eslint, Prettier clean. Checked on the developer site at 1440 and 390, light and dark (`school-kits-jharkhand`): Poppins loaded at 500–800, its ₹ in the price.
+
+## 2026-12-04 — Campaign page: no sentence under "Choose how you want to help" (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `donation-builder.tsx`: the lead "Select the items you want to support. Your contribution will help us provide immediate relief to those in need." is gone; the heading stays (it names the products section, `#give`) | Owner, 2026-12-04, with a screenshot: "remove this text"; chose "Only the sentence" | The product cards follow the heading directly, on every width |
+
+Donation and campaign component tests 160/160; tsc, eslint, Prettier clean; checked on the developer site at 1440 and 390 (`school-kits-jharkhand`).
+
+## 2026-12-04 — Campaign header: the facts in one row on a phone (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| `campaign-hero.tsx`: the location and "People in need" (and the deadline, when there is one) are a wrapping row at every width, 24px apart on a phone and 32px from 640px; they were a column below 640px | Owner, 2026-12-04, with a screenshot of "Pune, Maharashtra" over "300+ People in need": "make it in single row" | Both facts share one line on every campaign at 390 and 320px (checked on the developer site, all 8 campaigns, no sideways scroll); a third fact that does not fit wraps under them |
+
+Campaign component tests 64/64; eslint, Prettier clean.
+
+## 2026-12-04 — Phone checkout: no keyboard until a field is tapped (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| On a touch screen (`pointer: coarse`) the checkout no longer focuses the first field as it opens; the dialog itself takes focus (no outline), so a screen reader still starts inside it. With a mouse or keyboard the cursor still goes to the first empty field | Owner, 2026-12-04, with a screenshot of the keyboard up the moment the sheet opened: "when i click the donation button the modal open but its focued on the input i dont want it … jab tak input click ka na kare keyboard open na ho" | The sheet opens whole, keyboard down |
+| Below 640px the form scrolls as one — title, gift and fields together — with Pay held at the foot (`sticky`) and scroll padding to keep a focused field clear of it; the handle sits centred in a 28px strip | The same screenshot: with the title and gift pinned above and Pay below, the keyboard left the fields no room ("Full name", then Pay) | A tapped field scrolls into view above Pay; from 640px the layout is unchanged |
+
+Tests: checkout +2 (no field focused on a touch screen, the first field with a mouse; the phone form scrolls as one with Pay sticky). `e2e/donations.spec.ts` "opens the checkout as a dialog": the dialog is focused on touch projects, the first field otherwise. Web 1259/1259; tsc, eslint clean. Checked on the developer site at 390 with touch: focus on the dialog at opening; at a 400px-tall screen (the keyboard), Full name, Email and Mobile number each scrolled into view above Pay. E2E (isolated; `donations`, `payment-outcomes`, `campaign`, all four projects): 124 passed, 16 failed, 8 skipped — every donation and payment-outcome test passed, the dialog test included on all four; the 16 are the four `campaign.spec` tests already failing before this change ("Other ways to support", the custom amount field, "offers both ways", the orange button's contrast) on each project.
+
+## 2026-12-03 — Phone: the Donate bar opens the checkout, as a bottom sheet (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The phone's Donate bar (`mobile-donate-bar.tsx`) opens the checkout at once, named "Donate ₹…", whenever the card's own Donate would accept the gift (`canContinue`); "Change" in the checkout then scrolls back to the card with focus on its first amount (`bringCardIntoView`, `onChangeGift`). With nothing the card would accept, it still goes to the card | Owner, 2026-12-03: "in mobile view when we ckick it should opent the form smothly for the info for donation like modal"; chose "Open the form" | One tap from anywhere on a campaign page to the details form; the amount is still chosen only on the card (`AGENTS.md` §11 items 22 and 30) |
+| Below 640px the checkout is a bottom sheet instead of a full-screen page: over the dimmed page, a rounded top with a hairline and a handle, as tall as its content up to 92% of the screen; it rises in 420ms on the iOS sheet curve (`sheet-in`, was 250ms) and slides down in 280ms on closing (`sheet-out`, `overlay-out`, new in `tokens.css`) — not when stepping aside for Razorpay. Pulling the handle down more than 96px asks before leaving, as ✕ does | The same; chose "Bottom sheet" over a smoother full-screen page | Reads as a modal on a phone; the gap above Pay is gone. From 640px the centred card and two-column dialog are unchanged and still leave at once |
+
+Tests: checkout +3 (the sheet's shape, handle and closing slide; a short pull settles, a long one asks; "Change" hands the donor to the caller or back to the opener); the bar +1 (opens the checkout, no scroll), and its scrolling test kept for the no-gift case; `e2e/campaign.spec.ts` "phone Donate bar" now opens the checkout from the bar and comes back with "Change". Web 1257/1257; tsc, eslint clean. Checked on the developer site at 390 (light and dark): bar → sheet (734px tall, 110px of page above), "Change" → card in view with focus on ₹500, handle pull → "Wait, your support can still help", leaving slides down with focus back on the bar; reduced motion: no slide; 768: the centred card, no handle. E2E (isolated copy, `campaign`, `shell` and `dashboard` specs, all four projects): 207 passed, 27 failed, 18 skipped on the first run. Six of the failures were this change's — "keeps the donation card in the page" and "gives a campaign without products the same donation card", on tablet and both phones — because the bar's button now has the card's name ("Donate ₹500"); their lookups now look inside the card, with the same assertions (and the same done for "Donate ₹750" in "takes any amount"), and pass on all four projects with the new "phone Donate bar" test (11 passed). The other 21 are not this change: "Other ways to support" (×4), the custom amount label in "offers both ways" (×4), the orange button's contrast in the campaign axe check (×4), "Staff sign-in" (×4), and a new finding, the home page 3px too wide at 320px from one upcoming event row (`DEVELOPMENT_STATUS.md` §9 #69). The copy was installed with `--no-frozen-lockfile`: the committed lockfile does not match `package.json` (§9 #68).
+
+## 2026-12-03 — The phone menu redesigned (uncommitted)
+
+| Change | Reason | Impact |
+|---|---|---|
+| The full-screen menu below 1024px (`site-header.tsx`): the pages in the heading face at 24px on 56px hairline rows with arrows, the current page in violet; Login / Sign up (or My account) and Contact us in one soft panel with matching outline icons on white discs; "Follow us" and the footer's round outline social buttons; Donate now pinned to the foot; a soft round close button; a staggered rise on opening (none under reduced motion). The old solid envelope and solid social marks are gone from the menu | Owner, 2026-12-03, with a screenshot of the menu: "fix this design of the mobile view its not looking good and modern and elegant you can take refrence of the internet and proceed". It replaces the owner's menu design of 2026-10-07 | The menu now has a clear order: pages, then account and contact, then social links, with Donate always in reach. Its behaviour (dialog, focus, Escape, scroll lock) and its links are unchanged (`AGENTS.md` §11 item 56) |
+
+New `components/layout/__tests__/site-header-menu.test.tsx` (5: the pages in order with the current one marked; Login / Contact us in one panel, My account when signed in; the social row and none without links; Donate pinned and to `/campaigns`; focus on Close menu, which closes it). Web 1253/1253; tsc, eslint clean. Checked on the developer site at 390 (light, dark), 375×667 (it scrolls under the pinned Donate) and 768; keyboard focus ring checked. E2E not re-run: the `shell` and `dashboard` specs' menu checks (open, Escape, scroll lock, the Login / My account and Donate links) are covered by names and roles that did not change.
+
 ## 2026-12-03 — Home hero: the slides move on their own again, with no visible button (uncommitted)
 
 | Change | Reason | Impact |

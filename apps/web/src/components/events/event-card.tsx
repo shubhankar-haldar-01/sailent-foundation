@@ -40,7 +40,7 @@ export function EventCard({ event, className }: { event: SailentEvent; className
           <time dateTime={event.startsAt}>{formatDate(event.startsAt)}</time>
         </p>
 
-        <h3 className="font-display text-h4 font-semibold leading-snug">
+        <h3 className="font-display text-h4 font-medium leading-snug">
           <Link
             href={`/events/${event.slug}`}
             className="hover:text-primary focus-visible:outline-ring line-clamp-2 rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -49,7 +49,7 @@ export function EventCard({ event, className }: { event: SailentEvent; className
           </Link>
         </h3>
 
-        <p className="text-body-sm text-muted-foreground line-clamp-2">{event.summary}</p>
+        {/* No summary line (owner, 2026-12-06: "remove the summary section from the events and also from the public website"; chose "Events only"). */}
 
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <span className="text-caption text-muted-foreground flex items-center gap-1">

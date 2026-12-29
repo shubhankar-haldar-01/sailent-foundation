@@ -42,7 +42,7 @@ import {
 } from '@sailent/ui';
 
 import { errorText } from '@/lib/feedback/error-messages';
-import { uploadMediaDirect, type DirectUploadResult } from '@/lib/admin/actions';
+import { uploadMediaFile } from '@/lib/admin/upload-media-file';
 import { IMAGE_ACCEPT, uploadProblem, type UploadSpecName } from '@/lib/admin/upload-specs';
 import { UploadSpecNote } from '@/components/admin/upload-spec-note';
 import type { AdminMedia } from '@/lib/admin/api';
@@ -57,55 +57,6 @@ function fileExtension(mimeType: string, url: string | null | undefined): string
     return (sub === 'jpeg' ? 'jpg' : sub).toUpperCase();
   }
   return 'FILE';
-}
-
-/**
- * Upload a local image file directly via the BFF (/api/bff/admin/media),
- * falling back to the server action uploadMediaDirect if needed.
- */
-async function uploadMediaFile(
-  file: File,
-  altText?: string,
-  caption?: string,
-): Promise<DirectUploadResult> {
-  const fd = new FormData();
-  fd.append('file', file, file.name);
-  const fallbackAlt =
-    altText?.trim() ||
-    file.name
-      .replace(/\.[^/.]+$/, '')
-      .replace(/[-_]+/g, ' ')
-      .trim() ||
-    'Uploaded photograph';
-  fd.append('altText', fallbackAlt);
-  if (caption?.trim()) {
-    fd.append('caption', caption.trim());
-  }
-  fd.append('visibility', 'public');
-
-  try {
-    const res = await fetch('/api/bff/admin/media', {
-      method: 'POST',
-      body: fd,
-    });
-    const payload = (await res.json().catch(() => ({}))) as {
-      success?: boolean;
-      data?: AdminMedia;
-      error?: { code?: string; message?: string; details?: { field?: string; message?: string }[] };
-    };
-
-    if (res.ok && payload.success && payload.data) {
-      return { ok: true, media: payload.data };
-    }
-
-    const errorMessage =
-      payload.error?.message ||
-      (Array.isArray(payload.error?.details) && payload.error.details[0]?.message) ||
-      'Failed to upload photo.';
-    return { ok: false, error: errorMessage };
-  } catch {
-    return uploadMediaDirect(fd);
-  }
 }
 
 export interface CoverImagePickerProps {
@@ -597,7 +548,7 @@ export function CoverImagePicker({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <DialogTitle className="text-h3 font-semibold">Media assets</DialogTitle>
+                  <DialogTitle className="text-h3 font-normal">Media assets</DialogTitle>
                   <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-medium">
                     {allOptions.length}
                   </span>
@@ -896,7 +847,7 @@ export function CoverImagePicker({
                 <div className="bg-muted text-muted-foreground mx-auto mb-3 grid size-12 place-items-center rounded-full">
                   {search ? <Search className="size-6" /> : <ImageIcon className="size-6" />}
                 </div>
-                <h3 className="text-body-lg text-foreground font-semibold">
+                <h3 className="text-body-lg text-foreground font-medium">
                   {search ? `No image matches “${search}”.` : 'No media assets found in this view.'}
                 </h3>
                 <p className="text-body-sm text-muted-foreground mx-auto mt-1 max-w-sm">

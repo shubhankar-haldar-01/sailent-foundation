@@ -28,12 +28,72 @@
    adjustment off for Inter and names this face, so it is the only one.
    ----------------------------------------------------------------------- */
 @font-face {
-  font-family: 'Inter Fallback';
+  /* Arial sized and spaced like Poppins (ascent 1.05, descent 0.35, gap 0.1
+     of the em, about 12% wider), so the page does not jump when Poppins
+     arrives (2026-12-04; it replaced 'Inter Fallback'). */
+  font-family: 'Poppins Fallback';
   src: local('Arial');
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-  size-adjust: 107.12%;
+  ascent-override: 93.62%;
+  descent-override: 31.21%;
+  line-gap-override: 8.92%;
+  size-adjust: 112.16%;
+}
+
+/* -----------------------------------------------------------------------
+   THE PRODUCT CARDS' HEAVY POPPINS, UNDER ITS OWN NAME (2026-12-04).
+
+   The site is Poppins at 400/500/600 only (`app/layout.tsx`), so a stray
+   `font-bold` renders at 600 everywhere, as it did under Inter. The product
+   cards' name, price and quantity are 700 and 800 (owner, 2026-12-04, item 54's
+   one exception); registered as a second `next/font` "Poppins", those weights
+   joined the site's family and every `font-bold` turned 700. So they are this
+   family, "Poppins Card" (`font-product`), used only by those three lines.
+   Self-hosted from `public/fonts` (Poppins, SIL Open Font License 1.1; the
+   Google Fonts files `next/font` serves). `latin-ext` holds the ₹ sign; it is
+   fetched only when a price is drawn.
+   ----------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Poppins Card';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/poppins-card-700-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Poppins Card';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/poppins-card-700-latin.woff2') format('woff2');
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins Card';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/poppins-card-800-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Poppins Card';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/poppins-card-800-latin.woff2') format('woff2');
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @layer base {
@@ -126,7 +186,10 @@
   /* Ink on white even when the reader uses dark mode (body forces exact colours,
      so the browser does not darken light text on its own). */
   .dark article[data-print='article'] {
-    --foreground: var(--neutral-900);
+    /* The light theme's ink (#303030 since 2026-12-06), for the title too: the
+       title ink is resolved at the page's root, so it is set here again. */
+    --foreground: var(--ink);
+    --title-ink: var(--ink);
     --muted-foreground: var(--neutral-600);
     --muted: var(--neutral-100);
     --border: var(--neutral-200);
@@ -160,54 +223,18 @@
    design more elegant and modern and card and background of the card design
    make nexus like design"; chose "Soft glow and glass card").
 
-   AN EXCEPTION, FOR `/blog/[slug]` ONLY, to two rules in DESIGN.md: no colour
-   wash behind content, and no shadow on a card at rest (AGENTS.md §11 item
-   32). Do not use these on another page without the owner.
+   AN EXCEPTION, FOR `/blog/[slug]` ONLY, to a rule in DESIGN.md: no shadow on
+   a card at rest (AGENTS.md §11 item 32). Do not use it on another page
+   without the owner. (The colour wash behind it went on 2026-12-07.)
 
-   The glow is the logo's two colours, green and blue, soft at the top of the
-   page and gone within a screen. The card is a pane of frosted glass over it:
-   the surface at part strength, a light edge, a soft neutral shadow.
+   The card is a pane of frosted glass: the surface at part strength, a light
+   edge, a soft neutral shadow. The glow it sat over — the logo's green and
+   blue, soft at the top of the page — was removed on 2026-12-07 (owner: "it
+   should be this color #F9F9FC on the blog detail page background"); the page
+   is on its own ground, as every other page.
    ----------------------------------------------------------------------- */
-@utility article-glow {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 46rem;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 44rem 26rem at 18% 0,
-      color-mix(in oklab, var(--brand-400) 26%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 42rem 28rem at 84% 2rem,
-      color-mix(in oklab, var(--info) 17%, transparent),
-      transparent 72%
-    );
-
-  /* Dark: the same two lights, lower, on the deep ground. */
-  &:where(.dark, .dark *) {
-    background:
-      radial-gradient(
-        ellipse 44rem 26rem at 18% 0,
-        color-mix(in oklab, var(--brand-500) 20%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 42rem 28rem at 84% 2rem,
-        color-mix(in oklab, var(--info) 15%, transparent),
-        transparent 72%
-      );
-  }
-
-  @media print, (forced-colors: active) {
-    display: none;
-  }
-}
-
 @utility article-glass {
-  /* Part of the surface, so the glow shows through, softened by the blur. */
+  /* Part of the surface, softened by the blur, on the page's own ground. */
   background-color: color-mix(in oklab, var(--surface) 78%, transparent);
   border: 1px solid color-mix(in oklab, var(--surface) 85%, transparent);
   box-shadow:
@@ -247,5 +274,71 @@
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* -----------------------------------------------------------------------
+   THE SIX-BOX CODE FIELD'S MOTION (owner, 2026-12-19: "the otp input box
+   design should be in box design and add animation when login button click
+   after fill the otp … make it minimal and modern good looking"; chose "Wave,
+   shake on error"). `components/auth/otp-input.tsx`, on sign-in and sign-up.
+
+   - `otp-wave`: while the code is checked, each box in turn lifts 3px and
+     takes the brand's border and a 9% tint of it, 100ms apart, every 1.2s —
+     the code being read, left to right. Under reduced motion the boxes hold
+     the tint, still (the component adds it).
+   - `otp-pop`: a typed digit settles in (from 60%, 180ms).
+   - `otp-caret`: the caret in the box being typed into blinks as a native
+     caret does; steady under reduced motion.
+   The shake of a refused code lives in the component (the Web Animations
+   API), so a second refusal can shake again without remounting the field.
+   ----------------------------------------------------------------------- */
+@keyframes otp-wave {
+  25% {
+    translate: 0 -3px;
+    border-color: var(--primary);
+    background-color: color-mix(in oklab, var(--primary) 9%, var(--surface));
+  }
+  55% {
+    translate: 0 0;
+  }
+}
+
+@utility otp-wave {
+  animation: otp-wave 1200ms ease-in-out infinite;
+  animation-delay: var(--otp-delay, 0ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes otp-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@utility otp-pop {
+  display: inline-block;
+  animation: otp-pop 180ms var(--ease-out-soft);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes otp-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@utility otp-caret {
+  animation: otp-caret 1s steps(1, end) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

@@ -98,7 +98,10 @@ export function ImpactStats({ metrics }: { metrics: ImpactMetric[] }) {
                     as="li"
                     key={metric.id}
                     delay={index * 70}
-                    className="flex items-center gap-3.5 lg:px-4 xl:px-6"
+                    // Below 380px the icon sits above the figure and its label, so a
+                    // long one-word label ("Communities") fits its half of the row
+                    // (in Poppins, side by side pushed the page 6px wide at 320px).
+                    className="flex items-center gap-3.5 max-[379px]:flex-col max-[379px]:items-start max-[379px]:gap-2 lg:px-4 xl:px-6"
                   >
                     <span
                       className={cn(

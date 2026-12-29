@@ -35,7 +35,6 @@ function eventForm(extra: Record<string, string> = {}): FormData {
     id: 'event-1',
     slug: 'health-checkup-camp',
     title: 'Health checkup camp',
-    summary: 'Free checkups for elderly residents.',
     description: 'Blood pressure and sugar tests.',
     startDate: '2026-12-20T09:30',
     endDate: '2026-12-20T14:00',
@@ -97,5 +96,22 @@ describe('event save: no programme', () => {
     await updateEvent({}, eventForm({ programId: 'e28d8b4e-2f15-4688-9d82-c2cb9bb88ef1' }));
 
     expect(sentBody()).not.toHaveProperty('programId');
+  });
+});
+
+/*
+  No summary (owner, 2026-12-06: "remove the summary section from the events and
+  also from the public website"). The form has no field and the save sends no
+  summary — not even an empty one, which would wipe a stored summary.
+*/
+describe('event save: no summary', () => {
+  it('an update sends no summary, so a stored one is left as it was', async () => {
+    await updateEvent({}, eventForm());
+    expect(sentBody()).not.toHaveProperty('summary');
+  });
+
+  it('ignores a summary posted by a tab opened before the field was removed', async () => {
+    await updateEvent({}, eventForm({ summary: 'An old tab’s summary.' }));
+    expect(sentBody()).not.toHaveProperty('summary');
   });
 });

@@ -408,7 +408,7 @@ export function GateHubLive({
         <section aria-labelledby="gate-earlier-heading" className="mt-12">
           <h2
             id="gate-earlier-heading"
-            className="text-foreground text-base font-bold tracking-tight"
+            className="text-foreground text-base font-medium tracking-tight"
           >
             Earlier events
           </h2>

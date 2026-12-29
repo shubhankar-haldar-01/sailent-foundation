@@ -3,6 +3,13 @@ import { ArrowRight } from 'lucide-react';
 
 import { cn } from '@sailent/ui';
 
+import { StrokedText } from '@/components/sections/highlight-stroke';
+import {
+  SECTION_LEAD_SIZE,
+  SECTION_STROKE_CLASS,
+  SECTION_TITLE_CLASS,
+} from '@/components/sections/section-title';
+
 /**
  * A section header: an optional small uppercase eyebrow, the heading, an
  * optional lead, and on the right either a link to the full listing or a
@@ -10,9 +17,10 @@ import { cn } from '@sailent/ui';
  *
  * ONE HEADER FOR EVERY SECTION, so a page's sections share a rhythm: the same
  * weight, the same space under the title, the same place for "View all". The
- * heading is `text-section` at semibold, one size on every page (owner,
- * 2026-12-02), the eyebrow a small brand-coloured label, and the lead is set
- * at body size, readable rather than a grey footnote. No decorative rules or highlighted words.
+ * heading is the site's section title (`SectionTitle`: Poppins 600 with the
+ * marigold stroke under its last word — owner, 2026-12-06, "Echo the hero"),
+ * the eyebrow a small brand-coloured label, and the lead is set at body size,
+ * readable rather than a grey footnote.
  *
  * The eyebrow is presentational — it repeats the section's subject in smaller
  * type — so it is NOT a heading element. Nesting an `h3` above an `h2` to get
@@ -56,17 +64,17 @@ export function SectionHeading({
             {eyebrow}
           </p>
         ) : null}
-        <Heading
-          id={id}
-          className={cn(
-            'font-display text-section text-balance font-semibold',
-            eyebrow ? 'mt-2' : null,
+        <Heading id={id} className={cn(SECTION_TITLE_CLASS, eyebrow ? 'mt-2' : null)}>
+          {typeof title === 'string' ? (
+            <StrokedText text={title} strokeClassName={SECTION_STROKE_CLASS} />
+          ) : (
+            title
           )}
-        >
-          {title}
         </Heading>
         {lead ? (
-          <p className="text-body text-muted-foreground mt-1.5 leading-relaxed">{lead}</p>
+          <p className={cn(SECTION_LEAD_SIZE, 'text-muted-foreground mt-1.5 leading-relaxed')}>
+            {lead}
+          </p>
         ) : null}
       </div>
 

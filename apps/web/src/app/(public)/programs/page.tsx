@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BookOpen, LayoutGrid } from 'lucide-react';
+import { ArrowDown, LayoutGrid, Sprout } from 'lucide-react';
+
+import { Button } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { ProgramCard } from '@/components/programs/program-card';
@@ -12,9 +14,10 @@ import {
   programsView,
 } from '@/components/programs/programs-query';
 import { ViewMorePrograms } from '@/components/programs/view-more-programs';
-import { InteriorHero } from '@/components/sections/interior-hero';
+import { BANNER_BUTTON, PageBanner } from '@/components/sections/page-banner';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getPrograms } from '@/lib/content';
+import { getBannerPhotos, getPrograms } from '@/lib/content';
+import { SectionTitle } from '@/components/sections/section-title';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Programs',
@@ -46,37 +49,46 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
  */
 export default async function ProgramsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = parseProgramsQuery(await searchParams);
-  const programs = await getPrograms();
+  const [programs, bannerPhotos] = await Promise.all([getPrograms(), getBannerPhotos('programs')]);
   const areas = programAreaOptions(programs);
   const view = programsView(programs, query);
   const filtered = Boolean(view.activeArea || query.q);
 
   return (
     <>
-      {/* Owner, 2026-11-22: the split hero — words beside the photograph, the
-          breadcrumb visible, no title baked into the image (AGENTS.md §11 item 25). */}
-      <InteriorHero
-        variant="split"
+      {/* The hero, as the owner's reference (2026-12-05; AGENTS.md §11 item 59). */}
+      <PageBanner
         id="programs-title"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Programs', path: '/programs' },
         ]}
-        eyebrow="Programs"
-        eyebrowIcon={BookOpen}
-        title="Long-term work, lasting impact"
-        lead="Our programs run for years and are measured over time. Campaigns fund specific pieces of them, which is why a campaign always belongs to a program."
-        image={{
-          src: '/images/programs-hero.webp',
-          alt: 'A teacher with children studying outdoors beside a mobile health clinic, while volunteers water saplings',
-          position: '40% 50%',
-        }}
+        eyebrow="Lasting work"
+        eyebrowIcon={Sprout}
+        title={['Long-term work,', 'lasting impact']}
+        lead="Long-running work in communities, each funded through campaigns."
+        actions={
+          <>
+            {programs.length > 0 ? (
+              <Button asChild size="lg" className={BANNER_BUTTON}>
+                <a href="#programs-list">
+                  Explore programs
+                  <ArrowDown aria-hidden="true" className="size-4" />
+                </a>
+              </Button>
+            ) : null}
+            <Button asChild size="lg" variant="outline" className={BANNER_BUTTON}>
+              <Link href="/campaigns">See campaigns</Link>
+            </Button>
+          </>
+        }
+        photos={bannerPhotos}
       />
 
       <section
         id="programs-list"
         aria-labelledby="programs-list-title"
-        className="scroll-mt-6 pb-16 pt-2 md:pb-20 lg:pb-24"
+        className="scroll-mt-24 pb-16 pt-8 md:pb-20 md:pt-10 lg:pb-24"
       >
         <PageShell>
           {/*
@@ -85,15 +97,7 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Sea
             carries the page's h1 (2026-11-22). At its old display size it
             out-shouted the page title.
           */}
-          <h2
-            id="programs-list-title"
-            className="font-display text-section text-foreground font-semibold"
-          >
-            Explore <span className="text-primary">our programs</span>
-          </h2>
-          <p className="text-muted-foreground text-body sm:text-body-lg mt-2 max-w-[44rem]">
-            Focused initiatives that create real and lasting change in communities.
-          </p>
+          <SectionTitle id="programs-list-title">Explore our programs</SectionTitle>
 
           {/* Nothing to search or narrow until there is a programme. */}
           {programs.length > 0 ? <ProgramToolbar areas={areas} query={query} view={view} /> : null}

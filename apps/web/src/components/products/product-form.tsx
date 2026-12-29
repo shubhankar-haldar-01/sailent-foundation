@@ -61,7 +61,7 @@ export function ProductForm({
         <div className="border-border/60 border-b pb-3">
           <h4
             id="product-image-heading"
-            className="text-foreground flex items-center gap-2 text-sm font-semibold"
+            className="text-foreground flex items-center gap-2 text-sm font-medium"
           >
             <ImageIcon className="text-primary size-4" aria-hidden="true" />
             Product image

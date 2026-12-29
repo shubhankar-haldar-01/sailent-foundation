@@ -9,6 +9,7 @@ import { subscribeToNewsletter } from '@/lib/communications/actions';
 import { Honeypot } from '@/components/forms/honeypot';
 import { PageShell } from '@/components/layout/page-shell';
 import { useRevealResult } from '@/lib/ui/reveal-result';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * Newsletter subscription section 100% matching the approved design.
@@ -29,6 +30,26 @@ import { useRevealResult } from '@/lib/ui/reveal-result';
  * colour. On it the type is white and light violet, the marks marigold, and
  * the form stays a white pill; its success and error lines sit on their own
  * tinted chips, so neither is coloured text on violet.
+ *
+ * 20% LOWER (owner, 2026-12-20, with a screenshot of the band on a laptop:
+ * "make this section height 20 percent less"): 148px tall at 1440px where it
+ * was 185, by spacing alone — the band's padding 24px top and bottom (40 on a
+ * laptop, 36 on a tablet, 32 on a phone before), the stacked layout's gap 24px
+ * (32 before), the line under the title 4px under it on 21px lines (6px, on
+ * 22.75px lines), the benefits 12px under the form (16). No type, icon or
+ * control is smaller.
+ *
+ * SHORTER ON A PHONE TOO (owner, the same day, with a screenshot of it on a
+ * phone: "in mobile also its looking so tall that section"). From 360px the
+ * form is one row, as on a laptop — the email field and, below 480px (this
+ * site's `sm`), a round 44px Subscribe button showing only its arrow (the word
+ * stays for screen readers) where the full-width button sat under the field —
+ * and the two benefits are one row, on two lines each, with the divider
+ * between them (they had no gap between them on a phone, so the first ran
+ * into the second's icon). Below 500px the field has no envelope of its own
+ * (the band's badge says it), so "Enter your email address" is never cut.
+ * Below 360px the form stays stacked: the field would be too narrow beside
+ * the button.
  */
 export function NewsletterSection() {
   const inputId = React.useId();
@@ -60,7 +81,7 @@ export function NewsletterSection() {
   return (
     <section aria-labelledby="newsletter-title" className="relative py-8 lg:py-10">
       <PageShell>
-        <div className="bg-brand-900 shadow-elevated relative overflow-hidden rounded-[28px] px-6 py-8 sm:px-8 sm:py-9 lg:px-12 lg:py-10">
+        <div className="bg-brand-900 shadow-elevated relative overflow-hidden rounded-[28px] px-6 py-6 sm:px-8 lg:px-12">
           {/* Subtle botanical watermark in bottom-left corner */}
           <div
             className="pointer-events-none absolute -bottom-6 -left-6 select-none text-white opacity-[0.07]"
@@ -73,11 +94,16 @@ export function NewsletterSection() {
             </svg>
           </div>
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8 xl:gap-12">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8 xl:gap-12">
             {/* Left Area: Icon, Eyebrow, Heading, Description */}
             <div className="flex items-center gap-5 sm:gap-6 lg:col-span-6 xl:col-span-5">
-              {/* Circular envelope icon with 3 radiating sun rays at 1 o'clock */}
-              <div className="relative shrink-0">
+              {/*
+                Circular envelope icon with 3 radiating sun rays at 1 o'clock.
+                Not below 360px (owner, 2026-12-20: "in mobile also its looking
+                so tall"): there the text beside it ran to two lines of title and
+                five of description; without it, the text has the band's width.
+              */}
+              <div className="relative shrink-0 max-[359px]:hidden">
                 <span className="sm:size-18 text-highlight flex size-16 items-center justify-center rounded-full border border-white/15 bg-white/10">
                   <Mail className="size-8 stroke-[2.2] sm:size-9" aria-hidden="true" />
                 </span>
@@ -102,13 +128,10 @@ export function NewsletterSection() {
                 <p className="text-overline tracking-(--text-overline--letter-spacing) text-highlight font-sans uppercase">
                   STAY CONNECTED
                 </p>
-                <h2
-                  id="newsletter-title"
-                  className="font-display text-section mt-0.5 font-semibold text-white"
-                >
+                <SectionTitle id="newsletter-title" className="mt-0.5 text-white">
                   Join our newsletter
-                </h2>
-                <p className="text-brand-100 mt-1.5 max-w-[420px] text-xs leading-relaxed sm:text-sm">
+                </SectionTitle>
+                <p className="text-brand-100 mt-1 max-w-[420px] text-xs leading-normal sm:text-sm">
                   Get the latest stories, updates and events delivered directly to your inbox. Be a
                   part of the change.
                 </p>
@@ -123,9 +146,13 @@ export function NewsletterSection() {
                 <Label htmlFor={inputId} className="sr-only">
                   Email address
                 </Label>
-                <div className="border-border bg-surface flex flex-col gap-2 rounded-2xl border p-1.5 shadow-sm sm:flex-row sm:items-center sm:rounded-full">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-1 sm:py-0">
-                    <Mail className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+                <div className="border-border bg-surface flex flex-col gap-2 rounded-2xl border p-1.5 shadow-sm min-[360px]:flex-row min-[360px]:items-center min-[360px]:rounded-full">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-1 min-[360px]:py-0">
+                    {/* From 500px: below it the placeholder needs the room. */}
+                    <Mail
+                      className="text-muted-foreground hidden size-5 shrink-0 min-[500px]:block"
+                      aria-hidden="true"
+                    />
                     <input
                       id={inputId}
                       name="email"
@@ -153,10 +180,11 @@ export function NewsletterSection() {
                     isLoading={pending}
                     loadingLabel="Subscribing"
                     size="md"
-                    className="shrink-0"
+                    // From 360px to 479px (below `sm`) a round 44px button with only the arrow.
+                    className="shrink-0 min-[360px]:max-sm:size-11 min-[360px]:max-sm:rounded-full min-[360px]:max-sm:px-0"
                   >
                     {/* While sending, the spinner takes the arrow's place: same width. */}
-                    <span>Subscribe</span>
+                    <span className="min-[360px]:max-sm:sr-only">Subscribe</span>
                     <ArrowRight className="size-4 stroke-[2.5]" aria-hidden="true" />
                   </Button>
                 </div>
@@ -184,7 +212,7 @@ export function NewsletterSection() {
               </form>
 
               {/* Two compact benefits beneath the form */}
-              <div className="mt-4 flex flex-wrap items-center gap-y-3 sm:gap-x-4 lg:gap-x-5">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 lg:gap-x-5">
                 {/* Benefit 1 */}
                 <div className="flex items-center gap-2.5">
                   <span className="size-7.5 text-highlight flex shrink-0 items-center justify-center rounded-full bg-white/10">
@@ -192,11 +220,11 @@ export function NewsletterSection() {
                   </span>
                   <span className="text-xs font-semibold leading-tight text-white">
                     Latest stories
-                    <br className="hidden sm:inline" /> &amp; updates
+                    <br className="hidden min-[360px]:inline" /> &amp; updates
                   </span>
                 </div>
 
-                <div className="hidden h-7 w-px bg-white/20 sm:block" aria-hidden="true" />
+                <div className="hidden h-7 w-px bg-white/20 min-[360px]:block" aria-hidden="true" />
 
                 {/* Benefit 2 */}
                 <div className="flex items-center gap-2.5">
@@ -205,7 +233,7 @@ export function NewsletterSection() {
                   </span>
                   <span className="text-xs font-semibold leading-tight text-white">
                     Upcoming
-                    <br className="hidden sm:inline" /> events
+                    <br className="hidden min-[360px]:inline" /> events
                   </span>
                 </div>
               </div>

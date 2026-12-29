@@ -6,7 +6,37 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 
 import { cn } from '../lib/cn';
 
-export const Select = SelectPrimitive.Root;
+/** Whether the menu is open, and a way to close it, for `SelectContent`. */
+const SelectOpenContext = React.createContext<{ open: boolean; close: () => void } | null>(null);
+
+/**
+ * Radix's `Select` root, keeping its open state where `SelectContent` can
+ * reach it (below). Controlled (`open`/`onOpenChange`) or not, as before.
+ */
+export function Select({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
+  const open = openProp ?? ownOpen;
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      setOwnOpen(next);
+      onOpenChange?.(next);
+    },
+    [onOpenChange],
+  );
+  const menu = React.useMemo(() => ({ open, close: () => setOpen(false) }), [open, setOpen]);
+
+  return (
+    <SelectOpenContext.Provider value={menu}>
+      <SelectPrimitive.Root {...props} open={open} onOpenChange={setOpen} />
+    </SelectOpenContext.Provider>
+  );
+}
+
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
 
@@ -47,12 +77,80 @@ export const SelectTrigger = React.forwardRef<
 export const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(function SelectContent({ className, children, position = 'popper', ...props }, ref) {
+>(function SelectContent(
+  { className, children, position = 'popper', onPointerDownOutside, ...props },
+  ref,
+) {
+  const menu = React.useContext(SelectOpenContext);
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      contentRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  /*
+    ══════════════════════════════════════════════════════════════════════════
+    A TAP OUTSIDE THE OPEN MENU CLOSES IT, AND DOES NOTHING ELSE (owner,
+    2026-12-06: "fix this dropdown close is not working propely in mobile
+    view").
+
+    While the menu is open Radix makes the page ignore the pointer and closes
+    the menu on the finger's first touch. That restored the page before the
+    same tap's click arrived, so the click landed on whatever was under the
+    finger: on the menu's own button it opened the menu again (it could not be
+    closed by tapping it), and on a link it followed the link.
+
+    On touch and pen the menu now closes on that click instead: the page still
+    ignores the pointer when it arrives, so it reaches nothing, and it is
+    swallowed besides. A mouse closes on press as before (a mouse's click never
+    reaches the page). A touch that never becomes a click (a drag) leaves the
+    menu open; the next touch is judged afresh.
+    ══════════════════════════════════════════════════════════════════════════
+  */
+  const pendingClose = React.useRef<(() => void) | null>(null);
+  const open = menu?.open ?? false;
+  React.useEffect(() => {
+    if (!open) pendingClose.current?.();
+  }, [open]);
+  React.useEffect(() => () => pendingClose.current?.(), []);
+
+  function closeOnClick(doc: Document) {
+    pendingClose.current?.();
+    const stop = () => {
+      doc.removeEventListener('click', onClick, true);
+      doc.removeEventListener('pointerdown', stop, true);
+      doc.removeEventListener('pointercancel', stop, true);
+      pendingClose.current = null;
+    };
+    const onClick = (event: MouseEvent) => {
+      stop();
+      if (event.target instanceof Node && contentRef.current?.contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      menu?.close();
+    };
+    doc.addEventListener('click', onClick, true);
+    doc.addEventListener('pointerdown', stop, true);
+    doc.addEventListener('pointercancel', stop, true);
+    pendingClose.current = stop;
+  }
+
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
-        ref={ref}
+        ref={setRefs}
         position={position}
+        onPointerDownOutside={(event) => {
+          onPointerDownOutside?.(event);
+          const press = event.detail.originalEvent;
+          if (event.defaultPrevented || !menu || press.pointerType === 'mouse') return;
+          event.preventDefault();
+          closeOnClick((press.target as Node | null)?.ownerDocument ?? document);
+        }}
         className={cn(
           'border-border bg-surface relative z-50 max-h-96 min-w-32 overflow-hidden rounded-lg border shadow-md',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { EventRegistrationFlow } from '@/components/events/event-registration-flow';
 import { EventSummaryCard } from '@/components/events/event-summary-card';
-import { cardAction } from '@/components/events/events-query';
+import { cardAction, eventDescriptionLine } from '@/components/events/events-query';
 import { currentDonor } from '@/lib/auth/donor-session';
 import { getEvent } from '@/lib/content';
 import { getOrganisation } from '@/lib/content/organisation';
@@ -28,7 +28,7 @@ export async function generateMetadata({
 
   return buildMetadata({
     title: `Register for ${event.title}`,
-    description: event.summary || `Join ${event.title} organized by Sailent Foundation.`,
+    description: eventDescriptionLine(event),
     path: `/events/${event.slug}/register`,
   });
 }

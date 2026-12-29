@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import { useActionState } from 'react';
-import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Mail } from 'lucide-react';
 
 import { Button, Input, Label, cn } from '@sailent/ui';
 
 import { AuthSteps } from '@/components/auth/auth-steps';
+import { OtpInput } from '@/components/auth/otp-input';
 import {
   requestSignInCode,
   verifySignInCode,
@@ -41,6 +42,15 @@ const SIGN_IN_STEPS = ['Email', 'OTP'] as const;
  * been sent (owner request, 2026-10-08), and focus moves into it. Both inputs
  * are controlled, so React's reset of a form after its action never wipes what
  * somebody typed.
+ *
+ * THE CODE IS SIX BOXES SINCE 2026-12-19 (owner: "the otp input box design
+ * should be in box design and add animation when login button click after
+ * fill the otp"; chose "Wave, shake on error"): `OtpInput`. While the code is
+ * checked a soft brand wave runs across the boxes and "Login" shows a spinner
+ * and "Checking…"; a refused code turns the boxes red and shakes the row once,
+ * and the message shows under them until the code is edited. A good code
+ * signs in and the page moves on (the action redirects), the wave running
+ * until it does.
  */
 export function DonorSignInForm({ next, header }: { next?: string; header?: React.ReactNode }) {
   const [requestState, requestAction, requesting] = useActionState<DonorSignInState, FormData>(
@@ -59,7 +69,10 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
   const [cooldown, setCooldown] = React.useState(0);
   /** A message from this component itself (an empty field), before any request. */
   const [localError, setLocalError] = React.useState<string | null>(null);
-  /** The code form's result as it stood when the latest code was sent — stale from then on. */
+  /**
+   * The code form's result as it stood when the latest code was sent, or when
+   * the code was edited after a refusal — stale from then on.
+   */
   const [staleVerify, setStaleVerify] = React.useState<DonorSignInState | null>(null);
 
   const emailRef = React.useRef<HTMLInputElement>(null);
@@ -242,43 +255,41 @@ export function DonorSignInForm({ next, header }: { next?: string; header?: Reac
             <Label htmlFor="code" className="text-foreground text-body-sm font-medium">
               OTP
             </Label>
-            <div className="relative mt-1">
-              <ShieldCheck
-                aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2"
-                strokeWidth={1.7}
-              />
-              <Input
-                ref={codeRef}
-                id="code"
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                // No `maxLength`: it would cut a pasted "123 456" before the spaces
-                // are dropped. The change handler keeps the first six digits.
-                pattern="\d{6}"
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter 6-digit OTP"
-                hasError={Boolean(verifyError)}
-                aria-describedby={verifyError ? 'code-error' : undefined}
-                className="text-body h-11 rounded-lg pl-11 pr-4 tracking-wide"
-              />
-            </div>
+            <OtpInput
+              ref={codeRef}
+              id="code"
+              name="code"
+              required
+              pattern="\d{6}"
+              value={code}
+              onValueChange={(digits) => {
+                setCode(digits);
+                // Editing after a refusal clears it: the boxes and the message.
+                if (verifyError) setStaleVerify(verifyState);
+              }}
+              invalid={Boolean(verifyError)}
+              checking={verifying}
+              shakeKey={verifyError ? verifyState : undefined}
+              aria-describedby={verifyError ? 'code-error' : undefined}
+              className="mt-1"
+            />
             {verifyError ? (
               <p id="code-error" role="alert" className="text-destructive text-caption mt-1.5">
                 {verifyError}
               </p>
             ) : null}
 
+            {/* While checking: a spinner and "Checking…", at full colour (the
+                width is held; a second press cannot submit twice). */}
             <Button
               type="submit"
               size="lg"
-              disabled={verifying}
-              className="mt-3 h-11 w-full text-base"
+              isLoading={verifying}
+              loadingText="Checking…"
+              loadingLabel=""
+              className="mt-3 h-11 w-full text-base aria-busy:disabled:opacity-100"
             >
-              {verifying ? 'Checking…' : 'Login'}
+              Login
               <ArrowRight aria-hidden="true" />
             </Button>
           </form>

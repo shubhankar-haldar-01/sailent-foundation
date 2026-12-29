@@ -15,6 +15,7 @@ import { FEATURED_BAND_SIZE } from '@/lib/featured-campaigns';
 import { focusAreas } from '@/lib/mock/home';
 import type { DonorViewer } from '@/lib/donor/viewer';
 import type { Campaign } from '@/lib/mock/types';
+import { SectionTitle } from '@/components/sections/section-title';
 
 /**
  * How many cards the band carries.
@@ -117,9 +118,9 @@ export function FeaturedCampaigns({
             </p>
           </div>
 
-          <h2 id="campaigns-title" className="font-display text-section mt-1 font-semibold">
-            <span className="text-foreground">Make a real difference</span>
-          </h2>
+          <SectionTitle id="campaigns-title" className="mt-1">
+            Make a real difference
+          </SectionTitle>
         </div>
 
         {/*

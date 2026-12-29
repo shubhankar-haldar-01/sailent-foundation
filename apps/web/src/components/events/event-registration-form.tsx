@@ -63,7 +63,7 @@ export function EventRegistrationForm({
 
   return (
     <Card className="p-5">
-      <h2 className="text-h4 font-semibold">Register to attend</h2>
+      <h2 className="text-h4 font-medium">Register to attend</h2>
       {seatsLeft !== null ? (
         <p className="text-caption text-muted-foreground mt-1" data-numeric="">
           {seatsLeft === 1 ? '1 place left' : `${seatsLeft} places left`}
@@ -121,7 +121,7 @@ export function EventRegistrationForm({
         <Submit seatsLeft={seatsLeft} />
 
         <p className="text-caption text-muted-foreground">
-          We will email you a confirmation. Your place is free, and you can cancel it at any time.
+          We will email you a confirmation. Your place is free.
         </p>
       </form>
     </Card>

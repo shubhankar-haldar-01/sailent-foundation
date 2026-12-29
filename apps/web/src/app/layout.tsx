@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Inter } from 'next/font/google';
+import { Poppins } from 'next/font/google';
 
 import { AppProviders } from '@/providers';
 import { getOrganisation } from '@/lib/content/organisation';
@@ -18,37 +18,33 @@ import '@/styles/globals.css';
  * `display: swap` plus a metric-compatible fallback keeps text readable during
  * load on the connections our donors actually use.
  *
- * TWO TYPEFACES (owner, 2026-12-01: "Distinct heading font"): Bricolage
- * Grotesque for public headings (`--font-heading`, used by `--font-display`
- * in tokens.css; the admin keeps Inter), and Inter for everything else.
+ * ONE TYPEFACE, POPPINS, EVERYWHERE (owner, 2026-12-04: "kindly apply for
+ * whole website", after the product cards; chose "Everything", "Current
+ * weights" and "Admin too"). Headings, text, buttons, forms and the admin, at
+ * the "Calm and confident" weights (AGENTS.md §11 item 54): 400 text, 500
+ * labels, 600 headings, buttons and figures. Only these are loaded, so
+ * `font-bold` still renders at 600 — the cap is part of the system. The
+ * product cards' 700 and 800 are a separate family, "Poppins Card"
+ * (globals.css), so they never join this one.
  *
- * Before that, ONE TYPEFACE (owner, 2026-11-21, visual polish direction 2): Inter, at
- * 400 (text), 500 (labels) and 600 (headings, buttons, figures). Only these
- * weights are loaded, so `font-bold` renders at 600: the cap is part of the
- * system. Headings get their slight negative tracking from the base layer
- * (tokens.css). Manrope and the Caveat script accent were retired with this
- * decision.
+ * Before that: Bricolage Grotesque headings over Inter (2026-12-01), and
+ * before that Inter alone (2026-11-21), Manrope and a Caveat accent earlier.
+ *
+ * `latin` is preloaded; `latin-ext` (which holds the ₹ sign) is self-hosted
+ * too and fetched the first time a price is drawn.
  *
  * It still needs a Devanagari companion before any Hindi content ships.
  */
-const bodyFont = Inter({
+const bodyFont = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-body',
-  // 'Inter Fallback' is defined in globals.css: Turbopack (Next.js 16) stopped
-  // generating it for Inter, so next/font's own adjustment is off here and the
-  // same metrics come from that @font-face instead.
+  // 'Poppins Fallback' is defined in globals.css, as 'Inter Fallback' was:
+  // Turbopack (Next.js 16) does not generate next/font's adjusted fallback,
+  // so the same metrics come from that @font-face instead.
   adjustFontFallback: false,
-  fallback: ['Inter Fallback', 'system-ui', 'sans-serif'],
-});
-
-/** Public headings. A variable font: weight and optical size from one file. */
-const headingFont = Bricolage_Grotesque({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-heading',
-  axes: ['opsz'],
+  fallback: ['Poppins Fallback', 'system-ui', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
@@ -90,7 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         default).
       */
       data-scroll-behavior="smooth"
-      className={`${bodyFont.variable} ${headingFont.variable}`}
+      className={bodyFont.variable}
     >
       <body className="min-h-dvh antialiased">
         {/*

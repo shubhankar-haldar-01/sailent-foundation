@@ -793,8 +793,8 @@ test.describe('journey: homepage → stories', () => {
 test.describe('journey: homepage → events', () => {
   test('an event shows its details and a registration form', async ({ page }) => {
     await page.goto('/events');
-    // The page header (owner, 2026-11-22): live text, no banner, and its h1 is
-    // the visible heading. No breadcrumb trail (owner, 2026-11-29).
+    // The hero, "Editorial split" (owner, 2026-12-05; AGENTS.md §11 item 59):
+    // its h1 is the visible heading. No breadcrumb trail (owner, 2026-11-29).
     await expect(
       page.getByRole('heading', { level: 1, name: 'Come together. Make a difference.' }),
     ).toBeVisible();
@@ -809,14 +809,23 @@ test.describe('journey: homepage → events', () => {
       .click();
     await page.waitForURL('**/events/**');
 
-    // The event page as redesigned (2026-10-18): the title as its h1, the date
-    // and place beside it, and the registration form — which, for a visitor
-    // who is not signed in, carries the way to sign in that registering needs.
+    // The event page: its name as the h1, centred under the photograph since
+    // 2026-12-08 ("same design like stories detail page"); under it the date,
+    // the time and the place (the "Date" and "Location" labels went with the
+    // header of 2026-12-06, AGENTS.md §11 item 63 — this test still looked for
+    // them); then the registration form, which, for a visitor who is not
+    // signed in, carries the way to sign in that registering needs.
     await expect(
       page.getByRole('heading', { level: 1, name: /Community Clean-up\s*Drive/i }),
     ).toBeVisible();
-    await expect(page.getByText('DATE', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('LOCATION', { exact: true }).first()).toBeVisible();
+    const facts = page.locator('[data-event-facts]');
+    await expect(facts).toBeVisible();
+    await expect(facts.getByRole('listitem')).toHaveCount(3);
+    // The date ("8 Nov 2026"), and the seeded city under the place.
+    await expect(facts.getByRole('listitem').first()).toContainText(
+      /\d{1,2}(–\d{1,2})? [A-Z][a-z]{2} \d{4}/,
+    );
+    await expect(facts).toContainText('Pune, Maharashtra');
     await expect(page.getByRole('heading', { level: 2, name: 'Reserve your place' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in to register' })).toBeVisible();
   });
@@ -853,8 +862,20 @@ test.describe('journey: homepage → blog', () => {
     // this navigation in public website").
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 
-    // The author must be a real person, never "Admin".
-    await expect(page.getByText('End-to-end Staff').first()).toBeVisible();
+    // The author is not shown on the page since 2026-12-07 (owner: "dont want
+    // this Development Admin Written by and 1 min read Reading time in blog
+    // details page"; this test still looked for the name). The structured data
+    // for search engines still names them — a real person, never "Admin".
+    await expect(article).not.toContainText(/End-to-end Staff|Written by/);
+    const authors = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((scripts) =>
+        scripts
+          .map((script) => JSON.parse(script.textContent ?? '{}') as { author?: { name?: string } })
+          .map((data) => data.author?.name)
+          .filter(Boolean),
+      );
+    expect(authors).toEqual(['End-to-end Staff']);
 
     /*
       And the body is rendered as SEMANTIC MARKUP, not a wall of text.
@@ -948,7 +969,8 @@ test.describe('journey: contact', () => {
   test('contact puts the form first, the details after, and draws no map', async ({ page }) => {
     await page.goto('/contact');
 
-    const title = page.getByRole('heading', { level: 1, name: 'Get in touch' });
+    // The heading is the hero's h1 (owner, 2026-12-05, "Editorial split").
+    const title = page.getByRole('heading', { level: 1, name: /Get in touch/ });
     const form = page.getByRole('heading', { level: 2, name: 'Tell us how we can help' });
     const details = page.getByText('Response time', { exact: true });
     await expect(title).toBeVisible();

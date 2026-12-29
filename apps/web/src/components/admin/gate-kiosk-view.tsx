@@ -1370,7 +1370,7 @@ export function GateKioskView({
           <div className="space-y-4">
             <div className="shadow-xs border-border bg-surface flex items-center justify-between rounded-2xl border p-4">
               <div>
-                <h3 className="text-foreground text-sm font-bold">Admitted</h3>
+                <h3 className="text-foreground text-sm font-medium">Admitted</h3>
                 <p className="text-muted-foreground text-xs">
                   Everyone admitted to this event, newest first.
                 </p>

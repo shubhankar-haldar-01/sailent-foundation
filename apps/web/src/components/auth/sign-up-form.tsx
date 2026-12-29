@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import { useActionState } from 'react';
-import { ArrowRight, Mail, Phone, ShieldCheck, User, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Mail, Phone, User, type LucideIcon } from 'lucide-react';
 
 import { Button, Input, Label } from '@sailent/ui';
 
 import { AuthSteps } from '@/components/auth/auth-steps';
+import { OtpInput } from '@/components/auth/otp-input';
 import {
   requestSignUpCode,
   verifySignUpCode,
@@ -86,6 +87,12 @@ function Field({
  * 2026-12-01: "dont need to scroll"); "Change details?" opens them again.
  * For the same reason there is no privacy line in the card: the policy is
  * one link away in the site footer.
+ *
+ * The code is six boxes since 2026-12-19, as on sign-in (`OtpInput`; owner:
+ * "the otp input box design should be in box design and add animation when
+ * login button click after fill the otp"): a brand wave across them while the
+ * code is checked, "Create account" with a spinner and "Checking…", and on a
+ * refusal red boxes, one shake and the message, until the code is edited.
  */
 export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
   const [requestState, requestAction, requesting] = useActionState<DonorSignUpState, FormData>(
@@ -103,7 +110,10 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
   const [cooldown, setCooldown] = React.useState(0);
   /** The details the latest code was sent for; kept when a resend is refused. */
   const [sentFor, setSentFor] = React.useState<DonorSignUpState['details']>();
-  /** The code form's result as it stood when the latest code was sent: stale from then on. */
+  /**
+   * The code form's result as it stood when the latest code was sent, or when
+   * the code was edited after a refusal: stale from then on.
+   */
   const [staleVerify, setStaleVerify] = React.useState<DonorSignUpState | null>(null);
 
   const nameRef = React.useRef<HTMLInputElement>(null);
@@ -259,41 +269,40 @@ export function DonorSignUpForm({ header }: { header?: React.ReactNode }) {
           <Label htmlFor="code" className="text-foreground text-body-sm font-medium">
             OTP
           </Label>
-          <div className="relative mt-1">
-            <ShieldCheck
-              aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2"
-              strokeWidth={1.7}
-            />
-            <Input
-              ref={codeRef}
-              id="code"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              pattern="\d{6}"
-              value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Enter 6-digit OTP"
-              hasError={Boolean(verifyError)}
-              aria-describedby={verifyError ? 'code-error' : undefined}
-              className="text-body h-11 rounded-lg pl-11 pr-4 tracking-wide"
-            />
-          </div>
+          <OtpInput
+            ref={codeRef}
+            id="code"
+            name="code"
+            required
+            pattern="\d{6}"
+            value={code}
+            onValueChange={(digits) => {
+              setCode(digits);
+              // Editing after a refusal clears it: the boxes and the message.
+              if (verifyError) setStaleVerify(verifyState);
+            }}
+            invalid={Boolean(verifyError)}
+            checking={verifying}
+            shakeKey={verifyError ? verifyState : undefined}
+            aria-describedby={verifyError ? 'code-error' : undefined}
+            className="mt-1"
+          />
           {verifyError ? (
             <p id="code-error" role="alert" className="text-destructive text-caption mt-1.5">
               {verifyError}
             </p>
           ) : null}
 
+          {/* While checking: a spinner and "Checking…", at full colour. */}
           <Button
             type="submit"
             size="lg"
-            disabled={verifying}
-            className="mt-3 h-11 w-full text-base"
+            isLoading={verifying}
+            loadingText="Checking…"
+            loadingLabel=""
+            className="mt-3 h-11 w-full text-base aria-busy:disabled:opacity-100"
           >
-            {verifying ? 'Checking…' : 'Create account'}
+            Create account
             <ArrowRight aria-hidden="true" />
           </Button>
         </form>

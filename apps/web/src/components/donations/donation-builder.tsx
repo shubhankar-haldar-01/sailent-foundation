@@ -10,13 +10,13 @@ import {
   PRESET_AMOUNTS,
   type CampaignProgressFigures,
 } from '@/components/donations/campaign-donation-summary';
+import { SectionPanel } from '@/components/campaigns/section-panel';
 import { CampaignClosedCard, type ClosedState } from '@/components/donations/campaign-closed-card';
 import { CampaignProductCard } from '@/components/donations/campaign-product-card';
 import { DonationCheckout } from '@/components/donations/donation-checkout';
 import { donationColumns } from '@/components/donations/donation-layout';
-import { MobileDonateBar } from '@/components/donations/mobile-donate-bar';
+import { MobileDonateBar, bringCardIntoView } from '@/components/donations/mobile-donate-bar';
 import { StickyRail } from '@/components/donations/sticky-rail';
-import { SectionHeading } from '@/components/sections/section-heading';
 import type { Campaign } from '@/lib/mock/types';
 import { siteConfig } from '@/lib/site-config';
 
@@ -158,6 +158,18 @@ export function DonationBuilder({
     if (event?.currentTarget) checkoutTrigger.current = event.currentTarget;
     setCheckoutMounted(true);
     setCheckoutOpen(true);
+  }, []);
+  /*
+    "Change" in the checkout. Opened from the card, focus simply goes back to
+    the card's Donate. Opened from the phone's Donate bar (owner, 2026-12-03),
+    the card is further up the page: it is brought into view with focus on its
+    amounts, where the gift is changed.
+  */
+  const changeGift = React.useCallback(() => {
+    const card = inlineCardRef.current;
+    if (!card || !checkoutTrigger.current?.closest('[data-donate-bar]')) return false;
+    bringCardIntoView(card, inlineAmountRef.current);
+    return true;
   }, []);
 
   /**
@@ -368,6 +380,38 @@ export function DonationBuilder({
     />
   );
 
+  /*
+    BELOW `lg`, THE CARD IS PART OF THE PAGE, and it scrolls away like
+    everything else. Once it has scrolled out of view the phone's Donate bar
+    (`MobileDonateBar`) offers the way back to it; the bar steps aside whenever
+    any of the card is on screen, so it never covers the card or a field being
+    typed in (the reason an always-on bar was removed before).
+
+    WHERE IT SITS (owner, 2026-12-04, with a screenshot of the products above
+    the card: "the place of the donation card should be first then product
+    card"): with products, FIRST — the card, then the products, inside the
+    `#give` anchor, so a "Donate now" link lands on the card on a phone (and,
+    the card being hidden there, on the products from `lg`). Without products,
+    after the "Choose an amount" panel, as before: that panel's field comes
+    before the card's Donate button.
+  */
+  const cardFirst = campaign.products.length > 0;
+  const renderInlineCard = (className: string) =>
+    showSummary && !closedState ? (
+      <>
+        <div ref={inlineCardRef} className={cn(className, 'lg:hidden')}>
+          {renderSummary(inlineAmountRef)}
+        </div>
+        <MobileDonateBar
+          target={inlineCardRef}
+          focusTarget={inlineAmountRef}
+          total={total}
+          // The card's own rule: an amount it would accept opens the checkout.
+          onDonate={canContinue ? openCheckout : undefined}
+        />
+      </>
+    ) : null;
+
   return (
     <div className={cn(donationColumns, className)}>
       <div className="min-w-0">
@@ -391,53 +435,72 @@ export function DonationBuilder({
           </Banner>
         ) : null}
 
-        {campaign.products.length > 0 ? (
+        {cardFirst ? (
           /*
             `id="give"` IS THE PAGE'S DONATE ANCHOR. Campaign cards, programme
             pages and receipts all link to `/campaigns/…#give`, and this is
-            where they should land — on the things to give.
+            where they should land — on the way to give: the donation card on
+            a phone (it comes first, above), the products from `lg`.
           */
-          <section
-            id="give"
-            ref={productsRef}
-            aria-labelledby="choose-products"
-            className="mt-6 scroll-mt-32 first:mt-0"
-          >
-            <SectionHeading
-              id="choose-products"
-              title="Choose how you want to help"
-              lead="Select the items you want to support. Your contribution will help us provide immediate relief to those in need."
-            />
+          <div id="give" className="mt-6 scroll-mt-32 first:mt-0">
+            {renderInlineCard('mb-6')}
+            <section ref={productsRef} aria-labelledby="choose-products" className="scroll-mt-32">
+              {/*
+              NO VISIBLE TITLE (owner, 2026-12-04: the line under it first —
+              "remove this text", choosing the sentence only — then "remove
+              this text Choose how you want to help"). The products open the
+              section. The heading stays for screen readers only, so the
+              section (`#give`, the page's Donate anchor) keeps its name in the
+              page's outline.
+            */}
+              <h2 id="choose-products" className="sr-only">
+                Choose how you want to help
+              </h2>
 
-            {/*
+              {/*
               Two across only where two FIT. Each card lays its picture beside
               its facts, so it needs about 400px; beside the rail at `lg` the
               column is about 600px, and two cards there would crush the price
               into the stepper. Full width at `md`, with no rail, has room for
               two again.
             */}
-            <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              {campaign.products.map((product, index) => (
-                <li key={product.id}>
-                  <CampaignProductCard
-                    product={product}
-                    quantity={quantities[product.id] ?? 0}
-                    onQuantityChange={(next: number) => setQuantity(product.id, next)}
-                    disabled={isPaused || isClosed}
-                    /*
+              {/*
+                ONE PARENT PANEL FOR THE PRODUCTS (owner, 2026-12-04, with a
+                screenshot of the cards loose on the page: "products cards
+                shpud be under the parrent card make the design good and align
+                with design"). The panel of "Recent supporters" and the FAQs
+                (AGENTS.md §11 items 57, 58): the surface, a hairline, 24px
+                corners, a soft shadow, a marigold glow in its top corner. The
+                cards sit inside it, 12px apart, with a little less padding on a
+                phone so each keeps its room. The same `SectionPanel` since
+                2026-12-04 (owner, of this panel beside the supporters': "make
+                the same for here also"), its faint grid included.
+              */}
+              <SectionPanel className="p-3 sm:p-4 xl:p-5">
+                <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  {campaign.products.map((product, index) => (
+                    <li key={product.id}>
+                      <CampaignProductCard
+                        product={product}
+                        quantity={quantities[product.id] ?? 0}
+                        onQuantityChange={(next: number) => setQuantity(product.id, next)}
+                        disabled={isPaused || isClosed}
+                        /*
                       "Most needed" marks cards explicitly flagged as `isMostNeeded`.
                       If none are explicitly flagged, it defaults to the first product (index === 0).
                     */
-                    featured={
-                      campaign.products.some((p) => p.isMostNeeded)
-                        ? Boolean(product.isMostNeeded)
-                        : index === 0
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
+                        featured={
+                          campaign.products.some((p) => p.isMostNeeded)
+                            ? Boolean(product.isMostNeeded)
+                            : index === 0
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </SectionPanel>
+            </section>
+          </div>
         ) : null}
 
         {/* Other ways to support (only when campaign has no products) --------- */}
@@ -463,7 +526,7 @@ export function DonationBuilder({
                   <Gift className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <h2 id="custom-amount" className="text-body font-semibold">
+                  <h2 id="custom-amount" className="text-body font-medium">
                     {campaign.products.length > 0 ? 'Other ways to support' : 'Choose an amount'}
                   </h2>
                   <p className="text-body-sm text-muted-foreground mt-0.5">
@@ -498,24 +561,8 @@ export function DonationBuilder({
           </section>
         ) : null}
 
-        {showSummary && !closedState ? (
-          /*
-            BELOW `lg`, THE CARD IS PART OF THE PAGE.
-
-            Straight after the ways of giving, in reading order, and it scrolls
-            away like everything else. Once it has scrolled out of view the
-            phone's Donate bar (`MobileDonateBar`) offers the way back to it;
-            the bar steps aside whenever any of the card is on screen, so it
-            never covers the card or a field being typed in (the reason an
-            always-on bar was removed before).
-          */
-          <>
-            <div ref={inlineCardRef} className="mt-6 lg:hidden">
-              {renderSummary(inlineAmountRef)}
-            </div>
-            <MobileDonateBar target={inlineCardRef} focusTarget={inlineAmountRef} total={total} />
-          </>
-        ) : null}
+        {/* Without products, the card follows the amount panel (see `renderInlineCard`). */}
+        {cardFirst ? null : renderInlineCard('mt-6')}
 
         {children}
       </div>
@@ -538,6 +585,7 @@ export function DonationBuilder({
           onOpenChange={setCheckoutOpen}
           offers80G={offers80G}
           returnFocusTo={checkoutTrigger}
+          onChangeGift={changeGift}
         />
       ) : null}
     </div>

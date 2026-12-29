@@ -29,7 +29,7 @@ export function EventsCta() {
           <div className="min-w-0 flex-1">
             <h2
               id="events-involved-title"
-              className="font-display text-foreground text-h3 font-semibold leading-tight"
+              className="font-display text-foreground text-h3 font-normal leading-tight"
             >
               Want to do more?
             </h2>

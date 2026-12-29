@@ -77,7 +77,6 @@ export function EventForm({
 
   // Persistent form state so validation errors never clear the user's filled data
   const [title, setTitle] = React.useState(event?.title ?? '');
-  const [summary, setSummary] = React.useState(event?.summary ?? '');
   const [description, setDescription] = React.useState(event?.description ?? '');
   const [startDate, setStartDate] = React.useState(toLocalInput(event?.startDate));
   const [endDate, setEndDate] = React.useState(toLocalInput(event?.endDate));
@@ -161,22 +160,8 @@ export function EventForm({
         />
       </Field>
 
-      <Field
-        label="Summary"
-        name="summary"
-        errors={state.fieldErrors}
-        required
-        hint="What appears on every card and in search results."
-      >
-        <TextArea
-          name="summary"
-          value={summary}
-          onChange={setSummary}
-          rows={3}
-          required
-          errors={state.fieldErrors}
-        />
-      </Field>
+      {/* No Summary (owner, 2026-12-06: "remove the summary section from the events and also
+          from the public website"; chose "Events only"). Stored summaries stay, unused. */}
 
       <Field label="Description" name="description" errors={state.fieldErrors} required>
         <TextArea

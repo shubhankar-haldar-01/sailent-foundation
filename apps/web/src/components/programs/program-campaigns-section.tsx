@@ -29,7 +29,8 @@ export function ProgramCampaignsSection({
         <SectionHeading
           id="program-campaigns-heading"
           title="Campaigns supporting this program"
-          lead={`Support ongoing campaigns that directly contribute to our ${program.name} program.`}
+          // No line under the title (owner, 2026-12-06: "remove this - Support
+          // ongoing campaigns that directly contribute to our Healthcare program").
           // `category` is the listing's programme filter (`?program=` filtered nothing).
           viewAll={{ href: `/campaigns?category=${program.slug}`, label: 'View all campaigns' }}
         />

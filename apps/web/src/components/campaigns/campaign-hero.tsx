@@ -1,8 +1,13 @@
 import { CalendarDays, MapPin, Users } from 'lucide-react';
 
-import { CampaignProgress, StatusBadge, formatNumber } from '@sailent/ui';
+import { StatusBadge, formatNumber } from '@sailent/ui';
 
-import { MediaFrame } from '@/components/media/media-frame';
+import {
+  DetailFact,
+  DetailFacts,
+  DetailPhoto,
+  DetailTitle,
+} from '@/components/sections/detail-header';
 import type { Campaign } from '@/lib/mock/types';
 
 /**
@@ -47,8 +52,6 @@ const deadlineDate = new Intl.DateTimeFormat('en-IN', {
  */
 export function CampaignHero({ campaign }: { campaign: Campaign }) {
   const deadline = campaign.status === 'active' ? deadlineFact(campaign) : null;
-  const goal = campaign.progress?.goal ?? campaign.goalAmount;
-  const raised = campaign.progress?.raised ?? campaign.amountRaised;
 
   // "Ranchi, Jharkhand" is set as the design sets it: the place on the first
   // line and the state under it, so it matches the value-over-label rhythm of
@@ -59,7 +62,56 @@ export function CampaignHero({ campaign }: { campaign: Campaign }) {
     .filter(Boolean);
 
   return (
-    <section aria-labelledby="campaign-title">
+    // A size container, so the title can be sized to the column (`cqi`).
+    <section aria-labelledby="campaign-title" className="@container">
+      {/*
+        THE TITLE BEFORE THE PHOTOGRAPH (owner, 2026-12-04: "heading should be
+        before the campaign photo"): the title opens the page, the photograph
+        follows, then the facts. NO PROGRAMME BADGE (owner, 2026-12-06, with a
+        screenshot of the "Animal Welfare" pill above the title: "remove
+        programm badge from the campaign details page"); the programme is still
+        named in the page's links and on its own page.
+      */}
+
+      {/*
+        THE STATUS, BUT ONLY WHEN IT IS NOT THE ORDINARY ONE. An active
+        campaign says nothing; paused, completed and archived all say so,
+        because somebody who finds the steppers disabled and no explanation
+        assumes the page is broken rather than that the campaign has finished.
+      */}
+      {campaign.status !== 'active' ? (
+        <div className="mb-3">
+          <StatusBadge status={campaign.status} />
+        </div>
+      ) : null}
+
+      {/* Just the title (owner, 2026-11-29, "Story's first lines": the line that
+          sat under it was the short description, no longer typed, and its
+          replacement — the story's first lines — is told further down this
+          page, so it is not repeated here). THE SECTION TITLES' WEIGHT, ACROSS
+          THE FULL WIDTH (owner, 2026-12-06: "use full width for the header also
+          and use co header design same and dont use that yeelow touch"):
+          Poppins 600 at −0.02em like `SectionTitle`, without its marigold
+          stroke, each line taking every word that fits (`text-wrap`: the base
+          styles balance every heading, which cut its lines to half the width).
+          SIZED TO THE SCREEN ON A PHONE (owner, the same day, of the space left
+          after "Keep the mobile health": "i want utilize that space for header
+          also"): a fixed share of the column's width, so its lines stay as
+          full on every phone. THAT SHARE IS THE OWNER'S REFERENCE (the same
+          day, with a campaign title from another site on a phone: "too bold
+          and the font size is little bigger … for refrence font boldness and
+          size"): 5.4% of the column — 21.5px on the owner's 430px phone, the
+          reference's own size; 20.5px at 412, 19.3px at 390 — the share at
+          which "Keep the mobile health clinic running" (18.2em) fills its line.
+          Never under 18px; 32px at most, from about 590px. The reference's
+          stroke matches Poppins 600 at this size, so the weight stays.
+          ON A LAPTOP, THE OWNER'S DESKTOP REFERENCE (the same day: "now do with
+          desktop view also"): 32px and 600 — its capitals and stroke measure
+          exactly as Poppins 600 at 32px — with its tighter lines, 1.1 from
+          1024px (1.25 on a phone, as the phone reference). In the title ink,
+          #303030, as the section titles (owner, the same day). */}
+      <DetailTitle id="campaign-title">{campaign.title}</DetailTitle>
+
       {/*
         1000:567 at every width — the square the campaign team asked for, cut
         to 70% of its height and then by 10% twice more, so it is 56.7% as
@@ -67,55 +119,31 @@ export function CampaignHero({ campaign }: { campaign: Campaign }) {
         ratio (`cn` merges the two, and the later one wins). `object-cover` in
         the frame crops the photo to fit rather than letterboxing it.
       */}
-      <MediaFrame
-        media={{ ...campaign.cover, alt: '' }}
-        aspect="square"
-        priority
-        className="aspect-[1000/567] rounded-xl"
-        sizes="(max-width: 1024px) 100vw, 1000px"
-      />
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {/* The programme tag: the kit's brand badge (24px pill). */}
-        <span className="bg-accent text-accent-foreground inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium">
-          {campaign.category}
-        </span>
-
-        {/*
-          THE STATUS, BUT ONLY WHEN IT IS NOT THE ORDINARY ONE. An active
-          campaign says nothing; paused, completed and archived all say so,
-          because somebody who finds the steppers disabled and no explanation
-          assumes the page is broken rather than that the campaign has finished.
-        */}
-        {campaign.status !== 'active' ? <StatusBadge status={campaign.status} /> : null}
-      </div>
-
-      {/* Just the title (owner, 2026-11-29, "Story's first lines": the line that
-          sat under it was the short description, no longer typed, and its
-          replacement — the story's first lines — is told further down this
-          page, so it is not repeated here). */}
-      <h1 id="campaign-title" className="text-h1 mt-3 text-balance font-semibold leading-tight">
-        {campaign.title}
-      </h1>
+      <DetailPhoto media={campaign.cover} decorative sizes="(max-width: 1024px) 100vw, 1000px" />
 
       {/*
-        RAISED VS GOAL, ON A PHONE AND TABLET ONLY (visual polish Phase 4).
-        From `lg` the sticky donation card beside the photograph already
-        shows it; below `lg` that card comes after the products, so the hero
-        carries the progress itself.
+        NO RAISED-VS-GOAL HERE (owner, 2026-12-04, with a screenshot of the
+        phone's bar, "₹… raised of ₹… · 69% · 313 supporters": "remove from
+        the mobile view"). It showed only below `lg`, where the donation card
+        comes after the products; that card still shows the progress, and from
+        `lg` it sits beside the photograph. (Visual polish Phase 4 had put it
+        here.)
       */}
-      {goal > 0 ? (
-        <CampaignProgress
-          raised={raised}
-          goal={goal}
-          donorCount={campaign.donorCount}
-          className="mt-4 max-w-xl lg:hidden"
-        />
-      ) : null}
 
-      <ul className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 xl:gap-x-0">
+      {/* One row at every width (owner, 2026-12-04, of the phone's stacked
+          location and people in need: "make it in single row"); a third fact
+          that does not fit wraps under the first rather than squeezing. At
+          least 12px apart on a phone (the corners spread them), so even
+          "Bhopal, Madhya Pradesh" and "1,200+ People in need" share one line
+          at 320px. ON A PHONE THE FACTS TAKE THE
+          CORNERS (owner, 2026-12-06, of "6,000+ People in need": "in mobile
+          view this text should be in the corner"): below 768px the place sits
+          at the left and people in
+          need at the right edge; a deadline that wraps starts the next line at
+          the left. */}
+      <DetailFacts data-campaign-facts="">
         {place ? (
-          <Fact
+          <DetailFact
             icon={MapPin}
             value={region.length > 0 ? `${place},` : place}
             label={region.length > 0 ? region.join(', ') : 'Location'}
@@ -123,7 +151,7 @@ export function CampaignHero({ campaign }: { campaign: Campaign }) {
         ) : null}
 
         {campaign.beneficiaryTarget ? (
-          <Fact
+          <DetailFact
             icon={Users}
             value={`${formatNumber(campaign.beneficiaryTarget)}+`}
             label="People in need"
@@ -131,9 +159,9 @@ export function CampaignHero({ campaign }: { campaign: Campaign }) {
         ) : null}
 
         {deadline ? (
-          <Fact icon={CalendarDays} value={deadline.value} label={deadline.label} />
+          <DetailFact icon={CalendarDays} value={deadline.value} label={deadline.label} />
         ) : null}
-      </ul>
+      </DetailFacts>
     </section>
   );
 }
@@ -157,36 +185,4 @@ function deadlineFact(campaign: Campaign): { value: string; label: string } | nu
     value: `Ends ${date}`,
     label: days <= 0 ? 'Last day to give' : days === 1 ? '1 day left' : `${days} days left`,
   };
-}
-
-/**
- * One fact: a muted icon, then the value over its label (no tinted disc,
- * visual polish Phase 4).
- *
- * The value is the bolder line — the number is what somebody scanning the row
- * is looking for. The rule between facts is a border on every fact but the
- * first, so a campaign missing one of the three does not leave a stray divider.
- * It appears only at `xl`, the first width where all three always fit on one
- * line; narrower, the row wraps, and a rule would start the second line.
- */
-function Fact({
-  icon: Icon,
-  value,
-  label,
-}: {
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  value: string;
-  label: string;
-}) {
-  return (
-    <li className="xl:border-border flex items-center gap-3 xl:pr-8 xl:[&:not(:first-child)]:border-l xl:[&:not(:first-child)]:pl-8">
-      <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden={true} />
-      <span className="min-w-0">
-        <span data-numeric="" className="text-body-sm block font-semibold">
-          {value}
-        </span>
-        <span className="text-caption text-muted-foreground block">{label}</span>
-      </span>
-    </li>
-  );
 }

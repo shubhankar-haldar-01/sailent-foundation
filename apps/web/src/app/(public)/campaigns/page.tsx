@@ -3,25 +3,31 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { unstable_rethrow } from 'next/navigation';
 import { AlertCircle, SearchX } from 'lucide-react';
-import { Button } from '@sailent/ui';
+import { Button, cn } from '@sailent/ui';
 
 import { PageShell } from '@/components/layout/page-shell';
 import { CampaignCard } from '@/components/campaigns/campaign-card';
 import { CampaignListingSkeleton } from '@/components/campaigns/listing-skeleton';
 import { CampaignSearchBar } from '@/components/campaigns/campaign-search-bar';
 import { ViewMoreLink } from '@/components/campaigns/view-more-link';
-import { CampaignsHero } from '@/components/campaigns/campaigns-hero';
+import { CampaignsBanner } from '@/components/campaigns/campaigns-banner';
 import { CauseFilters } from '@/components/campaigns/cause-filters';
 import {
   API_STATUS,
   MAX_PAGES,
+  MOBILE_PAGE_SIZE,
   PAGE_SIZE,
   listingHref,
   parseListingQuery,
   type ListingQuery,
 } from '@/components/campaigns/listing-query';
 import { categoryKey } from '@/lib/categories';
-import { getCampaignFilters, getCampaignListing, type CampaignListing } from '@/lib/content';
+import {
+  getBannerPhotos,
+  getCampaignFilters,
+  getCampaignListing,
+  type CampaignListing,
+} from '@/lib/content';
 import { readDonorViewer } from '@/lib/donor/viewer';
 import { buildMetadata } from '@/lib/seo/metadata';
 
@@ -64,14 +70,17 @@ export async function generateMetadata({
  * place (owner, 2026-10-15: the skeleton swap read as the page reloading).
  */
 export default async function CampaignsPage({ searchParams }: { searchParams: SearchParams }) {
-  const query = parseListingQuery(await searchParams);
+  const [query, bannerPhotos] = await Promise.all([
+    searchParams.then(parseListingQuery),
+    getBannerPhotos('campaigns'),
+  ]);
 
   return (
     <>
-      <CampaignsHero />
+      <CampaignsBanner photos={bannerPhotos} />
 
-      <PageShell className="relative z-10 -mt-7">
-        <div className="mx-auto max-w-4xl">
+      <PageShell className="relative z-10 mt-3 lg:-mt-7">
+        <div id="campaigns-list" className="mx-auto max-w-4xl scroll-mt-24">
           <CampaignSearchBar query={query} />
         </div>
       </PageShell>
@@ -133,6 +142,9 @@ async function CampaignDiscovery({ query }: { query: ListingQuery }) {
   ]);
 
   const isFiltered = query.q !== '' || activeCategory !== null || query.status !== 'active';
+  // Below 768px only the first six per page show (`MOBILE_PAGE_SIZE`).
+  const mobileShown = MOBILE_PAGE_SIZE * query.page;
+  const moreOnPhone = listing !== null && (listing.hasMore || listing.items.length > mobileShown);
   const returnTo = listingHref({ ...query, page: 1 });
 
   return (
@@ -154,7 +166,18 @@ async function CampaignDiscovery({ query }: { query: ListingQuery }) {
               role="status"
               className={isFiltered ? 'text-body-sm text-muted-foreground mt-6' : 'sr-only'}
             >
-              {resultSummary(listing, query, activeCategory)}
+              {/* What each screen shows: six per page on a phone, eight from 768px. */}
+              <span className="md:hidden">
+                {resultSummary(
+                  listing,
+                  query,
+                  activeCategory,
+                  Math.min(listing.items.length, mobileShown),
+                )}
+              </span>
+              <span className="max-md:hidden">
+                {resultSummary(listing, query, activeCategory, listing.items.length)}
+              </span>
               {isFiltered ? (
                 <>
                   {' '}
@@ -184,7 +207,7 @@ async function CampaignDiscovery({ query }: { query: ListingQuery }) {
                 */
                   <li
                     key={campaign.slug}
-                    className="rise-in flex"
+                    className={cn('rise-in flex', index >= mobileShown && 'max-md:hidden')}
                     style={{ '--rise-delay': `${(index % PAGE_SIZE) * 70}ms` } as CSSProperties}
                   >
                     <CampaignCard
@@ -202,8 +225,15 @@ async function CampaignDiscovery({ query }: { query: ListingQuery }) {
               </ul>
             )}
 
-            {listing.hasMore && query.page < MAX_PAGES ? (
-              <ViewMoreLink href={listingHref({ ...query, page: query.page + 1 })} />
+            {/*
+              "View More" wherever there is more for THIS screen: on a phone the
+              page may already hold the next six (it fetched eight per page), so
+              it can offer more where a laptop has reached the end.
+            */}
+            {moreOnPhone && query.page < MAX_PAGES ? (
+              <div className={listing.hasMore ? undefined : 'md:hidden'}>
+                <ViewMoreLink href={listingHref({ ...query, page: query.page + 1 })} />
+              </div>
             ) : null}
           </>
         )}
@@ -229,8 +259,8 @@ function resultSummary(
   listing: CampaignListing,
   query: ListingQuery,
   category: string | null,
+  shown: number,
 ): string {
-  const shown = listing.items.length;
   const noun = query.status === 'all' ? 'campaign' : `${query.status} campaign`;
   const scope = [category ? ` in ${category}` : '', query.q ? ` matching “${query.q}”` : ''].join(
     '',

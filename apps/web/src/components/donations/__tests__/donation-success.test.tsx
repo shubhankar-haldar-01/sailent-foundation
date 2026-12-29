@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Toaster, resetToastsForTests } from '@sailent/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -152,41 +152,17 @@ describe('DonationSuccess', () => {
     expect(screen.queryByRole('button', { name: /download receipt/i })).toBeNull();
   });
 
-  it('shares the campaign’s link, never this page’s', async () => {
-    const share = vi.fn(async (_data: ShareData) => undefined);
-    vi.stubGlobal('navigator', { ...navigator, share });
-    render(
+  it('offers no way to share the campaign (owner, 2026-12-07: "remove this button")', () => {
+    const { container } = render(
       <DonationSuccess donation={donation()} receipt={receipt} organisation={organisation()} />,
     );
-
-    fireEvent.click(screen.getByRole('button', { name: /share this campaign/i }));
-
-    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    const shared = share.mock.calls[0]![0];
-    expect(shared.url).toBe(`${window.location.origin}/campaigns/mountain`);
-    expect(shared.url).not.toContain('DON-');
+    expect(screen.queryByRole('button', { name: /share/i })).toBeNull();
+    expect(container.textContent).not.toMatch(/share this campaign/i);
+    // The receipt is still there to download.
+    expect(screen.getByRole('button', { name: /download receipt \(pdf\)/i })).toBeVisible();
   });
 
-  it('copies the campaign link where the browser cannot share', async () => {
-    const writeText = vi.fn(async () => undefined);
-    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
-    render(
-      <>
-        <DonationSuccess donation={donation()} receipt={receipt} organisation={organisation()} />
-        <Toaster />
-      </>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /share this campaign/i }));
-
-    await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/campaigns/mountain`),
-    );
-    // The "Copied" pill.
-    expect(await screen.findByText('Campaign link copied')).toBeVisible();
-  });
-
-  it('leaves out the campaign links and sharing when the donation has no campaign', () => {
+  it('leaves out the campaign link when the donation has no campaign', () => {
     render(
       <DonationSuccess
         donation={donation({ campaignSlug: null, campaignTitle: null })}

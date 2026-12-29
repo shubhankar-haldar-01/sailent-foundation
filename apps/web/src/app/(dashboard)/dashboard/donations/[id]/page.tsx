@@ -82,7 +82,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
             <p className="text-overline tracking-(--text-overline--letter-spacing) text-primary uppercase">
               DONATION DETAILS
             </p>
-            <h1 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="font-display text-foreground mt-2 text-3xl font-normal tracking-tight sm:text-4xl">
               {formatCurrency(donation.amount)}
             </h1>
             <p className="font-display text-foreground mt-2 text-lg font-semibold sm:text-xl">
@@ -118,7 +118,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
 
       {/* ──────────────── Card 2: Payment Summary Card ──────────────── */}
       <div className="card-standard rounded-2xl p-6">
-        <h2 className="font-display text-foreground text-base font-semibold sm:text-lg">
+        <h2 className="font-display text-foreground text-base font-medium sm:text-lg">
           Payment summary
         </h2>
         <div className="divide-border/50 mt-4 divide-y">
@@ -197,7 +197,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
         <section aria-labelledby="items-heading" className="card-standard rounded-2xl p-6">
           <h2
             id="items-heading"
-            className="font-display text-foreground text-base font-semibold sm:text-lg"
+            className="font-display text-foreground text-base font-medium sm:text-lg"
           >
             What this bought
           </h2>
@@ -240,7 +240,7 @@ export default async function DonationDetailPage({ params }: { params: Promise<{
       {/* ──────────────── Donor Message ──────────────── */}
       {donation.donorMessage ? (
         <section aria-labelledby="message-heading" className="card-standard rounded-2xl p-6">
-          <h2 id="message-heading" className="font-display text-foreground text-base font-semibold">
+          <h2 id="message-heading" className="font-display text-foreground text-base font-medium">
             Your message
           </h2>
           <p className="text-body-sm text-muted-foreground mt-2">{donation.donorMessage}</p>

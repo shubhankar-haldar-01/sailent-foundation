@@ -34,6 +34,19 @@ const config: NextConfig = {
     ? { output: 'standalone' as const, outputFileTracingRoot: path.join(__dirname, '../..') }
     : {}),
 
+  /*
+    TEMPORARY — testing on other devices (owner, 2026-12-03 and 12-04): through
+    a Cloudflare quick tunnel, and by this computer's network address
+    ("instead of localhoast give me with ip addres"). The dev server refuses
+    its own scripts and live-reload socket to any address but localhost, so
+    the page shows but nothing on it works; this lets the tunnel's address and
+    the private network ranges (a phone hotspot is 172.20.10.x, home Wi-Fi
+    usually 192.168.x.x) load them. Development only (no effect on a
+    production build). Remove when the testing is over: it widens who may
+    request the dev server's files.
+  */
+  allowedDevOrigins: ['*.trycloudflare.com', '192.168.*.*', '10.*.*.*', '172.*.*.*'],
+
   // The design system is consumed as TypeScript source rather than a build
   // artefact, so a token change is visible without a rebuild step.
   transpilePackages: ['@sailent/ui', '@sailent/types', '@sailent/validation', '@sailent/config'],

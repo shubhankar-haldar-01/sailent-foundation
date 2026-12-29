@@ -440,7 +440,7 @@ exports[`Campaign figures > CampaignCard (open) 1`] = `
     class="flex flex-1 flex-col px-1 pb-1 pt-2.5"
   >
     <h3
-      class="font-display text-body-lg text-wrap font-semibold leading-snug [&>a]:line-clamp-2"
+      class="font-display text-body-lg text-wrap font-medium leading-snug [&>a]:line-clamp-2"
     >
       <a
         class="group-hover:text-primary rounded-sm transition-colors after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2"

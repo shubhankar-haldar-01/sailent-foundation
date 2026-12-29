@@ -4,6 +4,7 @@ import {
   index,
   integer,
   pgTable,
+  smallint,
   text,
   uniqueIndex,
   uuid,
@@ -97,3 +98,63 @@ export const campaignGallery = pgTable(
 
 export type CampaignGalleryItem = typeof campaignGallery.$inferSelect;
 export type NewCampaignGalleryItem = typeof campaignGallery.$inferInsert;
+
+/**
+ * The interior pages that carry a photo banner (owner, 2026-12-05). The same
+ * list as the `page_banner_images_page_known` CHECK in migration 0046; the
+ * homepage keeps its campaign slides and is not one of them.
+ */
+export const BANNER_PAGES = [
+  'campaigns',
+  'programs',
+  'stories',
+  'events',
+  'about',
+  'team',
+  'blog',
+  'contact',
+] as const;
+
+export type BannerPage = (typeof BANNER_PAGES)[number];
+
+/**
+ * A page's hero shows one photo (owner, 2026-12-05: "instead of two image it
+ * should be one"). The API refuses a second; the
+ * `page_banner_images_order_range` CHECK (0..3) still allows four, which is
+ * looser and needs no migration.
+ */
+export const MAX_BANNER_PHOTOS = 1;
+
+/**
+ * The photos of one page's banner, in order (migration 0046).
+ *
+ * A join table like `campaign_gallery`, so an image a banner shows can be
+ * neither deleted nor made private: RESTRICT here, and the media usage scan
+ * names it. `display_order` is 0..3 and unique per page, which caps a banner
+ * at four photos in the database itself.
+ */
+export const pageBannerImages = pgTable(
+  'page_banner_images',
+  {
+    id: primaryId(),
+    page: varchar('page', { length: 32 }).$type<BannerPage>().notNull(),
+    mediaId: uuid('media_id')
+      .notNull()
+      .references(() => media.id, { onDelete: 'restrict' }),
+    displayOrder: smallint('display_order').notNull(),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('page_banner_images_page_order_unique').on(table.page, table.displayOrder),
+    uniqueIndex('page_banner_images_page_media_unique').on(table.page, table.mediaId),
+    index('page_banner_images_media_idx').on(table.mediaId),
+    check(
+      'page_banner_images_page_known',
+      sql`page IN ('campaigns', 'programs', 'stories', 'events', 'about', 'team', 'blog', 'contact')`,
+    ),
+    check('page_banner_images_order_range', sql`display_order BETWEEN 0 AND 3`),
+  ],
+);
+
+export type PageBannerImage = typeof pageBannerImages.$inferSelect;

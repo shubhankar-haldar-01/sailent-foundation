@@ -184,7 +184,7 @@ export function DonationStatus({
       <Narrow>
         <Card className="p-10 text-center">
           <AlertTriangle className="text-warning-foreground mx-auto size-7" aria-hidden="true" />
-          <h1 className="text-h2 mt-4 font-semibold">We cannot find that donation</h1>
+          <h1 className="text-h2 mt-4 font-normal">We cannot find that donation</h1>
           <p className="text-body text-muted-foreground mx-auto mt-3 max-w-prose">
             Check the reference in your confirmation email. If you have just paid and this keeps
             happening, contact us with the reference before trying again — we would rather find your
@@ -209,7 +209,7 @@ export function DonationStatus({
       <Narrow>
         <Card className="p-8 text-center">
           <AlertTriangle className="text-warning-foreground mx-auto size-8" aria-hidden="true" />
-          <h1 className="text-h2 mt-4 font-semibold">Your payment was not completed</h1>
+          <h1 className="text-h2 mt-4 font-normal">Your payment was not completed</h1>
           <p className="text-body text-muted-foreground mx-auto mt-3 max-w-prose">
             Nothing has been charged. This happens for all sorts of ordinary reasons — a card limit,
             a timed-out UPI request, a closed window.
@@ -240,7 +240,7 @@ export function DonationStatus({
       <Narrow>
         <Card className="p-8 text-center">
           <Clock className="text-muted-foreground mx-auto size-8" aria-hidden="true" />
-          <h1 className="text-h2 mt-4 font-semibold">This is taking longer than usual</h1>
+          <h1 className="text-h2 mt-4 font-normal">This is taking longer than usual</h1>
           <Alert variant="warning" className="mx-auto mt-5 max-w-prose text-left">
             {/* The single most important sentence on this page. */}
             <strong>Please do not pay again.</strong> Your payment may still be going through. If
@@ -268,7 +268,7 @@ export function DonationStatus({
     <Narrow>
       <Card className="p-10 text-center">
         <Spinner className="text-primary mx-auto size-7" />
-        <h1 className="text-h3 mt-4 font-semibold">Confirming your payment</h1>
+        <h1 className="text-h3 mt-4 font-normal">Confirming your payment</h1>
         <p className="text-body-sm text-muted-foreground mx-auto mt-3 max-w-prose">
           We are waiting for our payment provider to confirm this with our server. It usually takes
           a few seconds. Please keep this page open and do not pay again.

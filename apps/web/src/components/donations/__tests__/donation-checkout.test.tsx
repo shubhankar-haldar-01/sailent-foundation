@@ -291,6 +291,134 @@ describe('DonationCheckout', () => {
   });
 
   /*
+    On a phone, a bottom sheet (owner, 2026-12-03: "when we click it should
+    open the form smoothly for the info for donation like modal").
+  */
+  describe('on a phone, a bottom sheet', () => {
+    const pointer = (type: string, clientY: number) =>
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
+
+    it('rises from the foot with a rounded top and a handle, never fills the screen, and goes down on closing', async () => {
+      render(<DonationCheckout open onOpenChange={vi.fn()} selection={MOCK_SELECTION} />);
+      const sheet = await screen.findByRole('dialog');
+      expect(sheet).toHaveClass(
+        'max-sm:bottom-0',
+        'max-sm:top-auto',
+        'max-sm:max-h-[92dvh]',
+        'max-sm:rounded-t-[1.5rem]',
+        'sheet-in',
+        'max-sm:data-[state=closed]:sheet-out',
+      );
+      const handle = sheet.querySelector('[data-sheet-handle]');
+      expect(handle).toHaveAttribute('aria-hidden', 'true');
+      expect(handle).toHaveClass('sm:hidden', 'touch-none');
+    });
+
+    it('opens on a touch screen without focusing a field, so the keyboard stays down until one is tapped', async () => {
+      // Owner, 2026-12-04: "jab tak input click ka na kare keyboard open na ho".
+      const media = (coarse: boolean) =>
+        vi.fn((query: string) => ({
+          matches: coarse && query === '(pointer: coarse)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+      const original = window.matchMedia;
+      try {
+        window.matchMedia = media(true) as unknown as typeof window.matchMedia;
+        const touch = render(
+          <DonationCheckout open onOpenChange={vi.fn()} selection={MOCK_SELECTION} />,
+        );
+        const sheet = await screen.findByRole('dialog');
+        await waitFor(() => expect(sheet).toHaveFocus());
+        expect(document.activeElement?.tagName).not.toBe('INPUT');
+        touch.unmount();
+
+        // With a mouse, the cursor still goes to the first field.
+        window.matchMedia = media(false) as unknown as typeof window.matchMedia;
+        render(<DonationCheckout open onOpenChange={vi.fn()} selection={MOCK_SELECTION} />);
+        await waitFor(() => expect(document.activeElement).toHaveAttribute('id', 'name'));
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it('scrolls as one on a phone, with Pay held at its foot', async () => {
+      render(<DonationCheckout open onOpenChange={vi.fn()} selection={MOCK_SELECTION} />);
+      const pay = await screen.findByRole('button', { name: /^Pay / });
+      expect(pay.parentElement).toHaveClass('max-sm:sticky', 'max-sm:bottom-0');
+      const body = screen.getByRole('dialog').querySelector('.max-sm\\:overflow-y-auto');
+      expect(body).not.toBeNull();
+      expect(body).toHaveClass('max-sm:scroll-pb-44');
+    });
+
+    it('settles back after a short pull on the handle, and asks before leaving after a long one', async () => {
+      const onOpenChange = vi.fn();
+      render(<DonationCheckout open onOpenChange={onOpenChange} selection={MOCK_SELECTION} />);
+      const sheet = await screen.findByRole('dialog');
+      const handle = sheet.querySelector<HTMLElement>('[data-sheet-handle]')!;
+
+      fireEvent(handle, pointer('pointerdown', 100));
+      fireEvent(handle, pointer('pointermove', 150));
+      expect(sheet.style.translate).toBe('0 50px');
+      fireEvent(handle, pointer('pointerup', 150));
+      expect(sheet.style.translate).toBe('');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+      fireEvent(handle, pointer('pointerdown', 100));
+      fireEvent(handle, pointer('pointermove', 260));
+      fireEvent(handle, pointer('pointerup', 260));
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+      // Asked, not closed.
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    });
+
+    it('on "Change", lets the caller take the donor back to the gift, or gives focus back to the opener', async () => {
+      const opener = document.createElement('button');
+      const amounts = document.createElement('button');
+      document.body.append(opener, amounts);
+      const openedBy = { current: opener as HTMLElement | null };
+
+      function Harness({ takeBack }: { takeBack: boolean }) {
+        const [open, setOpen] = React.useState(true);
+        return (
+          <DonationCheckout
+            open={open}
+            onOpenChange={setOpen}
+            selection={MOCK_SELECTION}
+            returnFocusTo={openedBy}
+            onChangeGift={() => {
+              if (!takeBack) return false;
+              amounts.focus();
+              return true;
+            }}
+          />
+        );
+      }
+
+      try {
+        // Opened from the phone's bar: the caller brings the card back.
+        const first = render(<Harness takeBack />);
+        fireEvent.click((await screen.findAllByRole('button', { name: 'Change' }))[0]!);
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(document.activeElement).toBe(amounts);
+        first.unmount();
+        // Nothing focused as it opens again (Safari's click): `returnFocusTo` says which button.
+        amounts.blur();
+
+        // Opened from the card: focus goes back to its Donate button.
+        render(<Harness takeBack={false} />);
+        fireEvent.click((await screen.findAllByRole('button', { name: 'Change' }))[0]!);
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(document.activeElement).toBe(opener);
+      } finally {
+        opener.remove();
+        amounts.remove();
+      }
+    });
+  });
+
+  /*
     "Your donation was not completed" (owner, 2026-11-28, after a reference):
     beside the status from \`lg\`, the campaign with the amount, what to try and
     where to get help; and a checkout opened again after leaving starts at the

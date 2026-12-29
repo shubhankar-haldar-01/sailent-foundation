@@ -71,22 +71,16 @@ export function StoryForm({
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">The story</h2>
+        <h2 className="text-h3 font-normal">The story</h2>
         <Field label="Title" name="title" required errors={state.fieldErrors}>
           <Input id="title" name="title" defaultValue={story?.title} required />
         </Field>
-        <Field
-          label="Summary"
-          name="excerpt"
-          errors={state.fieldErrors}
-          hint="One or two sentences. This is what appears on the stories listing."
-        >
-          <TextArea name="excerpt" rows={3} defaultValue={story?.excerpt ?? ''} />
-        </Field>
+        {/* No Summary (owner, 2026-12-06: "do this for stories now", after events lost
+            theirs). Stored summaries stay, unused. */}
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">What happened</h2>
+        <h2 className="text-h3 font-normal">What happened</h2>
         <p className="text-body-sm text-muted-foreground">
           These four appear on the public page under fixed headings. Leave any blank and its heading
           is simply not shown.
@@ -103,14 +97,16 @@ export function StoryForm({
         <Field label="The outcome" name="outcome" errors={state.fieldErrors}>
           <TextArea name="outcome" rows={4} defaultValue={story?.outcome ?? ''} />
         </Field>
-        <Field label="What it means" name="impact" errors={state.fieldErrors}>
-          <TextArea name="impact" rows={3} defaultValue={story?.impact ?? ''} />
-        </Field>
+        {/*
+          No "What it means" (owner, 2026-12-07: the story page's quote card
+          that showed it was removed, and this box with it). A stored one is
+          kept: the save sends none.
+        */}
       </section>
 
       {/* ---------------------------------------------------------------- */}
       <section className="border-warning/40 bg-warning/5 space-y-4 rounded-lg border p-5">
-        <h2 className="text-h3 font-semibold">The person this is about</h2>
+        <h2 className="text-h3 font-normal">The person this is about</h2>
         <p className="text-body-sm text-muted-foreground">
           A story that names somebody must either record that they agreed to appear, or be marked
           anonymised. A story that names nobody needs neither.
@@ -171,7 +167,7 @@ export function StoryForm({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-h3 font-semibold">Location & photograph</h2>
+        <h2 className="text-h3 font-normal">Location & photograph</h2>
         <Field label="Location" name="location" errors={state.fieldErrors}>
           <Input id="location" name="location" defaultValue={story?.location ?? ''} />
         </Field>
@@ -283,7 +279,7 @@ export function StoryStatusControls({
       <input type="hidden" name="status" value={target} />
       <FormStatus state={state} success="Status updated" />
 
-      <h3 className="text-h4 font-semibold">
+      <h3 className="text-h4 font-medium">
         {target === 'published'
           ? 'Publish this story?'
           : target === 'archived'

@@ -234,7 +234,7 @@ export function GalleryPanel({
       </p>
 
       <form action={addAction} className="border-border space-y-3 rounded-lg border p-4">
-        <h3 className="text-body font-semibold">Add an image</h3>
+        <h3 className="text-body font-medium">Add an image</h3>
         <input type="hidden" name="campaignId" value={campaignId} />
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="mediaId" value={choice?.id ?? ''} />
@@ -382,7 +382,7 @@ export function CampaignUpdatesPanel({
       {canCreate ? (
         open ? (
           <form action={createAction} className="border-border space-y-3 rounded-lg border p-4">
-            <h3 className="text-body font-semibold">New progress update (saved as a draft)</h3>
+            <h3 className="text-body font-medium">New progress update (saved as a draft)</h3>
             <input type="hidden" name="campaignId" value={campaignId} />
             <FormStatus state={createState} success="Draft saved" />
             <div className="space-y-1.5">

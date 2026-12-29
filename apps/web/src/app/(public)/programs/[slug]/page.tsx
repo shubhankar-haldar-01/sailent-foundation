@@ -35,7 +35,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <ProgramDetailHero program={program} hasCampaigns={relatedCampaigns.length > 0} />
+      <ProgramDetailHero program={program} />
       <ProgramAboutSection program={program} />
       <ProgramCampaignsSection program={program} campaigns={relatedCampaigns} />
     </>

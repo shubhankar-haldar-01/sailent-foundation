@@ -34,6 +34,7 @@ import {
   rupeesToPaise as rowPricePaise,
 } from './product-batch';
 import { isStaffDepartment, RESPONSIBILITIES_MAX, ROLE_MAX } from '@/lib/team/roles';
+import { BANNER_PAGE_INFO, isBannerPage, MAX_BANNER_PHOTOS } from '@/lib/page-banners';
 import { MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, VIDEO_TYPES } from './upload-specs';
 
 /**
@@ -1282,7 +1283,7 @@ function eventBody(form: FormData, { partial }: { partial: boolean }) {
   return {
     title: text(form, 'title'),
     slug: text(form, 'slug'),
-    summary: text(form, 'summary') ?? blank,
+    // No summary (owner, 2026-12-06): never sent, so a save leaves a stored one as it was.
     description: text(form, 'description') ?? blank,
     coverImage: text(form, 'coverImage') ?? blank,
     startDate: localInstant(form, 'startDate'),
@@ -1766,6 +1767,47 @@ function settingsSavedWith(
 }
 
 /**
+ * Save one interior page's banner photos (owner, 2026-12-05). Bound to the
+ * page by the admin screen; the form posts `mediaIds`, the chosen library ids
+ * in order, comma-separated. The whole list is sent and replaces what the page
+ * had; an empty list clears it, and the page shows its standard photo again.
+ *
+ * The API decides everything else (`page.update`, at most four, each once,
+ * public images that still exist). This refreshes the public page it changed
+ * and the admin screens that show it.
+ */
+export async function savePageBanner(
+  page: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  if (!isBannerPage(page)) return { error: 'That page has no banner.' };
+  const raw = form.get('mediaIds');
+  const mediaIds =
+    typeof raw === 'string'
+      ? raw
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
+      : [];
+  if (mediaIds.length > MAX_BANNER_PHOTOS) {
+    return { error: "A page's hero shows one photo. Choose just one." };
+  }
+
+  try {
+    await adminFetch(`admin/page-banners/${page}`, { method: 'PUT', body: { mediaIds } });
+  } catch (error) {
+    return toState(error);
+  }
+
+  updateTag('page-banners');
+  revalidatePath(BANNER_PAGE_INFO[page].href);
+  revalidatePath('/admin/page-banners');
+  revalidatePath('/admin/media', 'layout');
+  return { ok: true };
+}
+
+/**
  * Change site settings.
  *
  * Needs `settings.update` and NO password re-confirmation (owner, 2026-11-19,
@@ -1903,14 +1945,14 @@ function storyFields(form: FormData) {
 
   return {
     title: text('title'),
-    excerpt: orNull('excerpt'),
+    // No summary (owner, 2026-12-06): never sent, so a save leaves a stored one as it was.
     pullQuote: form.has('pullQuote') ? orNull('pullQuote') : undefined,
     content: form.has('content') ? orNull('content') : undefined,
     challenge: orNull('challenge'),
     intervention: orNull('intervention'),
     journey: orNull('journey'),
     outcome: orNull('outcome'),
-    impact: orNull('impact'),
+    // No "What it means" (owner, 2026-12-07): never sent, so a save leaves a stored one as it was.
     category: form.has('category') ? orNull('category') : undefined,
     location: orNull('location'),
     subjectName: orNull('subjectName'),

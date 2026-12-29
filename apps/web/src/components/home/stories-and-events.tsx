@@ -36,7 +36,7 @@ function StoryCard({ story, wide }: { story: Story; wide: boolean }) {
       </div>
 
       <div className="flex flex-1 flex-col pt-3.5">
-        <h3 className="font-display text-foreground text-body sm:text-body-lg font-semibold leading-snug tracking-tight">
+        <h3 className="font-display text-foreground text-body sm:text-body-lg font-medium leading-snug tracking-tight">
           <Link
             href={`/stories/${story.slug}`}
             className="focus-visible:outline-ring hover:text-primary rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -44,9 +44,7 @@ function StoryCard({ story, wide }: { story: Story; wide: boolean }) {
             {story.title}
           </Link>
         </h3>
-        <p className="text-muted-foreground text-body-sm mt-2 line-clamp-3 leading-relaxed">
-          {story.summary}
-        </p>
+        {/* No summary line (owner, 2026-12-06: "do this for stories now", after events lost theirs). */}
         <p className="text-primary text-body-sm mt-auto inline-flex items-center gap-1.5 pt-4 font-semibold">
           Read story
           <ArrowRight
@@ -85,7 +83,7 @@ function EventRow({ event }: { event: SailentEvent }) {
 
         {/* Event info */}
         <div className="min-w-0">
-          <h3 className="font-display text-foreground text-body line-clamp-1 font-semibold leading-snug tracking-tight">
+          <h3 className="font-display text-foreground text-body line-clamp-1 font-medium leading-snug tracking-tight">
             <Link
               href={`/events/${event.slug}`}
               className="hover:text-info-action focus-visible:outline-ring rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"

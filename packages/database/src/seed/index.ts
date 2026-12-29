@@ -584,14 +584,28 @@ async function seedDemoContent(db: Database): Promise<void> {
   await db.delete(impactUpdates);
 
   // Programs ------------------------------------------------------------
+  /*
+    EACH PROGRAMME'S OWN WORDS, TOGETHER (owner, 2026-12-06: "every programm
+    summary should be meaning full"). The description, problem and approach
+    are "About this program", "The challenge" and "Our approach"; the short
+    description is the line on its card. No tagline: the page shows none and
+    the seed writes none (owner, the same day: "remove the tagline from the
+    programm … and seed file also"; the column stays). Written in the voice of the
+    owner's own Education copy (commit a1aa996): plain sentences about what the
+    programme does and for whom, no figures and no places (decision A14).
+  */
   const programSeeds = [
     {
       title: 'Education',
       slug: 'education',
-      tagline:
-        'Helping children stay in school and access the support they need to learn, grow and build a brighter future.',
       shortDescription:
         'Learning support, materials and school infrastructure for children in under-served districts.',
+      description:
+        'Our Education program focuses on ensuring that children in underserved communities have access to quality learning opportunities, necessary school resources, and safer learning environments. We work with local communities, schools and partners to remove barriers to education and help every child continue their learning journey.',
+      problem:
+        'Many children in underserved communities struggle to stay in school due to poverty, lack of learning resources, and inadequate infrastructure. This often leads to irregular attendance and early dropouts, limiting their future opportunities.',
+      approach:
+        'We provide academic support, essential learning materials, and safer school environments in partnership with local communities and schools. Our focus is on practical, sustainable support that helps children learn and stay in school.',
       category: 'Education',
       status: 'published' as const,
       displayOrder: 10,
@@ -599,9 +613,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Healthcare',
       slug: 'healthcare',
-      tagline: 'Basic care, close to home',
       shortDescription:
         'Mobile clinics, medicines and maternal health support in villages far from the nearest hospital.',
+      description:
+        'Our Healthcare program brings basic medical care to rural communities that live far from a hospital. Through mobile clinics, a steady supply of medicines and support for mothers before and after childbirth, we work with local health workers and village communities so that illness is treated early and close to home.',
+      problem:
+        'In many rural villages the nearest hospital is a long and costly journey away. Families put off treatment until an illness becomes serious, and many mothers go through pregnancy and childbirth without regular check-ups.',
+      approach:
+        'We run mobile clinics on a fixed schedule, so every village knows when care will arrive, and keep essential medicines within reach between visits. We also visit mothers during pregnancy and after childbirth, so that problems are caught early.',
       category: 'Healthcare',
       status: 'published' as const,
       displayOrder: 20,
@@ -609,9 +628,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Child Welfare',
       slug: 'child-welfare',
-      tagline: 'Safety, nutrition and a place to be a child',
       shortDescription:
         'Nutrition, protection and safe spaces for children in vulnerable households.',
+      description:
+        'Our Child Welfare program supports children whose families are under severe financial stress. We provide nutritious meals, safe and supervised spaces during the day, and protection where it is needed, working with families, local centres and child protection services so that every child can grow up healthy and secure.',
+      problem:
+        'When a household is struggling to get by, children are often the first to go without enough food or proper care. Many are left alone while their parents work, which puts their health and safety at risk.',
+      approach:
+        'We provide supplementary meals through partner centres and run supervised daytime spaces for children of working parents. Where a child is at risk, we connect the family with the government’s child protection services.',
       category: 'Child Welfare',
       status: 'published' as const,
       displayOrder: 30,
@@ -619,9 +643,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Women Empowerment',
       slug: 'women-empowerment',
-      tagline: 'Income, independence and a say in the decision',
       shortDescription:
         'Skills training, self-help groups and enterprise support for women in rural households.',
+      description:
+        'Our Women Empowerment program helps women in rural communities turn their skills into a steady income. Through skills training, self-help groups and support for small businesses, we work with women and their communities so that they can earn independently, save for the future and take part in the decisions that affect their families.',
+      problem:
+        'Many women in rural households have valuable skills but no way to turn them into a regular income. Without money of their own, they have little say in household decisions and few options when times are hard.',
+      approach:
+        'We offer skills training, such as tailoring and crafts, linked to real markets where the work can be sold. We help women form self-help groups to save together and learn basic financial skills, and support them in starting and growing small businesses.',
       category: 'Women Empowerment',
       status: 'published' as const,
       displayOrder: 40,
@@ -629,9 +658,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Disaster Relief',
       slug: 'disaster-relief',
-      tagline: 'There in the first week, and the month after',
       shortDescription:
         'Food, shelter and medical support for households displaced by floods and cyclones.',
+      description:
+        'Our Disaster Relief program supports households that have lost their homes and livelihoods to floods and cyclones. We provide food, temporary shelter and medical care when it is needed most, and work with local communities and partners to help families recover in the weeks that follow.',
+      problem:
+        'When floods or cyclones strike, families can lose their homes, belongings and income overnight. In the days that follow, many are left without enough food, safe shelter or medical care, and recovery can take months.',
+      approach:
+        'We respond quickly with food, temporary shelter and medical support for displaced households. Once the immediate danger has passed, we stay on to help families through the recovery, so they are not left on their own when the first wave of help moves on.',
       category: 'Disaster Relief',
       status: 'published' as const,
       displayOrder: 50,
@@ -645,9 +679,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Animal Welfare',
       slug: 'animal-welfare',
-      tagline: 'Care for the animals no one else is looking after',
       shortDescription:
         'Food, shelter and veterinary care for abandoned and injured animals in our communities.',
+      description:
+        'Our Animal Welfare program cares for stray, abandoned and injured animals in our communities. We provide regular food, first aid, veterinary treatment and a safe place to recover, working with volunteers, partner clinics and local residents so that animals in need are not left without help.',
+      problem:
+        'Stray and abandoned animals often go without food or medical care, and an injured animal on the street usually has nowhere to be taken. Without help, injuries and illnesses that could be treated become life-threatening.',
+      approach:
+        'We run daily feeding points and give first aid through trained volunteers. Animals that need more care are treated at partner veterinary clinics and given a safe place to recover until they are well enough to return.',
       category: 'Animal Welfare',
       status: 'published' as const,
       displayOrder: 60,
@@ -655,9 +694,14 @@ async function seedDemoContent(db: Database): Promise<void> {
     {
       title: 'Environment',
       slug: 'environment',
-      tagline: 'Greener, cleaner neighbourhoods, planted and kept by the people who live there',
       shortDescription:
         'Tree planting, clean-up drives and sustainable practices led with local communities.',
+      description:
+        'Our Environment program works with local communities to make their neighbourhoods greener, cleaner and healthier places to live. Through tree planting, clean-up drives and simple sustainable practices, we help residents, schools and local groups take care of their surroundings for the long term.',
+      problem:
+        'Fast-growing neighbourhoods are losing their trees and open spaces, and waste piles up in places no one takes responsibility for. This affects people’s health, comfort and quality of life.',
+      approach:
+        'We organise tree planting led by residents, with a plan to care for every sapling after it is planted. We hold regular clean-up drives with schools and resident associations, and encourage simple everyday habits that keep shared spaces clean.',
       category: 'Environment',
       status: 'published' as const,
       displayOrder: 70,
@@ -665,7 +709,8 @@ async function seedDemoContent(db: Database): Promise<void> {
   ];
 
   /**
-   * Editorial copy for the public program pages.
+   * The rest of each public program page: its icon, activities and figures
+   * (its words are on the program itself, above).
    *
    * Kept beside the program it belongs to rather than in the web app, because
    * the API is now the source of truth for page content — the website reads
@@ -676,18 +721,12 @@ async function seedDemoContent(db: Database): Promise<void> {
     string,
     {
       accentIcon: string;
-      problem: string;
-      approach: string;
       activities: { title: string; description: string }[];
       metrics: { label: string; value: number }[];
     }
   > = {
     education: {
       accentIcon: 'book',
-      problem:
-        'Many children in underserved communities struggle to stay in school due to poverty, lack of learning resources, and inadequate infrastructure. This often leads to irregular attendance and early dropouts, limiting their future opportunities.',
-      approach:
-        'We provide academic support, essential learning materials, and safer school environments in partnership with local communities and schools. Our focus is on practical, sustainable support that helps children learn and stay in school.',
       activities: [
         {
           title: 'School kit distribution',
@@ -722,10 +761,6 @@ async function seedDemoContent(db: Database): Promise<void> {
     },
     healthcare: {
       accentIcon: 'heart',
-      problem:
-        'Demo content. The nearest hospital in this demo data set is a two-hour journey, which turns a treatable illness into an untreated one.',
-      approach:
-        'Demo content. Mobile clinics on a fixed rota, so a village knows which day care arrives, plus medicine supply and maternal health follow-up.',
       activities: [
         {
           title: 'Mobile clinic rota',
@@ -749,10 +784,6 @@ async function seedDemoContent(db: Database): Promise<void> {
     },
     'child-welfare': {
       accentIcon: 'shield',
-      problem:
-        'Demo content. Nutrition and safety gaps for children in households under acute financial stress.',
-      approach:
-        'Demo content. Supplementary nutrition, safe daytime spaces, and referral to statutory child protection services where required.',
       activities: [
         {
           title: 'Nutrition support',
@@ -776,10 +807,6 @@ async function seedDemoContent(db: Database): Promise<void> {
     },
     'women-empowerment': {
       accentIcon: 'briefcase',
-      problem:
-        'Demo content. Women in the demo districts have skills but no route to independent income, and therefore little say in household decisions.',
-      approach:
-        'Demo content. Skills training tied to an actual market, self-help group formation, and small enterprise support.',
       activities: [
         {
           title: 'Tailoring and craft training',
@@ -803,10 +830,6 @@ async function seedDemoContent(db: Database): Promise<void> {
     },
     'animal-welfare': {
       accentIcon: 'paw',
-      problem:
-        'Demo content. Stray and abandoned animals go without food or treatment, and an injured animal on the street often has nowhere to be taken.',
-      approach:
-        'Demo content. Feeding points, partner veterinary care, and a small shelter for animals that cannot yet go back to the street.',
       activities: [
         {
           title: 'Feeding and first aid',
@@ -830,10 +853,6 @@ async function seedDemoContent(db: Database): Promise<void> {
     },
     environment: {
       accentIcon: 'leaf',
-      problem:
-        'Demo content. Fast-growing neighbourhoods are losing tree cover and open space, and waste collects where no one owns the problem.',
-      approach:
-        'Demo content. Community-led tree planting with a plan for after the planting, regular clean-up drives, and simple habits that last.',
       activities: [
         {
           title: 'Tree planting',
@@ -888,11 +907,7 @@ async function seedDemoContent(db: Database): Promise<void> {
       .insert(programs)
       .values({
         ...program,
-        description:
-          'Demo program content. Replaced with the organization’s own copy before launch.',
         beneficiaries: 'Demo beneficiary description.',
-        problem: editorial?.problem ?? null,
-        approach: editorial?.approach ?? null,
         activities: editorial?.activities ?? null,
         metrics: editorial?.metrics ?? null,
         accentIcon: editorial?.accentIcon ?? null,
@@ -904,8 +919,8 @@ async function seedDemoContent(db: Database): Promise<void> {
         target: programs.slug,
         set: {
           title: program.title,
-          problem: editorial?.problem ?? null,
-          approach: editorial?.approach ?? null,
+          problem: program.problem,
+          approach: program.approach,
           activities: editorial?.activities ?? null,
           metrics: editorial?.metrics ?? null,
           accentIcon: editorial?.accentIcon ?? null,

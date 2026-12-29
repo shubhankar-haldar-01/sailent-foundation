@@ -68,7 +68,7 @@ export default async function SavedCampaignsPage({
     <div className="space-y-4 lg:space-y-6">
       {/* Header: shown from `lg`; below it, read out but not drawn — the page's h1 must not disappear on a phone. */}
       <header className="relative max-lg:sr-only">
-        <h1 className="font-display text-foreground text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-foreground text-3xl font-normal tracking-tight sm:text-4xl">
           Saved campaigns
         </h1>
         <p className="text-muted-foreground mt-1 text-sm sm:text-base">
@@ -149,7 +149,7 @@ export default async function SavedCampaignsPage({
 
                         {/* Title and Unsave Action Button (desktop) */}
                         <div className="flex items-start justify-between gap-3">
-                          <h2 className="font-display text-foreground text-lg font-semibold leading-snug tracking-tight sm:text-xl">
+                          <h2 className="font-display text-foreground text-lg font-medium leading-snug tracking-tight sm:text-xl">
                             <Link
                               href={`/campaigns/${campaign.slug}`}
                               className="hover:text-primary focus-visible:outline-ring rounded-sm transition-colors focus-visible:outline-2"

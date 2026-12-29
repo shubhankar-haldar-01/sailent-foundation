@@ -55,6 +55,15 @@ export type ApiListingStatus = 'open' | 'closed' | 'completed' | 'all';
 export const PAGE_SIZE = 8;
 
 /**
+ * SIX ON A PHONE (owner, 2026-12-06: "in campaign mobile add only 6 camaign
+ * card ecept 8 in mobile view in every page it should 6"). The page is built
+ * on the server, which cannot see the screen, so it fetches `PAGE_SIZE × page`
+ * as before and, below 768px, shows only the first `MOBILE_PAGE_SIZE × page`:
+ * 6, then 12, 18… — each "View More" adds six, and no card is ever skipped.
+ */
+export const MOBILE_PAGE_SIZE = 6;
+
+/**
  * The API caps `limit` at 100, and "View More" asks for `PAGE_SIZE × page`
  * in one request so the server can render every visible card. Twelve pages is
  * 96 cards — the last multiple of eight under the cap. Past that, search and

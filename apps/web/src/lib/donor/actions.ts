@@ -344,36 +344,6 @@ export async function registerForEvent(
   return { ok: true, pass: payload.data };
 }
 
-/**
- * Cancel the signed-in donor's own registration.
- *
- * There is no registration id in this form, only the event — the API resolves
- * the row from the session, so there is no parameter by which one person could
- * cancel another's place.
- */
-export async function cancelEventRegistration(
-  _previous: DonorActionState,
-  form: FormData,
-): Promise<DonorActionState> {
-  const eventId = String(form.get('eventId') ?? '');
-  const slug = String(form.get('slug') ?? '');
-
-  try {
-    await donorFetch(`events/${eventId}/registration`, {
-      method: 'DELETE',
-      body: { reason: text(form, 'reason') },
-    });
-  } catch (error) {
-    return toState(error);
-  }
-
-  if (slug) revalidatePath(`/events/${slug}`);
-  revalidatePath('/events');
-  revalidatePath('/dashboard/events');
-  revalidatePath('/dashboard');
-  return { ok: true };
-}
-
 export interface OtpActionState {
   ok?: boolean;
   sent?: boolean;

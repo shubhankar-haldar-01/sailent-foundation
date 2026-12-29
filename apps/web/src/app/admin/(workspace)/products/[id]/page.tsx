@@ -73,7 +73,7 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
           <CardHeader className="border-border border-b pb-4">
             <div className="flex items-center gap-2">
               <ShoppingBag className="text-primary size-5" aria-hidden="true" />
-              <CardTitle className="text-base font-semibold">Product definition</CardTitle>
+              <CardTitle className="text-base font-medium">Product definition</CardTitle>
             </div>
             <p className="text-caption text-muted-foreground mt-1">
               Updating details here modifies the catalogue benchmark. Active campaigns maintain
@@ -97,9 +97,7 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
             <CardHeader className="border-border border-b pb-4">
               <div className="flex items-center gap-2">
                 <Layers className="text-primary size-5" aria-hidden="true" />
-                <CardTitle className="text-base font-semibold">
-                  Active campaign allocations
-                </CardTitle>
+                <CardTitle className="text-base font-medium">Active campaign allocations</CardTitle>
               </div>
               <p className="text-caption text-muted-foreground mt-1">
                 Campaigns currently offering this item. Each campaign sets its own donor pricing

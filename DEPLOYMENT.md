@@ -230,6 +230,10 @@ Set **`APP_ENV=production`** when building and starting the web: it turns on HST
 
 **Content-Security-Policy.** Scripts load only from the site and `checkout.razorpay.com`. If a new third-party script or embed is added (analytics, chat, video), its origin must be added to `apps/web/src/lib/security/content-security-policy.ts`, or the browser will block it.
 
+**Interior page banners (2026-12-05, migration `0046`). Human only:**
+- Apply `0046` to production **before** deploying the code (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8), together with `0042`–`0045` if they are still pending. It creates one empty table, `page_banner_images`, with row level security on; no existing row changes. Until it is applied, the API's `GET /page-banners` fails, and every interior page falls back to its standard photo (the site does not break), but Admin → Page banners cannot load or save.
+- Afterwards, staff with `page.update` (Super admin, as seeded) choose one photo per page in Admin → Page banners. Nothing has to be chosen: each page shows its standard photo until then.
+
 **Homepage hero slides (2026-12-03, migrations `0043`, `0044` and `0045`). Human only:**
 - Apply `0043`, `0044` **and** `0045` to production together, **before** deploying the code (`pnpm db:migrate --target=production --confirm-host=<host>`, run by a person with approval; `AGENTS.md` §8). Together they add `campaigns.is_hero` (false everywhere) and `campaigns.hero_order` with an index, and leave no `homepage_hero` settings row and no one-hero index (each is added by one and removed by the next).
 - Without them, every campaign read and save fails (the code selects and writes columns that do not exist). Nothing a visitor sees changes until someone ticks "Show in the homepage hero" on a campaign.

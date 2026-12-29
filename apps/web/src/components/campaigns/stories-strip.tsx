@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Quote } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 
 import { cn } from '@sailent/ui';
 
@@ -193,23 +193,12 @@ export function StoriesStrip({
             ) : null}
           </div>
 
-          <h3 id="featured-story-title" className="text-h3 mt-3 font-semibold leading-snug">
+          <h3 id="featured-story-title" className="text-h3 mt-3 font-medium leading-snug">
             {story.title}
           </h3>
 
-          <div className="mt-3 flex gap-2.5">
-            <Quote
-              className="text-primary/70 mt-0.5 size-5 shrink-0 -scale-x-100"
-              aria-hidden="true"
-            />
-            <p className="text-body text-muted-foreground-strong line-clamp-4 leading-relaxed">
-              {story.summary}
-            </p>
-          </div>
-
-          {story.subjectName ? (
-            <p className="text-body-sm mt-2 pl-7 font-semibold">— {story.subjectName}</p>
-          ) : null}
+          {/* No summary, so no quotation and no "— name" under it (owner, 2026-12-06: "do this for stories now", after events lost theirs);
+              the name is in the story's title and on its page. */}
 
           <Link
             href={`/stories/${story.slug}`}
@@ -253,7 +242,8 @@ export function StoriesStrip({
                   </span>
                   <span className="min-w-0">
                     {item.programName ? (
-                      <span className="text-caption text-muted-foreground block truncate">
+                      // Two lines at most, never cut mid-word ("Women Empowerm…" in Poppins, 2026-12-04).
+                      <span className="text-caption text-muted-foreground line-clamp-2 block">
                         {item.programName}
                       </span>
                     ) : null}

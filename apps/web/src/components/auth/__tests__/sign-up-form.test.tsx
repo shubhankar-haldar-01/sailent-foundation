@@ -94,6 +94,19 @@ describe('DonorSignUpForm', () => {
     expect(verified.get('email')).toBe('asha@example.com');
     expect(verified.get('phone')).toBe('9876543210');
     await waitFor(() => expect(screen.getByText('That code is not correct.')).toBeDefined());
+
+    // The code as six boxes since 2026-12-19 (owner: "the otp input box design
+    // should be in box design"): a refusal turns them red and marks the field
+    // invalid; editing the code clears the refusal.
+    const field = screen.getByLabelText('OTP');
+    expect(document.querySelectorAll('[data-otp-box]')).toHaveLength(6);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    for (const box of document.querySelectorAll('[data-otp-box]')) {
+      expect(box.className).toContain('border-destructive');
+    }
+    fireEvent.change(field, { target: { value: '12345' } });
+    expect(screen.queryByText('That code is not correct.')).toBeNull();
+    expect(field.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('"Change details?" opens the details again, as they were typed', async () => {

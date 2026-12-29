@@ -77,6 +77,8 @@ const ADMIN_PAGE: Record<
   event: (id) => `/admin/events/${encodeURIComponent(id)}/edit`,
   story: (id) => `/admin/stories/${encodeURIComponent(id)}`,
   team_member: (id) => `/admin/team/${encodeURIComponent(id)}/edit`,
+  // One admin page holds every banner; the use's sentence names the page.
+  page_banner: () => '/admin/page-banners',
 };
 
 /**
@@ -239,7 +241,7 @@ export function UploadPanel() {
 
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+          <DialogTitle className="flex items-center gap-2 text-lg font-normal">
             <UploadCloud className="text-primary size-5" />
             Upload media asset
           </DialogTitle>
@@ -553,7 +555,7 @@ export function MediaGallery({ items, query }: { items: AdminMedia[]; query?: st
         <div className="bg-muted text-muted-foreground mx-auto mb-3 grid size-12 place-items-center rounded-full">
           {query ? <Search className="size-6" /> : <ImageIcon className="size-6" />}
         </div>
-        <h3 className="text-body-lg text-foreground font-semibold">
+        <h3 className="text-body-lg text-foreground font-medium">
           {query ? `No image matches “${query}”.` : 'No media assets found in this view.'}
         </h3>
         <p className="text-body-sm text-muted-foreground mx-auto mt-1 max-w-sm">
@@ -868,7 +870,7 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
       </form>
 
       <section className="border-border space-y-3 border-t pt-4">
-        <h2 className="text-h4 text-destructive font-semibold">Danger zone</h2>
+        <h2 className="text-h4 text-destructive font-medium">Danger zone</h2>
         <FormStatus state={deleteState} success="File deleted" />
 
         {inUse ? (
@@ -882,7 +884,7 @@ export function MediaDetailPanel({ item }: { item: AdminMediaDetail }) {
             className="border-destructive/40 bg-destructive/5 space-y-4 rounded-xl border p-5"
           >
             <input type="hidden" name="id" value={item.id} />
-            <h3 className="text-h4 text-destructive font-semibold">Delete this image?</h3>
+            <h3 className="text-h4 text-destructive font-medium">Delete this image?</h3>
             <p className="text-body-sm text-muted-foreground">
               The file is removed from storage permanently. There is no archived copy and this
               cannot be undone.

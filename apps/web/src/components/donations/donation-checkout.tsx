@@ -216,6 +216,7 @@ export function DonationCheckout({
   onOpenChange,
   offers80G = false,
   returnFocusTo,
+  onChangeGift,
 }: {
   selection: CheckoutSelection;
   /** The dialog is wanted on screen (it steps aside on its own while Razorpay is open). */
@@ -233,6 +234,12 @@ export function DonationCheckout({
    * close.
    */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
+  /**
+   * "Change" has closed the dialog: the caller may take the donor to where the
+   * gift is chosen (from the phone's Donate bar, the card further up the page)
+   * and return true; otherwise focus goes back as on any close.
+   */
+  onChangeGift?: () => boolean;
 }) {
   const router = useRouter();
   const [stage, setStage] = React.useState<Stage>({ kind: 'form' });
@@ -284,6 +291,8 @@ export function DonationCheckout({
   const leaving = React.useRef(false);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  /** Closed by "Change", so the caller can take the donor back to the gift. */
+  const changing = React.useRef(false);
   const basket = React.useMemo(() => selectionKey(selection), [selection]);
 
   // Back on the form from "Your donation was not completed": the cursor goes
@@ -303,6 +312,38 @@ export function DonationCheckout({
     stage.kind === 'verifying';
   // Razorpay's window, then the server's confirmation, have the screen.
   const handedOff = stage.kind === 'paying' || stage.kind === 'verifying';
+
+  /*
+    THE PHONE'S BOTTOM SHEET CAN BE PULLED DOWN BY ITS HANDLE (owner,
+    2026-12-03: the checkout "like modal" on a phone). Dragged more than 96px,
+    it asks before leaving, as ✕, Escape and the backdrop do; less, it settles
+    back. Moved with `translate`, which composes with the arrival's
+    `transform` rather than fighting it. The handle is decoration for
+    assistive technology: ✕ is the way out it announces.
+  */
+  const sheetRef = React.useRef<HTMLDivElement>(null);
+  const drag = React.useRef<{ startY: number; distance: number } | null>(null);
+  const onHandlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (busy) return;
+    drag.current = { startY: event.clientY, distance: 0 };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const onHandlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const sheet = sheetRef.current;
+    if (!drag.current || !sheet) return;
+    drag.current.distance = Math.max(0, event.clientY - drag.current.startY);
+    sheet.style.transition = 'none';
+    sheet.style.translate = `0 ${drag.current.distance}px`;
+  };
+  const onHandlePointerEnd = () => {
+    const sheet = sheetRef.current;
+    const pulled = drag.current?.distance ?? 0;
+    drag.current = null;
+    if (!sheet) return;
+    sheet.style.transition = 'translate 300ms cubic-bezier(0.32, 0.72, 0, 1)';
+    sheet.style.translate = '';
+    if (pulled > 96) askToLeave();
+  };
 
   /** Paid or being confirmed: show the result, and never take a second payment. */
   const showResult = React.useCallback(
@@ -669,7 +710,10 @@ export function DonationCheckout({
       variant="outline"
       size="sm"
       disabled={busy}
-      onClick={() => requestClose(false)}
+      onClick={() => {
+        changing.current = true;
+        requestClose(false);
+      }}
       className="shrink-0"
     >
       Change
@@ -703,10 +747,21 @@ export function DonationCheckout({
         onOpenChange={(next) => (next ? requestClose(true) : askToLeave())}
       >
         <DialogContent
+          ref={sheetRef}
           showClose={false}
-          overlayClassName="overlay-in"
+          // The dimmed page fades out as a phone's sheet goes down — not when
+          // the checkout steps aside for Razorpay (see `sheet-out` in tokens.css).
+          overlayClassName={cn(
+            'overlay-in',
+            !handedOff && 'max-sm:data-[state=closed]:overlay-out',
+          )}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            // "Change": the caller may take the donor back to the gift.
+            if (changing.current) {
+              changing.current = false;
+              if (onChangeGift?.()) return;
+            }
             // Stepping aside for Razorpay is not the donor leaving: no focus move.
             if (!handedOff) returnFocus.current?.focus();
           }}
@@ -733,13 +788,38 @@ export function DonationCheckout({
               notCompletedHeading.current?.focus();
               return;
             }
-            // The first field still to fill, not the close button.
+            /*
+              ON A TOUCH SCREEN, NO FIELD IS FOCUSED (owner, 2026-12-04, with a
+              screenshot of the keyboard up the moment the sheet opened: "jab
+              tak input click ka na kare keyboard open na ho" — not until a
+              field is tapped). A focused field brings up the keyboard, which
+              covers half the sheet before the donor has read it. Focus goes
+              to the dialog itself, so a screen reader still starts inside it
+              and hears its title. With a mouse or keyboard, the first field
+              still to fill, not the close button.
+            */
+            if (isTouchScreen()) {
+              sheetRef.current?.focus({ preventScroll: true });
+              return;
+            }
             const first = FIELD_ORDER.find((field) => !details[field]) ?? 'name';
             formRef.current?.querySelector<HTMLInputElement>(`#${first}`)?.focus();
           }}
           className={cn(
-            'gap-0 p-0',
+            'gap-0 p-0 outline-none',
+            /*
+              On a phone, a BOTTOM SHEET over the dimmed page (owner,
+              2026-12-03: "open the form smoothly … like modal"): its rounded
+              top edge and a handle, as tall as what it holds and never more
+              than 92% of the screen, so the page always shows above it; it
+              rises in and, closing, goes back down. A centred card from
+              `sm`, two columns from `lg`, as before.
+            */
+            'max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[92dvh] max-sm:rounded-t-[1.5rem]',
+            // A hairline along its top edge, which keeps it apart from the dimmed page in dark mode.
+            'max-sm:border-border max-sm:border-t',
             'sheet-in sm:dialog-in',
+            !handedOff && 'max-sm:data-[state=closed]:sheet-out',
             'sm:max-h-[min(92dvh,56rem)] sm:max-w-[35rem] sm:rounded-2xl',
             // From a laptop: the form beside the gift (owner's reference, 2026-11-27).
             // "Compact summary" (owner, 2026-12-02): the summary column is narrower
@@ -754,6 +834,19 @@ export function DonationCheckout({
             'sm:border-border shadow-(--shadow-elevated)',
           )}
         >
+          {/* The sheet's handle, a phone only: pull it down to leave. */}
+          <div
+            aria-hidden="true"
+            data-sheet-handle=""
+            onPointerDown={onHandlePointerDown}
+            onPointerMove={onHandlePointerMove}
+            onPointerUp={onHandlePointerEnd}
+            onPointerCancel={onHandlePointerEnd}
+            className="flex h-7 shrink-0 touch-none items-center justify-center sm:hidden"
+          >
+            <span className="bg-border-strong h-1 w-10 rounded-full" />
+          </div>
+
           {showNotCompleted && notCompleted ? (
             <PaymentNotCompleted
               selection={selection}
@@ -783,18 +876,25 @@ export function DonationCheckout({
             as it was.
           */}
           {showNotCompleted ? null : (
-            <div className="flex min-h-0 flex-1 flex-col lg:max-h-[min(92dvh,56rem)]">
+            /*
+              ON A PHONE THE WHOLE FORM SCROLLS AS ONE (2026-12-04): the title,
+              the gift and the fields together, with Pay held at the foot
+              (`sticky`). With only the fields scrolling between a pinned top
+              and foot, the keyboard — half the screen — left them no room at
+              all (the owner's screenshot: "Full name" and then Pay). The
+              scroll padding keeps a focused field clear of Pay. From `sm` the
+              title and gift stay pinned and the fields scroll, as before.
+            */
+            <div className="flex min-h-0 flex-1 flex-col max-sm:scroll-pb-44 max-sm:overflow-y-auto max-sm:overscroll-contain lg:max-h-[min(92dvh,56rem)]">
               {/*
                 COMPACT SUMMARY (owner, 2026-12-02: "does not look good and
                 modern?"; chose "Compact summary"). The line about the details
                 sits under the title, not a gap away; the close button is a
                 light round one rather than a grey square.
               */}
-              <div className="flex shrink-0 items-start gap-3 px-5 pb-1 pt-5 sm:px-8 sm:pt-7">
+              <div className="flex shrink-0 items-start gap-3 px-5 pb-1 pt-3 sm:px-8 sm:pt-7">
                 <div className="min-w-0 flex-1">
-                  <DialogTitle className="text-h3 font-semibold">
-                    Complete your donation
-                  </DialogTitle>
+                  <DialogTitle className="text-h3 font-normal">Complete your donation</DialogTitle>
                   <p className="text-body-sm text-muted-foreground mt-1">
                     We&rsquo;ll email your receipt. No account needed.
                   </p>
@@ -836,11 +936,11 @@ export function DonationCheckout({
               <form
                 ref={formRef}
                 onSubmit={handleSubmit}
-                className="flex min-h-0 flex-1 flex-col"
+                className="flex min-h-0 flex-1 flex-col max-sm:flex-none"
                 noValidate
               >
                 {/* The details: the only part that scrolls. */}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-5 sm:px-8">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-5 max-sm:flex-none max-sm:overflow-visible sm:px-8">
                   {stage.kind === 'error' ? (
                     <Alert ref={resultRef} variant="destructive" role="alert" className="mb-5">
                       <span>{stage.message}</span>
@@ -994,7 +1094,7 @@ export function DonationCheckout({
                 </div>
 
                 {/* Pay, pinned at the foot, and one quiet line on what keeps it safe. */}
-                <div className="border-border bg-surface shrink-0 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-6">
+                <div className="border-border bg-surface shrink-0 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 max-sm:sticky max-sm:bottom-0 sm:px-8 sm:pb-6">
                   <Button
                     type="submit"
                     size="lg"
@@ -1090,7 +1190,7 @@ export function DonationCheckout({
 
                 <div className="border-border rounded-2xl border p-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-body font-semibold">Donation summary</h3>
+                    <h3 className="text-body font-medium">Donation summary</h3>
                     <p data-numeric="" className="text-body font-semibold tabular-nums">
                       {total}
                     </p>
@@ -1175,7 +1275,7 @@ export function DonationCheckout({
           )}
         >
           <CampaignPortrait selection={selection} />
-          <DialogTitle className="text-h3 mt-6 text-balance font-semibold tracking-tight">
+          <DialogTitle className="text-h3 mt-6 text-balance font-normal tracking-tight">
             Wait, your support can still help
           </DialogTitle>
           <DialogDescription className="text-body text-muted-foreground mt-3 text-pretty">
@@ -1318,7 +1418,7 @@ function PaymentNotCompleted({
           <DialogTitle
             ref={headingRef}
             tabIndex={-1}
-            className="text-h2 mt-5 text-balance font-semibold outline-none"
+            className="text-h2 mt-5 text-balance font-normal outline-none"
           >
             Your donation was not completed
           </DialogTitle>
@@ -1400,7 +1500,7 @@ function PaymentNotCompleted({
         </div>
 
         <div className="border-border bg-surface rounded-xl border p-5">
-          <h3 className="text-body font-semibold">What can you do now?</h3>
+          <h3 className="text-body font-medium">What can you do now?</h3>
           <ul className="mt-4 space-y-3">
             <NextStep icon={RotateCw}>Try again with UPI, card or net banking.</NextStep>
             <NextStep icon={Wifi}>Check your internet connection before retrying.</NextStep>
@@ -1412,7 +1512,7 @@ function PaymentNotCompleted({
 
         <div className="border-border bg-surface flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border p-5">
           <div>
-            <h3 className="text-body font-semibold">Need help?</h3>
+            <h3 className="text-body font-medium">Need help?</h3>
             <p className="text-body-sm text-muted-foreground mt-0.5">Our team can assist you.</p>
           </div>
           {/* In a new tab, so the checkout and what was typed stay put. */}
@@ -1552,4 +1652,9 @@ function Field({
       <FieldError fieldId={id} error={error} />
     </div>
   );
+}
+
+/** A phone or tablet: its main pointer is a finger, and a focused field brings up its keyboard. */
+function isTouchScreen() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 }

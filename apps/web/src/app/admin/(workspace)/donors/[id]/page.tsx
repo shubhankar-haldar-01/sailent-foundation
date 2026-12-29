@@ -227,7 +227,7 @@ export default async function AdminDonorPage({ params }: { params: Promise<{ id:
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <User className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Contact & profile</CardTitle>
+            <CardTitle className="text-base font-medium">Contact & profile</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -252,7 +252,7 @@ export default async function AdminDonorPage({ params }: { params: Promise<{ id:
           <CardHeader className="border-border border-b pb-4">
             <div className="flex items-center gap-2">
               <UserCog className="text-primary size-5" aria-hidden="true" />
-              <CardTitle className="text-base font-semibold">Correct donor record</CardTitle>
+              <CardTitle className="text-base font-medium">Correct donor record</CardTitle>
             </div>
             <p className="text-caption text-muted-foreground mt-1">
               For transcription errors — a misspelled name, an updated address, or adding a PAN for
@@ -270,7 +270,7 @@ export default async function AdminDonorPage({ params }: { params: Promise<{ id:
         <CardHeader className="border-border border-b pb-4">
           <div className="flex items-center gap-2">
             <History className="text-primary size-5" aria-hidden="true" />
-            <CardTitle className="text-base font-semibold">Donation history</CardTitle>
+            <CardTitle className="text-base font-medium">Donation history</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="p-0">

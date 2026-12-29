@@ -163,6 +163,44 @@ test.describe('signed out', () => {
     // Accounts come from a donation, an event registration or sign-up (2026-12-01).
     await expect(page.getByText(/if .* has an account/i)).toBeVisible();
     await expect(page.getByLabel('OTP', { exact: true })).toBeFocused();
+
+    /*
+      THE CODE AS SIX BOXES (owner, 2026-12-19: "the otp input box design should
+      be in box design and add animation when login button click after fill the
+      otp"): one row exactly the width of the email field above, six equal
+      boxes, filled as the digits are typed into the one real field; a wrong
+      code (any code, for an address nobody holds) is refused in red, with the
+      message, and the field keeps the digits.
+    */
+    const boxes = page.locator('[data-otp-box]');
+    await expect(boxes).toHaveCount(6);
+    const field = await page.getByLabel('Email address').boundingBox();
+    const rects = await boxes.evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { top: Math.round(rect.top), left: rect.left, right: rect.right, width: rect.width };
+      }),
+    );
+    expect(new Set(rects.map((rect) => rect.top)).size, 'one row').toBe(1);
+    const widths = rects.map((rect) => rect.width);
+    expect(Math.max(...widths) - Math.min(...widths), 'equal boxes').toBeLessThanOrEqual(1);
+    expect(Math.abs(rects[0]!.left - field!.x), 'left edge').toBeLessThanOrEqual(1);
+    expect(Math.abs(rects[5]!.right - (field!.x + field!.width)), 'right edge').toBeLessThanOrEqual(
+      1,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'no sideways scroll',
+    ).toBe(true);
+
+    await page.getByLabel('OTP', { exact: true }).pressSequentially('471903');
+    await expect(boxes.nth(0)).toHaveText('4');
+    await expect(boxes.nth(5)).toHaveText('3');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByLabel('OTP', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('OTP', { exact: true })).toHaveValue('471903');
+    await expect(boxes.nth(0)).toHaveClass(/border-destructive/);
   });
 
   /**
@@ -579,11 +617,15 @@ test.describe('signed in as a donor', () => {
    * its job; the suite works within it, the same way global setup works within
    * the OTP cap.
    *
-   * It also ends where it started — registered, then cancelled — so the seeded
-   * seat count does not drift upward on every run.
+   * It used to end by cancelling, to give the seat back. Since 2026-12-06 a
+   * person cannot cancel their registration (owner: "user cannot cancel the
+   * registration so kinldy remove the button and the rights from the public
+   * website"), so each project's donor keeps their one place from run to run
+   * — the same donor, the same row — and the seat count settles after the
+   * first run instead of drifting.
    * ══════════════════════════════════════════════════════════════════════════
    */
-  test('a donor registers, is refused a second place, sees it listed, and cancels', async ({
+  test('a donor registers, is refused a second place, sees it listed, and cannot cancel', async ({
     page,
   }, testInfo) => {
     // Where an event card's "Register now" leads (the redesign, 2026-10-18).
@@ -622,31 +664,17 @@ test.describe('signed in as a donor', () => {
     await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
     await expect(page.getByRole('link', { name: /Animal Care/i }).first()).toBeVisible();
 
-    // And cancelling puts the place back — two clicks, deliberately, because a
-    // single destructive button in a card somebody opened to check a date gets
-    // pressed by accident.
+    // No way to cancel, on the dashboard or on the event page (owner,
+    // 2026-12-06): the button is gone, and so is the route behind it.
+    await expect(page.getByRole('button', { name: /cancel my (registration|place)/i })).toHaveCount(
+      0,
+    );
     await page.goto(`/events/${OPEN_EVENT}`);
     await settle(page);
-    await page.getByRole('button', { name: 'Cancel my registration' }).click();
-    await submitAndWait(page, page.getByRole('button', { name: 'Yes, cancel my place' }));
-
-    /*
-      RELOAD BEFORE ASSERTING, for the reason `admin-stories.spec.ts` sets out.
-
-      `submitAndWait` waits for the POST to answer, and nothing more. The panel
-      is re-rendered by `router.refresh()`, which is a SECOND round trip that
-      the POST response does not wait for — so the page can still be showing
-      "You are registered" when the cancel has already been recorded.
-
-      With four viewport projects running concurrently that refresh sometimes
-      took longer than the 5s `toBeVisible` retries for, and this assertion
-      failed while the application was behaving correctly. Reloading asserts
-      what actually matters — that the place was given back — instead of how
-      quickly the client re-rendered.
-    */
-    await page.reload();
-    await settle(page);
-    await expect(page.getByRole('heading', { name: 'Reserve your place' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'You are registered' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /cancel my (registration|place)/i })).toHaveCount(
+      0,
+    );
   });
 
   test('the dashboard events page is accessible', async ({ page }) => {

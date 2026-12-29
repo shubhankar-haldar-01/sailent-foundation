@@ -2,10 +2,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 
+import { cn } from '@sailent/ui';
+
 import { getOrganisation } from '@/lib/content/organisation';
 import { footerNav, legalNav, siteConfig } from '@/lib/site-config';
 
-import { MobileFooter } from './mobile-footer';
+import { FOOTER_HEADING, footerAddressLine, HeadingBar, MobileFooter } from './mobile-footer';
 import { SOCIAL_ICONS } from './social-icons';
 
 /**
@@ -20,13 +22,27 @@ import { SOCIAL_ICONS } from './social-icons';
  *
  * Kept from `AGENTS.md` §11 item 13: the columns and links, the legal row, and
  * no "Donate now" button (owner, 2026-10-16).
+ *
+ * THE TYPE AND PLACEMENT OF THE OWNER'S REFERENCE (2026-12-20, with a
+ * screenshot of another footer beside this one: "make sure our footer have the
+ * same kind of font appearance like boldness weight etc only and also
+ * alignment placement of the text dont copy the design"). Measured on both at
+ * about 1460px, and only what differed was changed: the three headings from
+ * 14px, 500 to the phone footer's heading — 18px, 600, the title ink
+ * (`FOOTER_HEADING`) — and more room under them; the link rows
+ * 32px apart; Explore, Information and Contact us spread as the reference's
+ * (starting a third, about 55% and about 75% of the way across, from 1024px);
+ * the contact rows level with the link rows; more room under the logo and the
+ * mission line in two lines where there is room; the address in one line, as
+ * on a phone. The text sizes (14px), the colours, the icons and everything
+ * else are this site's, unchanged — none of the reference's design was taken.
+ * Then the marigold bar under each heading, as on a phone (owner, 2026-12-21,
+ * with a screenshot of the three: "add yellow underline").
  */
 export async function SiteFooter() {
   const year = new Date().getFullYear();
   const organisation = await getOrganisation();
-  const { address } = organisation;
-  const addressFirst = address.line1;
-  const addressSecond = [address.city, address.state, address.country].filter(Boolean).join(', ');
+  const addressText = footerAddressLine(organisation.address);
 
   return (
     <footer className="border-border bg-surface text-muted-foreground relative mt-auto border-t print:hidden">
@@ -35,9 +51,16 @@ export async function SiteFooter() {
 
       {/* Desktop view (>= md) */}
       <div className="container-page relative z-10 py-7 max-md:hidden lg:py-8">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        {/*
+          From 1024px four columns — the brand, Explore, Information, Contact
+          us — in the reference's proportions (4 : 2.4 : 2.4 : 3.2): the link
+          columns start a third, about 55% and about 75% of the way across,
+          evenly spaced. From 768px the brand beside the two link columns, with
+          Contact us under them.
+        */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-[4fr_2.4fr_2.4fr_3.2fr] lg:gap-8">
           {/* Column 1: Brand & Mission */}
-          <div className="space-y-3 lg:col-span-4">
+          <div>
             <Link href="/" className="inline-flex items-center">
               <Image
                 src="/images/sailent-logo.png"
@@ -51,13 +74,16 @@ export async function SiteFooter() {
               />
             </Link>
 
-            <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
+            {/* 28px under the logo (12px before), and up to 416px wide: two lines where the column allows (from 1440px; it needs 405px for its first line). */}
+            <p className="text-muted-foreground mt-7 max-w-[26rem] text-sm leading-6">
               Empowering communities through education, healthcare, and sustainable opportunities
               for a brighter tomorrow.
             </p>
-            <p className="text-caption text-muted-foreground">People · Purpose · Possibilities</p>
+            <p className="text-caption text-muted-foreground mt-3">
+              People · Purpose · Possibilities
+            </p>
 
-            <ul className="flex flex-wrap gap-2.5 pt-1">
+            <ul className="mt-4 flex flex-wrap gap-2.5">
               {organisation.social.map((link) => {
                 const Icon = SOCIAL_ICONS[link.label];
                 return (
@@ -83,16 +109,23 @@ export async function SiteFooter() {
             </ul>
           </div>
 
-          {/* Columns 2 and 3: the link groups (Explore, Information — `footerNav`) */}
-          <div className="grid grid-cols-2 gap-6 lg:col-span-4">
+          {/*
+            Columns 2 and 3: the link groups (Explore, Information — `footerNav`),
+            side by side from 768px and, from 1024px, columns of the footer's own
+            grid (`lg:contents`), so the three gaps are equal. Each heading is
+            the phone footer's (18px, 600, the title ink) on a 24px line, 20px
+            above the links, whose rows are 32px apart.
+          */}
+          <div className="grid grid-cols-2 gap-6 lg:contents">
             {footerNav.map((group) => {
               const id = `footer-${group.label.replace(/\s+/g, '-').toLowerCase()}`;
               return (
                 <nav key={group.label} aria-labelledby={id}>
-                  <h2 id={id} className="text-foreground mb-3 font-sans text-sm font-semibold">
+                  <h2 id={id} className={cn(FOOTER_HEADING, 'leading-6')}>
                     {group.label}
                   </h2>
-                  <ul className="space-y-1.5 text-sm">
+                  <HeadingBar className="mb-5" />
+                  <ul className="space-y-2 text-sm">
                     {group.items.map((item) => (
                       <li key={item.label}>
                         <Link
@@ -109,40 +142,41 @@ export async function SiteFooter() {
             })}
           </div>
 
-          {/* Column 5: Contact us + Script Accent */}
-          <div className="lg:col-span-4">
+          {/*
+            Column 4: Contact us. Its heading as the link columns'; its rows as
+            the link rows (24px each, 32px apart), so the address, the phone and
+            the email sit level with the first three links. The address is one
+            line (two balanced lines where the column is too narrow for it).
+          */}
+          <div>
             <div>
-              <h2
-                id="footer-contact"
-                className="text-foreground mb-3 font-sans text-sm font-semibold"
-              >
+              <h2 id="footer-contact" className={cn(FOOTER_HEADING, 'leading-6')}>
                 Contact us
               </h2>
+              <HeadingBar className="mb-5" />
               <address
                 aria-labelledby="footer-contact"
-                className="text-muted-foreground space-y-2.5 text-sm not-italic"
+                className="text-muted-foreground space-y-2 text-sm not-italic"
               >
-                {addressFirst || addressSecond ? (
-                  <div className="flex items-start gap-2.5">
+                {addressText ? (
+                  <div className="flex items-start gap-2.5 py-0.5">
                     <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center">
                       <MapPin className="size-4" aria-hidden="true" />
                     </span>
-                    <span className="leading-snug">
-                      {addressFirst}
-                      {addressFirst && addressSecond ? <br /> : null}
-                      {addressSecond}
+                    <span data-footer-address="" className="text-balance leading-5">
+                      {addressText}
                     </span>
                   </div>
                 ) : null}
 
                 {organisation.phoneDisplay && organisation.phoneHref ? (
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-start gap-2.5 py-0.5">
                     <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center">
                       <Phone className="size-4" aria-hidden="true" />
                     </span>
                     <a
                       href={`tel:${organisation.phoneHref}`}
-                      className="focus-visible:outline-ring hover:text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="focus-visible:outline-ring hover:text-primary leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       {organisation.phoneDisplay}
                     </a>
@@ -150,20 +184,20 @@ export async function SiteFooter() {
                 ) : null}
 
                 {organisation.email ? (
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-start gap-2.5 py-0.5">
                     <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center">
                       <Mail className="size-4" aria-hidden="true" />
                     </span>
                     <a
                       href={`mailto:${organisation.email}`}
-                      className="focus-visible:outline-ring hover:text-primary break-words transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="focus-visible:outline-ring hover:text-primary break-words leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       {organisation.email}
                     </a>
                   </div>
                 ) : null}
                 {/* Nothing configured yet: the contact form, rather than invented details. */}
-                {!(addressFirst || addressSecond) &&
+                {!addressText &&
                 !(organisation.phoneDisplay && organisation.phoneHref) &&
                 !organisation.email ? (
                   <Link

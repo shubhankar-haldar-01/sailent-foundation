@@ -26,11 +26,14 @@ import {
   type DonorActionState,
 } from '@/lib/donor/actions';
 import { loadRazorpayScript, openRazorpayCheckout } from '@/lib/payments/razorpay-checkout';
-import { CancelRegistrationButton } from './cancel-registration-button';
 import { downloadPassImage } from './download-pass';
 import { EventEntryPass } from './event-entry-pass';
 import type { CardAction } from './events-query';
 import { useRevealResult } from '@/lib/ui/reveal-result';
+
+/** The consent line's links: violet and semibold, no underline, as the checkout's. */
+const CONSENT_LINK =
+  'text-primary hover:text-primary-hover focus-visible:outline-ring whitespace-nowrap rounded-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
 
 interface EventRegistrationFlowProps {
   eventId: string;
@@ -239,7 +242,7 @@ export function EventRegistrationFlow({
             {badgeConfig.label}
           </span>
         </div>
-        <h2 className="font-display text-foreground mt-3 text-xl font-semibold sm:text-2xl">
+        <h2 className="font-display text-foreground mt-3 text-xl font-normal sm:text-2xl">
           {title}
         </h2>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</p>
@@ -285,7 +288,7 @@ export function EventRegistrationFlow({
             <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
               Admission confirmed
             </span>
-            <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
+            <h2 className="font-display text-foreground text-xl font-normal sm:text-2xl">
               You are registered
             </h2>
           </div>
@@ -350,18 +353,13 @@ export function EventRegistrationFlow({
           <Button asChild variant="secondary" className="text-xs font-semibold sm:text-sm">
             <Link href={`/events/${slug}`}>Event details</Link>
           </Button>
-          {isSignedIn ? <CancelRegistrationButton eventId={eventId} slug={slug} /> : null}
         </div>
       </Card>
     );
   }
 
   if (availability === 'full') {
-    return statusCard(
-      'This event is full',
-      'Every place has been taken. Places sometimes open up if someone cancels, so please check back.',
-      'full',
-    );
+    return statusCard('This event is full', 'Every place has been taken.', 'full');
   }
 
   if (availability === 'closed') {
@@ -400,7 +398,7 @@ export function EventRegistrationFlow({
             <span className="text-caption bg-success-subtle/70 text-success inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
               Registration successful
             </span>
-            <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
+            <h2 className="font-display text-foreground text-xl font-normal sm:text-2xl">
               Registration confirmed!
             </h2>
           </div>
@@ -758,7 +756,7 @@ export function EventRegistrationFlow({
       </div>
 
       <div className="mt-3">
-        <h2 className="font-display text-foreground text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h2 className="font-display text-foreground text-2xl font-normal tracking-tight sm:text-3xl">
           Reserve your place
         </h2>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
@@ -785,25 +783,40 @@ export function EventRegistrationFlow({
           </div>
         </div>
       ) : (
-        <div className="border-success/80 bg-success-subtle/60 mt-5 rounded-2xl border p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="bg-success-subtle text-success flex size-9 shrink-0 items-center justify-center rounded-xl">
-                <UserCheck className="size-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-success truncate text-xs font-semibold">
-                  Signed in as{' '}
-                  <span className="font-semibold">
-                    {initialProfile?.fullName || 'Verified Donor'}
-                  </span>
-                </p>
-                {initialProfile?.email ? (
-                  <p className="text-success truncate text-xs">{initialProfile.email}</p>
-                ) : null}
-              </div>
+        <div className="border-success/80 bg-success-subtle/60 @container mt-5 rounded-2xl border p-4">
+          {/*
+            "ACCOUNT ACTIVE" AT THE RIGHT, INSIDE THE CARD (owner, 2026-12-07,
+            with a screenshot of the pill past the card's edge: "in mobile view
+            its out of the cards fix it"; then, of the pill moved under the
+            text: "last design was good but only issue was the text Account
+            active capsule over the card you should do in that card only").
+            The text column can shrink (`minmax(0,1fr)`), which is what kept
+            the pill outside. On a phone a card is 274px across inside at
+            390px — too narrow for the name line (about 200px), the pill and
+            the icon in one row — so the pill, a little more compact, stays on
+            the name's row at the right; the name wraps there if it must, and
+            the email takes its own line under both, never cut. Only where the
+            card is under 15rem inside (a 320px phone) does the pill drop under
+            the text. From `sm` it is the one row it always was.
+          */}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3">
+            <div className="bg-success-subtle text-success flex size-9 shrink-0 items-center justify-center rounded-xl max-sm:row-span-2 max-sm:size-8">
+              <UserCheck className="size-5 max-sm:size-4" aria-hidden="true" />
             </div>
-            <span className="text-caption bg-success-subtle text-success inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-semibold">
+            <div className="min-w-0 max-sm:contents">
+              <p className="text-success @max-[15rem]:col-span-2 break-words text-xs font-semibold">
+                Signed in as{' '}
+                <span className="font-semibold">
+                  {initialProfile?.fullName || 'Verified Donor'}
+                </span>
+              </p>
+              {initialProfile?.email ? (
+                <p className="text-success text-xs [overflow-wrap:anywhere] max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2">
+                  {initialProfile.email}
+                </p>
+              ) : null}
+            </div>
+            <span className="text-caption bg-success-subtle text-success @max-[15rem]:col-span-2 @max-[15rem]:col-start-2 @max-[15rem]:row-start-3 @max-[15rem]:mt-1.5 @max-[15rem]:justify-self-start inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold max-sm:px-2 max-sm:text-[0.6875rem]">
               Account active
             </span>
           </div>
@@ -905,7 +918,7 @@ export function EventRegistrationFlow({
         <div className="space-y-3.5">
           <div className="flex items-center gap-2">
             <Users className="text-primary size-4" />
-            <h3 className="text-foreground font-sans text-sm font-semibold">
+            <h3 className="text-foreground font-sans text-sm font-medium">
               {passCount === 1 ? 'Attendee Details' : `Attendee Names (${passCount} Passes)`}
             </h3>
           </div>
@@ -1182,21 +1195,20 @@ export function EventRegistrationFlow({
               }}
               className="size-4.5 border-border-strong text-primary focus:ring-primary mt-0.5 rounded-[4px]"
             />
+            {/*
+              The terms and the privacy policy open in the same window, with no
+              underline (owner, 2026-12-07, with a screenshot of this line:
+              "when ever user click the term of use and privacy policy it open
+              in new window make sure it should be same windo and also remove
+              the under line"). Violet and semibold, as the checkout's.
+            */}
             <span className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
               I agree to the{' '}
-              <Link
-                href="/terms"
-                target="_blank"
-                className="text-primary hover:text-primary font-semibold underline underline-offset-2"
-              >
+              <Link href="/terms" className={CONSENT_LINK}>
                 Terms of use
               </Link>{' '}
               and{' '}
-              <Link
-                href="/privacy-policy"
-                target="_blank"
-                className="text-primary hover:text-primary font-semibold underline underline-offset-2"
-              >
+              <Link href="/privacy-policy" className={CONSENT_LINK}>
                 Privacy policy
               </Link>{' '}
               of Sailent Foundation. <span className="text-destructive">*</span>
